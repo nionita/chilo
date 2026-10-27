@@ -41,6 +41,14 @@ Validated perft depth three gives startpos 8,902 and Kiwipete 97,862.
 These are correctness checks, not strength evidence. No additional match is
 launched by this implementation; the independent network SPRT is unchanged.
 
+Selfplay match configuration now exposes `reverse_futility_enabled` per player,
+strictly boolean and defaulting to false independently of build flags. Both
+effective flags enter the frozen resume contract; move journals retain RFP
+opportunity/cutoff arrays. `scripts/selfplay_match_rfp.example.json` illustrates
+a matched 120k-node screen with 1,500 pairs maximum, not a launched experiment.
+Use one new selfplay binary for both sides, not separate UCI binaries. Old
+fixed-node BO labels are not automatically compatible with this new executable.
+
 ## Closing Assessment — 2026-10-27
 
 **Status: futility optimization is paused because of diminishing practical

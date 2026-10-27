@@ -161,13 +161,18 @@ Settings settings(const fs::path& path) {
         keys(players[i],{"name","parameters"});
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
-        const auto& parameters=players[i].at("parameters"); keys(parameters,{"futility_margins"});
+        const auto& parameters=players[i].at("parameters"); keys(parameters,{"futility_margins","reverse_futility_enabled"});
+        const auto rfp=parameters.value("reverse_futility_enabled",json(false));
+        require(rfp.is_boolean(),"reverse_futility_enabled must be a boolean");
+        // Match defaults are explicit and independent of the binary's compile-time defaults.
+        s.players[i].parameters.reverseFutilityEnabled=rfp.get<bool>();
         const auto& margins=parameters.at("futility_margins");
         require(margins.is_array() && margins.size()<=MAX_FUTILITY_DEPTH,"futility margins must be an array of at most seven entries");
         s.players[i].parameters.futilityMaxDepth=int(margins.size());
         s.players[i].parameters.futilityMargins.fill(0);
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
+        effectivePlayers.back()["parameters"]["reverse_futility_enabled"]=s.players[i].parameters.reverseFutilityEnabled;
     }
     require(s.players[0].name!=s.players[1].name,"player names must differ");
     s.weights=fs::weakly_canonical(path.parent_path()/input.at("weights").get<std::string>());
@@ -340,7 +345,8 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
         require(parseUCIMove(pos,moveToUCI(result.bestMove),chosen),"search returned an illegal move");
         budgets[player].account(result);
         moves.push_back({{"uci",moveToUCI(chosen)},{"player",player},{"score",result.score},{"mate",isMateScore(result.score)},
-            {"depth",result.depth},{"nodes",result.nodes},{"completed_nodes",result.completedNodes},{"elapsed_ms",result.totalElapsedMs}});
+            {"depth",result.depth},{"nodes",result.nodes},{"completed_nodes",result.completedNodes},{"elapsed_ms",result.totalElapsedMs},
+            {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs}});
         Position before=pos; UndoState undo; doMove(pos,chosen,undo);
         for(auto& context:contexts) recordRealMoveForDrawHistory(context,before,chosen,pos);
         referee.played(before.sideToMove,result.score,pos);

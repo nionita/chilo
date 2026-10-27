@@ -93,6 +93,46 @@ class Matches(unittest.TestCase):
         self.save()
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
+    def test_rfp_per_player_and_resume_contract(self):
+        # A zero evaluator can exercise eligibility but never clears the 150*d
+        # margin. Supply a constant non-mate evaluation to exercise cutoffs too.
+        net = self.root / "net.bin"
+        net.write_bytes(net.read_bytes()[:-4] + struct.pack("<i", 8000))
+        self.config["players"][0]["parameters"]["reverse_futility_enabled"] = True
+        self.config["budget"]["nodes"] = 5000
+        self.save()
+        self.run_match()
+        enabled_tries = enabled_cuts = 0
+        for game in self.games():
+            for move in game["moves"]:
+                if move["player"] == 0:
+                    enabled_tries += sum(move["rfp_tries"])
+                    enabled_cuts += sum(move["rfp_cutoffs"])
+                else:
+                    self.assertEqual(sum(move["rfp_tries"]), 0)
+                    self.assertEqual(sum(move["rfp_cutoffs"]), 0)
+        self.assertGreater(enabled_tries, 0)
+        self.assertGreater(enabled_cuts, 0)
+        self.run_match(resume=True)
+        self.config["players"][0]["parameters"]["reverse_futility_enabled"] = False
+        self.save()
+        self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+
+    def test_rfp_strict_boolean(self):
+        for value in (0, 1, "true", None, []):
+            self.config["players"][0]["parameters"]["reverse_futility_enabled"] = value
+            self.save()
+            self.assertIn("must be a boolean", self.run_match(good=False).stderr)
+
+    def test_rfp_omitted_is_explicit_false(self):
+        self.run_match()
+        before = (self.root / "run/games.jsonl").read_bytes()
+        for player in self.config["players"]:
+            player["parameters"]["reverse_futility_enabled"] = False
+        self.save()
+        self.run_match(resume=True)
+        self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())
+
     def test_network_bytes_and_opening_bytes_are_frozen(self):
         self.run_match()
         net = self.root / "net.bin"

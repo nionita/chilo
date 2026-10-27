@@ -304,6 +304,13 @@ pentanomial SPRT. Its default budget is 120k nodes **per move**; there is no
 game-level allocation yet. Results under node budgets need separate timed
 strength confirmation.
 
+Each player's `parameters` also accepts `"reverse_futility_enabled": true`
+or `false` (omitted means false, regardless of compile-time defaults). To screen
+RFP, use identical spsa150b margins `[0,40,158,488,754]` on both players and
+enable it only for the challenger. The effective flag is frozen in the match
+contract; changing it requires a new run. Move records include per-depth
+`rfp_tries` and `rfp_cutoffs` arrays (index zero is unused).
+
 `manifest.json` freezes the experiment; `games.jsonl` retains checksummed
 completed games with all moves, scores, depths and nodes. `status.json` shows
 progress and `results.json` records terminal outcomes, including inconclusive
