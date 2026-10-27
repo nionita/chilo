@@ -15,6 +15,8 @@
 
 constexpr int MAX_SEARCH_DEPTH = 64;
 constexpr int MAX_FUTILITY_DEPTH = 7;
+constexpr int MAX_REVERSE_FUTILITY_DEPTH = 3;
+constexpr int REVERSE_FUTILITY_MARGIN_PER_DEPTH = 150;
 constexpr int MAX_DRAW_HISTORY = 600;
 constexpr int SEARCH_MATE_SCORE = 29000;
 constexpr int SEARCH_MATE_THRESHOLD = SEARCH_MATE_SCORE - MAX_SEARCH_DEPTH;
@@ -209,12 +211,20 @@ struct RootMoveResult {
 #define CHILO_FUTILITY_MARGINS 0, 120, 320, 550, 0, 0, 0, 0
 #endif
 
+#ifndef CHILO_RFP_ENABLED
+#define CHILO_RFP_ENABLED 0
+#endif
+
+static_assert(CHILO_RFP_ENABLED == 0 || CHILO_RFP_ENABLED == 1,
+              "CHILO_RFP_ENABLED must be 0 or 1");
+
 static_assert(CHILO_FUTILITY_MAX_DEPTH >= 0 && CHILO_FUTILITY_MAX_DEPTH <= MAX_FUTILITY_DEPTH,
               "CHILO_FUTILITY_MAX_DEPTH must be between 0 and MAX_FUTILITY_DEPTH");
 
 struct SearchParameters {
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
+    bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;
 };
 
 // Optional root-search trace used only by the empirical futility-margin
@@ -296,6 +306,9 @@ struct SearchStats {
     uint64_t nullMoveCutoffsD4p = 0;
     std::array<uint64_t, MAX_FUTILITY_DEPTH + 1> futilityPrunes{};
     std::array<uint64_t, MAX_FUTILITY_DEPTH + 1> futilityPrunesInCheck{};
+    // Eligible non-mate static evaluations before the RFP margin test.
+    std::array<uint64_t, MAX_REVERSE_FUTILITY_DEPTH + 1> reverseFutilityTries{};
+    std::array<uint64_t, MAX_REVERSE_FUTILITY_DEPTH + 1> reverseFutilityCutoffs{};
 };
 
 struct SearchResult {

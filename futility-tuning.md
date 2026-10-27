@@ -4,6 +4,43 @@ This is the persistent record for futility-margin experiments. The current
 source defaults remain `120,320,550` through depth three. Proxy tuning only
 selects SPRT candidates; it does not establish playing strength.
 
+## Reverse Futility Experiment — 2026-10-27
+
+This is a separately scoped search experiment, not a restart of margin
+optimization. Branch `rfp-150-d3` uses the current 0.7.6 framework with matched
+RFP-off/on controls, both with spsa150b margins `0,40,158,488,754` and the shared
+`chilo-g4t1-64x8.bin` net. No playing-strength gain is established yet.
+
+RFP returns fail-hard `beta` when `staticEval - 150 * depth >= beta`, at depths
+1–3 only. It runs before null-move pruning, after draw and TT handling, at
+non-root, non-PV nodes outside check, with side-to-move non-pawn material and
+non-mate beta/static evaluation. It does not write a speculative TT entry or
+retain a fictitious searched leaf. Static evaluation is reused by ordinary
+futility if search continues. Only when a positive-beta cutoff would fire,
+legal-move availability is checked: stalemate returns zero instead. At beta
+zero or below a draw already satisfies the fail-high bound.
+
+Normal builds remain RFP-off (`CHILO_RFP_ENABLED=0`); callers can opt in with
+`SearchParameters.reverseFutilityEnabled`, or compile an experimental binary
+with `CHILO_RFP_ENABLED=1`. Existing normal futility defaults are unchanged.
+`SearchStats.reverseFutilityTries/Cutoffs` count eligible non-mate evaluations
+and actual RFP cutoffs by depth; UCI info exposes `rfp_try_d1`/`rfp_cut_d1`
+through depth three. Stalemate returns are not counted as RFP cutoffs.
+
+Isolated AVX2 binaries live under
+`build/rfp-150-d3/{control,challenger}/release-avx2/chilo`, identified as
+`0.7.6-spsa150b-rfp0` and `0.7.6-spsa150b-rfp150d3` (plus AVX2 suffix).
+Their local build receipt records flags, source fingerprint, binary/net hashes
+and short UCI checks. Use separate build directories when changing compile-time
+flags; Make does not fingerprint flag values.
+
+Verification: release and state-validation engine regression suites pass,
+including exact RFP thresholds, guard/mate cases, a non-pawn stalemate fixture,
+context isolation, retained-leaf validity and interrupted-iteration recovery.
+Validated perft depth three gives startpos 8,902 and Kiwipete 97,862.
+These are correctness checks, not strength evidence. No additional match is
+launched by this implementation; the independent network SPRT is unchanged.
+
 ## Closing Assessment — 2026-10-27
 
 **Status: futility optimization is paused because of diminishing practical

@@ -132,6 +132,10 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " null_cut_d3 " << result.stats.nullMoveCutoffsD3
               << " null_try_d4p " << result.stats.nullMoveTriesD4p
               << " null_cut_d4p " << result.stats.nullMoveCutoffsD4p;
+    for (int depth = 1; depth <= MAX_REVERSE_FUTILITY_DEPTH; ++depth) {
+        std::cout << " rfp_try_d" << depth << ' ' << result.stats.reverseFutilityTries[depth]
+                  << " rfp_cut_d" << depth << ' ' << result.stats.reverseFutilityCutoffs[depth];
+    }
     if (result.pvLength > 0) {
         std::cout << " pv";
         for (int i = 0; i < result.pvLength; i++) std::cout << " " << moveToUCI(result.pv[i]);

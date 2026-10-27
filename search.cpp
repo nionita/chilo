@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "search_pruning.h"
 
 #include <algorithm>
 #include <atomic>
@@ -671,6 +672,10 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
         target.futilityPrunes[depth] += source.futilityPrunes[depth];
         target.futilityPrunesInCheck[depth] += source.futilityPrunesInCheck[depth];
     }
+    for (int depth = 1; depth <= MAX_REVERSE_FUTILITY_DEPTH; depth++) {
+        target.reverseFutilityTries[depth] += source.reverseFutilityTries[depth];
+        target.reverseFutilityCutoffs[depth] += source.reverseFutilityCutoffs[depth];
+    }
 }
 
 void noteQSCutoff(SearchStats& stats, int moveIndex) {
@@ -867,6 +872,30 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     const int alphaOriginal = alpha;
     const bool inCheckNow = inCheck(pos, pos.sideToMove);
 
+    int staticEval = 0;
+    bool haveStaticEval = false;
+    if (activeSearch->searchParameters.reverseFutilityEnabled &&
+        chilo_search_detail::reverseFutilityEligible(
+            activeSearch->searchParameters.reverseFutilityEnabled, depth, ply,
+            isPv, inCheckNow, beta, hasNonPawnMaterial(pos, pos.sideToMove))) {
+        staticEval = evaluateSearchPosition(pos, nnueState, nnuePly);
+        haveStaticEval = true;
+        if (!isMateScore(staticEval)) {
+            stats.reverseFutilityTries[depth]++;
+            const auto outcome = chilo_search_detail::reverseFutilityDecision(pos, depth, staticEval, beta);
+            if (outcome == chilo_search_detail::ReverseFutilityOutcome::Stalemate) {
+                setLeaf(leaf, pos, 0, false, true);
+                return 0;
+            }
+            if (outcome == chilo_search_detail::ReverseFutilityOutcome::FailHigh) {
+                stats.reverseFutilityCutoffs[depth]++;
+                // This is a speculative bound, not a searched leaf or TT result.
+                if (leaf != nullptr) leaf->valid = false;
+                return beta;
+            }
+        }
+    }
+
     if (allowNull && !isPv && !inCheckNow && depth >= 2 && hasNonPawnMaterial(pos, pos.sideToMove)) {
         noteNullMoveTry(stats, depth);
         NullMoveState nullState;
@@ -896,9 +925,8 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
 
     Move bestMove = moves[0];
     SearchLeaf bestLeaf{};
-    int staticEval = 0;
     bool allowFutility = !isPv && depth <= activeSearch->searchParameters.futilityMaxDepth;
-    if (allowFutility) staticEval = evaluateSearchPosition(pos, nnueState, nnuePly);
+    if (allowFutility && !haveStaticEval) staticEval = evaluateSearchPosition(pos, nnueState, nnuePly);
 #ifdef CHILO_FUTILITY_SITE_COLLECT
     const bool allowFutilitySiteCollection =
         activeSearch->futilitySiteCallback != nullptr && ply > 0 && !isPv && !inCheckNow &&

@@ -1,5 +1,6 @@
 #include "chess.h"
 #include "generated/generated_nnue_weights.h"
+#include "search_pruning.h"
 
 #include <array>
 #include <cctype>
@@ -1295,12 +1296,144 @@ int testFixedNodeSearchLimits() {
 
     SearchParameters defaults;
     if (defaults.futilityMaxDepth != 3 || defaults.futilityMargins[1] != 120 ||
-        defaults.futilityMargins[2] != 320 || defaults.futilityMargins[3] != 550) {
+        defaults.futilityMargins[2] != 320 || defaults.futilityMargins[3] != 550 ||
+        defaults.reverseFutilityEnabled != (CHILO_RFP_ENABLED != 0)) {
         std::cout << "  FAIL (default futility parameters changed)\n";
         return 1;
     }
 
     std::cout << "  PASS\n";
+    return 0;
+}
+
+int testReverseFutilityDecisions() {
+    std::cout << "Test: Reverse Futility Decisions\n";
+    using namespace chilo_search_detail;
+    Position legal = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    for (int depth = 1; depth <= 3; ++depth) {
+        if (!reverseFutilityEligible(true, depth, 1, false, false, 100, true) ||
+            reverseFutilityDecision(legal, depth, 100 + 150 * depth, 100) != ReverseFutilityOutcome::FailHigh ||
+            reverseFutilityDecision(legal, depth, 99 + 150 * depth, 100) != ReverseFutilityOutcome::None) {
+            std::cout << "  FAIL (depth eligibility or exact margin boundary)\n";
+            return 1;
+        }
+    }
+    if (reverseFutilityEligible(false, 1, 1, false, false, 100, true) ||
+        reverseFutilityEligible(true, 0, 1, false, false, 100, true) ||
+        reverseFutilityEligible(true, 4, 1, false, false, 100, true) ||
+        reverseFutilityEligible(true, 1, 0, false, false, 100, true) ||
+        reverseFutilityEligible(true, 1, 1, true, false, 100, true) ||
+        reverseFutilityEligible(true, 1, 1, false, true, 100, true) ||
+        reverseFutilityEligible(true, 1, 1, false, false, 100, false)) {
+        std::cout << "  FAIL (RFP structural guard)\n";
+        return 1;
+    }
+    for (int score : {SEARCH_MATE_THRESHOLD, -SEARCH_MATE_THRESHOLD, 30000, -30000}) {
+        if (reverseFutilityEligible(true, 1, 1, false, false, score, true) ||
+            reverseFutilityDecision(legal, 1, score, -1000) != ReverseFutilityOutcome::None) {
+            std::cout << "  FAIL (mate/infinite score guard)\n";
+            return 1;
+        }
+    }
+    // The black knight is pinned along b2-h8; all black king moves are covered.
+    // Supply a deliberately wrong high eval to test terminal safety independent
+    // of the NNUE's actual opinion of this position.
+    Position stale = parseFEN("7k/5Qn1/6K1/8/8/8/1B6/8 b - - 0 1");
+    const std::string staleFen = positionToFEN(stale);
+    const uint64_t staleHash = stale.hashKey;
+    if (!isStalemate(stale) || stale.pieceBitboards[BLACK][pieceTypeIndex(B_KNIGHT)] == 0 ||
+        reverseFutilityDecision(stale, 1, 1000, 100) != ReverseFutilityOutcome::Stalemate ||
+        reverseFutilityDecision(stale, 1, 1000, 0) != ReverseFutilityOutcome::FailHigh ||
+        reverseFutilityDecision(stale, 1, 1000, -100) != ReverseFutilityOutcome::FailHigh ||
+        positionToFEN(stale) != staleFen || stale.hashKey != staleHash) {
+        std::cout << "  FAIL (positive-beta stalemate safety or non-positive fail-high)\n";
+        return 1;
+    }
+    std::cout << "  PASS\n";
+    return 0;
+}
+
+int testReverseFutilitySearch() {
+    std::cout << "Test: Reverse Futility Search and Context Isolation\n";
+    const std::string fens[] = {
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+        "4k3/8/8/8/8/8/4q3/3RK3 w - - 0 1"
+    };
+    uint64_t tries = 0, cutoffs = 0;
+    for (const auto& fen : fens) {
+        Position pos = parseFEN(fen);
+        const Position before = pos;
+        SearchLimits limits{6, 0, nullptr, nullptr};
+        limits.nodeLimit = 15000;
+        limits.isolateTranspositionTable = true;
+        limits.collectBestMoveLeaf = true;
+        limits.parameters.futilityMaxDepth = 5;
+        limits.parameters.futilityMargins = {0, 0, 40, 158, 488, 754, 0, 0};
+        limits.parameters.reverseFutilityEnabled = false;
+        SearchContext controlContext, enabledContext;
+        resetDrawHistory(controlContext, pos);
+        SearchResult control = searchBestMove(controlContext, pos, limits);
+        limits.parameters.reverseFutilityEnabled = true;
+        resetDrawHistory(enabledContext, pos);
+        SearchResult enabled = searchBestMove(enabledContext, pos, limits);
+        for (int d = 0; d <= MAX_REVERSE_FUTILITY_DEPTH; ++d) {
+            if (control.stats.reverseFutilityTries[d] || control.stats.reverseFutilityCutoffs[d] ||
+                enabled.stats.reverseFutilityCutoffs[d] > enabled.stats.reverseFutilityTries[d]) {
+                std::cout << "  FAIL (RFP counters/disabled behavior)\n";
+                return 1;
+            }
+            tries += enabled.stats.reverseFutilityTries[d];
+            cutoffs += enabled.stats.reverseFutilityCutoffs[d];
+        }
+        if (enabled.stats.reverseFutilityTries[0] || enabled.stats.reverseFutilityCutoffs[0] ||
+            !enabled.hasMove || enabled.nodes > limits.nodeLimit ||
+            positionToFEN(pos) != positionToFEN(before) || pos.hashKey != before.hashKey ||
+            std::memcmp(pos.pieceAtSquare, before.pieceAtSquare, sizeof(pos.pieceAtSquare)) ||
+            std::memcmp(pos.pieceBitboards, before.pieceBitboards, sizeof(pos.pieceBitboards)) ||
+            std::memcmp(pos.occupancy, before.occupancy, sizeof(pos.occupancy)) ||
+            pos.occupancyAll != before.occupancyAll ||
+            std::memcmp(pos.kingSq, before.kingSq, sizeof(pos.kingSq))) {
+            std::cout << "  FAIL (RFP search result, budget or board restoration)\n";
+            return 1;
+        }
+        if (enabled.bestMoveHasEval) {
+            Position leaf = parseFEN(enabled.bestMoveEvalFen);
+            if (leaf.sideToMove != enabled.bestMoveEvalSideToMove ||
+                (!enabled.bestMoveEvalIsTerminal && evaluate(leaf) != enabled.bestMoveEvalScore)) {
+                std::cout << "  FAIL (retained leaf is not an evaluated position)\n";
+                return 1;
+            }
+        }
+        if (!enabled.completed && enabled.depth > 0) {
+            SearchContext completedContext;
+            SearchLimits completedLimits = limits;
+            completedLimits.depth = enabled.depth;
+            completedLimits.nodeLimit = 0;
+            resetDrawHistory(completedContext, pos);
+            SearchResult completed = searchBestMove(completedContext, pos, completedLimits);
+            if (!completed.completed || enabled.score != completed.score ||
+                enabled.completedNodes != completed.nodes || enabled.pvLength != completed.pvLength ||
+                moveToUCI(enabled.bestMove) != moveToUCI(completed.bestMove)) {
+                std::cout << "  FAIL (RFP interrupted iteration replaced a completed result)\n";
+                return 1;
+            }
+        }
+        // An intervening RFP-enabled context must not affect the disabled one.
+        limits.parameters.reverseFutilityEnabled = false;
+        SearchResult repeat = searchBestMove(controlContext, pos, limits);
+        if (repeat.score != control.score || repeat.depth != control.depth ||
+            repeat.nodes != control.nodes || repeat.completedNodes != control.completedNodes ||
+            moveToUCI(repeat.bestMove) != moveToUCI(control.bestMove)) {
+            std::cout << "  FAIL (RFP state leaked across contexts)\n";
+            return 1;
+        }
+    }
+    if (!tries || !cutoffs) {
+        std::cout << "  FAIL (RFP integration screen was vacuous)\n";
+        return 1;
+    }
+    std::cout << "  PASS (eligible=" << tries << ", cutoffs=" << cutoffs << ")\n";
     return 0;
 }
 
@@ -1395,6 +1528,8 @@ int main() {
     failures += testMateScoreHelpers();
     failures += testSearchFindsMateInOneForBothSides();
     failures += testFixedNodeSearchLimits();
+    failures += testReverseFutilityDecisions();
+    failures += testReverseFutilitySearch();
     failures += testNnuePerspectiveSymmetryWithRuntimeWeights();
     
     std::cout << "\n=== Summary ===\n";
