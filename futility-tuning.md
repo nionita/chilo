@@ -49,6 +49,31 @@ a matched 120k-node screen with 1,500 pairs maximum, not a launched experiment.
 Use one new selfplay binary for both sides, not separate UCI binaries. Old
 fixed-node BO labels are not automatically compatible with this new executable.
 
+### Cloud fixed-node screen result — 2026-10-28
+
+The matched RFP-on/off screen completed all 1,500 pairs (3,000 games) at
+120k nodes per move: **RFP-on +13.90 +/- 9.61 Elo (95%)**, score 52.00%,
+1,015 wins / 895 losses / 1,090 draws (36.33%). LOS was 99.775%; normalized
+Elo was +18.02 +/- 12.43. Pentanomial counts were
+`[125,309,540,373,153]`. Normalized SPRT [0,2] remained **inconclusive at the
+pair cap**, LLR 0.843 versus acceptance boundary 2.944. This is encouraging
+fixed-node evidence, not an accepted SPRT or a timed-play strength claim.
+
+Both players used identical spsa150b margins and g4t1 weights, source
+`61de0e6c791919370d1957097bc635a416ec00be`, executable SHA-256
+`26a4624c356210320076b5bb512a31da56cf50c35bdc20b34e2ecf8786962039`,
+and opening seed 20261027. The recorded summed game time was 11.18 hours.
+The next decision is a matched timed test when local resources permit; no
+default/base change or new match follows automatically.
+
+Verified lightweight summaries, config, manifests and runner log are retained
+under `~/Tune/futility/validation/evaluations/selfplay/rfp150d3-120k-cloud/`.
+The source archive `~/Tune/futility/selfplay-rfp150d3-results.tgz` has SHA-256
+`e897ecc6b165d119d6f62449f25037753f4a8b317d0cd3e7589d10effd075c32`.
+Returned status/results, player settings and binary/net fingerprints agree.
+This was a summary-based check, not a replay of the checksummed game journal;
+`run/games.jsonl` remains on the cloud server and must be retained there.
+
 ## Closing Assessment — 2026-10-27
 
 **Status: futility optimization is paused because of diminishing practical
