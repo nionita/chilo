@@ -124,11 +124,51 @@ class Matches(unittest.TestCase):
             self.save()
             self.assertIn("must be a boolean", self.run_match(good=False).stderr)
 
+    def test_rfp_custom_margin_and_depth(self):
+        net = self.root / "net.bin"
+        net.write_bytes(net.read_bytes()[:-4] + struct.pack("<i", 8000))
+        p = self.config["players"][0]["parameters"]
+        p.update(reverse_futility_enabled=True, reverse_futility_max_depth=6,
+                 reverse_futility_margin_per_depth=100)
+        self.config["budget"]["nodes"] = 15000
+        self.save()
+        self.run_match()
+        deep_tries = 0
+        for game in self.games():
+            for move in game["moves"]:
+                if move["player"] == 0:
+                    deep_tries += sum(move["rfp_tries"][4:7])
+                    self.assertEqual(move["rfp_tries"][7], 0)
+                else:
+                    self.assertEqual(sum(move["rfp_tries"]), 0)
+        self.assertGreater(deep_tries, 0)
+        self.run_match(resume=True)
+        for field, value in (("reverse_futility_max_depth", 3),
+                             ("reverse_futility_margin_per_depth", 150)):
+            original = p[field]
+            p[field] = value
+            self.save()
+            self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+            p[field] = original
+
+    def test_rfp_numeric_validation(self):
+        for field, values in (
+            ("reverse_futility_max_depth", [0, 8, -1, True, 3.5, "6", None]),
+            ("reverse_futility_margin_per_depth", [-1, 1000001, True, 100.5, "100", None])):
+            for value in values:
+                with self.subTest(field=field, value=value):
+                    self.config["players"][0]["parameters"][field] = value
+                    self.save()
+                    self.assertIn(field, self.run_match(good=False).stderr)
+            del self.config["players"][0]["parameters"][field]
+
     def test_rfp_omitted_is_explicit_false(self):
         self.run_match()
         before = (self.root / "run/games.jsonl").read_bytes()
         for player in self.config["players"]:
             player["parameters"]["reverse_futility_enabled"] = False
+            player["parameters"]["reverse_futility_max_depth"] = 3
+            player["parameters"]["reverse_futility_margin_per_depth"] = 150
         self.save()
         self.run_match(resume=True)
         self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())

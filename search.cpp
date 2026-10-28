@@ -877,12 +877,15 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     if (activeSearch->searchParameters.reverseFutilityEnabled &&
         chilo_search_detail::reverseFutilityEligible(
             activeSearch->searchParameters.reverseFutilityEnabled, depth, ply,
-            isPv, inCheckNow, beta, hasNonPawnMaterial(pos, pos.sideToMove))) {
+            isPv, inCheckNow, beta, hasNonPawnMaterial(pos, pos.sideToMove),
+            activeSearch->searchParameters.reverseFutilityMaxDepth)) {
         staticEval = evaluateSearchPosition(pos, nnueState, nnuePly);
         haveStaticEval = true;
         if (!isMateScore(staticEval)) {
             stats.reverseFutilityTries[depth]++;
-            const auto outcome = chilo_search_detail::reverseFutilityDecision(pos, depth, staticEval, beta);
+            const auto outcome = chilo_search_detail::reverseFutilityDecision(
+                pos, depth, staticEval, beta,
+                activeSearch->searchParameters.reverseFutilityMarginPerDepth);
             if (outcome == chilo_search_detail::ReverseFutilityOutcome::Stalemate) {
                 setLeaf(leaf, pos, 0, false, true);
                 return 0;

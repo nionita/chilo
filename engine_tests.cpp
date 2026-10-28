@@ -1297,7 +1297,8 @@ int testFixedNodeSearchLimits() {
     SearchParameters defaults;
     if (defaults.futilityMaxDepth != 3 || defaults.futilityMargins[1] != 120 ||
         defaults.futilityMargins[2] != 320 || defaults.futilityMargins[3] != 550 ||
-        defaults.reverseFutilityEnabled != (CHILO_RFP_ENABLED != 0)) {
+        defaults.reverseFutilityEnabled != (CHILO_RFP_ENABLED != 0) ||
+        defaults.reverseFutilityMaxDepth != 3 || defaults.reverseFutilityMarginPerDepth != 150) {
         std::cout << "  FAIL (default futility parameters changed)\n";
         return 1;
     }
@@ -1310,6 +1311,19 @@ int testReverseFutilityDecisions() {
     std::cout << "Test: Reverse Futility Decisions\n";
     using namespace chilo_search_detail;
     Position legal = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    for (int depth = 1; depth <= 6; ++depth) {
+        if (!reverseFutilityEligible(true, depth, 1, false, false, 100, true, 6) ||
+            reverseFutilityDecision(legal, depth, 100 + 100 * depth, 100, 100) != ReverseFutilityOutcome::FailHigh ||
+            reverseFutilityDecision(legal, depth, 99 + 100 * depth, 100, 100) != ReverseFutilityOutcome::None) {
+            std::cout << "  FAIL (custom RFP margin/depth boundary)\n";
+            return 1;
+        }
+    }
+    if (reverseFutilityEligible(true, 7, 1, false, false, 100, true, 6) ||
+        reverseFutilityEligible(true, MAX_REVERSE_FUTILITY_DEPTH + 1, 1, false, false, 100, true, 100)) {
+        std::cout << "  FAIL (custom RFP depth cap)\n";
+        return 1;
+    }
     for (int depth = 1; depth <= 3; ++depth) {
         if (!reverseFutilityEligible(true, depth, 1, false, false, 100, true) ||
             reverseFutilityDecision(legal, depth, 100 + 150 * depth, 100) != ReverseFutilityOutcome::FailHigh ||

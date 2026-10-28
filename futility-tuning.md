@@ -49,6 +49,23 @@ a matched 120k-node screen with 1,500 pairs maximum, not a launched experiment.
 Use one new selfplay binary for both sides, not separate UCI binaries. Old
 fixed-node BO labels are not automatically compatible with this new executable.
 
+### Configurable selfplay RFP — 2026-10-28
+
+New selfplay builds accept per-player `reverse_futility_margin_per_depth`
+(integer cp/ply, 0–1,000,000, default 150) and
+`reverse_futility_max_depth` (integer 1–7, default 3), alongside the existing
+enable flag (default false). Set margin 100 and depth 6 to test the proposed
+combination; all other RFP safety guards stay unchanged. The corresponding
+`SearchParameters` fields drive search at runtime. Ordinary UCI defaults remain
+off/150/3; no new UCI option is introduced. Match move diagnostics now cover
+depths 1–7; ordinary UCI diagnostic fields still cover its default depths 1–3.
+
+Effective numeric defaults are materialized in the frozen match contract,
+even when RFP is disabled. Wrong types/ranges are rejected, and changing either
+value prevents resume. Older frozen binaries/configs must be retained to resume
+their existing matches: the new executable and expanded contract require a new
+run. No new cloud package or match is launched by this change.
+
 ### Cloud fixed-node screen result — 2026-10-28
 
 The matched RFP-on/off screen completed all 1,500 pairs (3,000 games) at

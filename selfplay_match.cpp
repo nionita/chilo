@@ -161,11 +161,18 @@ Settings settings(const fs::path& path) {
         keys(players[i],{"name","parameters"});
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
-        const auto& parameters=players[i].at("parameters"); keys(parameters,{"futility_margins","reverse_futility_enabled"});
+        const auto& parameters=players[i].at("parameters");
+        keys(parameters,{"futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth"});
         const auto rfp=parameters.value("reverse_futility_enabled",json(false));
         require(rfp.is_boolean(),"reverse_futility_enabled must be a boolean");
         // Match defaults are explicit and independent of the binary's compile-time defaults.
         s.players[i].parameters.reverseFutilityEnabled=rfp.get<bool>();
+        s.players[i].parameters.reverseFutilityMaxDepth=int(integer(
+            parameters.value("reverse_futility_max_depth",json(DEFAULT_REVERSE_FUTILITY_DEPTH)),
+            1,MAX_REVERSE_FUTILITY_DEPTH,"reverse_futility_max_depth"));
+        s.players[i].parameters.reverseFutilityMarginPerDepth=int(integer(
+            parameters.value("reverse_futility_margin_per_depth",json(REVERSE_FUTILITY_MARGIN_PER_DEPTH)),
+            0,1000000,"reverse_futility_margin_per_depth"));
         const auto& margins=parameters.at("futility_margins");
         require(margins.is_array() && margins.size()<=MAX_FUTILITY_DEPTH,"futility margins must be an array of at most seven entries");
         s.players[i].parameters.futilityMaxDepth=int(margins.size());
@@ -173,6 +180,8 @@ Settings settings(const fs::path& path) {
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
         effectivePlayers.back()["parameters"]["reverse_futility_enabled"]=s.players[i].parameters.reverseFutilityEnabled;
+        effectivePlayers.back()["parameters"]["reverse_futility_max_depth"]=s.players[i].parameters.reverseFutilityMaxDepth;
+        effectivePlayers.back()["parameters"]["reverse_futility_margin_per_depth"]=s.players[i].parameters.reverseFutilityMarginPerDepth;
     }
     require(s.players[0].name!=s.players[1].name,"player names must differ");
     s.weights=fs::weakly_canonical(path.parent_path()/input.at("weights").get<std::string>());

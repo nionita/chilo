@@ -15,7 +15,8 @@
 
 constexpr int MAX_SEARCH_DEPTH = 64;
 constexpr int MAX_FUTILITY_DEPTH = 7;
-constexpr int MAX_REVERSE_FUTILITY_DEPTH = 3;
+constexpr int MAX_REVERSE_FUTILITY_DEPTH = 7;
+constexpr int DEFAULT_REVERSE_FUTILITY_DEPTH = 3;
 constexpr int REVERSE_FUTILITY_MARGIN_PER_DEPTH = 150;
 constexpr int MAX_DRAW_HISTORY = 600;
 constexpr int SEARCH_MATE_SCORE = 29000;
@@ -225,6 +226,8 @@ struct SearchParameters {
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;
+    int reverseFutilityMaxDepth = DEFAULT_REVERSE_FUTILITY_DEPTH;
+    int reverseFutilityMarginPerDepth = REVERSE_FUTILITY_MARGIN_PER_DEPTH;
 };
 
 // Optional root-search trace used only by the empirical futility-margin

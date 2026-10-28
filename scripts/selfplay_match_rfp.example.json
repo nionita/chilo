@@ -1,8 +1,8 @@
 {
   "schema": "chilo.selfplay_match.v1",
   "players": [
-    {"name": "spsa150b-rfp150d3", "parameters": {"futility_margins": [0, 40, 158, 488, 754], "reverse_futility_enabled": true}},
-    {"name": "spsa150b-rfp0", "parameters": {"futility_margins": [0, 40, 158, 488, 754], "reverse_futility_enabled": false}}
+    {"name": "spsa150b-rfp150d3", "parameters": {"futility_margins": [0, 40, 158, 488, 754], "reverse_futility_enabled": true, "reverse_futility_margin_per_depth": 150, "reverse_futility_max_depth": 3}},
+    {"name": "spsa150b-rfp0", "parameters": {"futility_margins": [0, 40, 158, 488, 754], "reverse_futility_enabled": false, "reverse_futility_margin_per_depth": 150, "reverse_futility_max_depth": 3}}
   ],
   "weights": "/home/nicu/NNUE/Nets/chilo-g4t1-64x8.bin",
   "openings": {"file": "/home/nicu/Tune/open-moves/open-moves-unique.fen", "order": "random", "seed": 20261027},

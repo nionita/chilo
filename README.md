@@ -305,11 +305,17 @@ game-level allocation yet. Results under node budgets need separate timed
 strength confirmation.
 
 Each player's `parameters` also accepts `"reverse_futility_enabled": true`
-or `false` (omitted means false, regardless of compile-time defaults). To screen
+or `false` (omitted means false, regardless of compile-time defaults).
+`reverse_futility_margin_per_depth` is an integer cp/ply margin (0–1,000,000;
+default 150), and `reverse_futility_max_depth` is an integer depth (1–7;
+default 3). For example, set both to `100` and `6`, respectively, for the
+next deeper RFP screen. The cutoff is `staticEval - margin_per_depth * depth >= beta`.
+To screen
 RFP, use identical spsa150b margins `[0,40,158,488,754]` on both players and
 enable it only for the challenger. The effective flag is frozen in the match
-contract; changing it requires a new run. Move records include per-depth
-`rfp_tries` and `rfp_cutoffs` arrays (index zero is unused).
+contract together with both numeric settings; changing any requires a new run.
+Move records include per-depth `rfp_tries` and `rfp_cutoffs` arrays through
+depth seven (index zero is unused).
 
 `manifest.json` freezes the experiment; `games.jsonl` retains checksummed
 completed games with all moves, scores, depths and nodes. `status.json` shows
