@@ -307,7 +307,7 @@ strength confirmation.
 Each player's `parameters` also accepts `"reverse_futility_enabled": true`
 or `false` (omitted means false, regardless of compile-time defaults).
 `reverse_futility_margin_per_depth` is an integer cp/ply margin (0–1,000,000;
-default 150), and `reverse_futility_max_depth` is an integer depth (1–7;
+default 150), and `reverse_futility_max_depth` is an integer depth (1–10;
 default 3). For example, set both to `100` and `6`, respectively, for the
 next deeper RFP screen. The cutoff is `staticEval - margin_per_depth * depth >= beta`.
 To screen
@@ -315,7 +315,16 @@ RFP, use identical spsa150b margins `[0,40,158,488,754]` on both players and
 enable it only for the challenger. The effective flag is frozen in the match
 contract together with both numeric settings; changing any requires a new run.
 Move records include per-depth `rfp_tries` and `rfp_cutoffs` arrays through
-depth seven (index zero is unused).
+depth ten (index zero is unused). `rfp_tt_hits` counts eligible RFP evaluations
+with a usable matching TT entry, not just TT cutoffs.
+
+`reverse_futility_margin_model` defaults to `"linear"`. The opt-in
+`"tt_nonlinear"` model uses `(min(45 + 4*depth,85) - (tt_hit ? 0 : 20))*depth`;
+its default maximum depth is 10, inclusive, and the linear margin-per-depth
+setting is unused. There are no improving, opponent-worsening, correction-history
+or TT-move conditions. All existing safety guards and fail-hard returns remain.
+The model name is frozen in the match contract. Old match executables must
+remain available for their existing runs; new binaries are not resume-compatible.
 
 `manifest.json` freezes the experiment; `games.jsonl` retains checksummed
 completed games with all moves, scores, depths and nodes. `status.json` shows

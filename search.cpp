@@ -463,10 +463,13 @@ TTEntry& ttEntry(uint64_t key) {
     return activeSearch->tt[key & (TT_SIZE - 1)];
 }
 
-bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMove, int& score) {
+bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMove, int& score,
+             bool& entryHit) {
+    entryHit = false;
     const TTEntry& entry = ttEntry(key);
     if (entry.key != key) return false;
     if (activeSearch->isolateTranspositionTable && entry.generation != activeSearch->ttGeneration) return false;
+    entryHit = entry.flag != TT_NONE;
     if (isValidMove(entry.bestMove)) bestMove = entry.bestMove;
     if (entry.depth < depth) return false;
 
@@ -674,6 +677,7 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
     }
     for (int depth = 1; depth <= MAX_REVERSE_FUTILITY_DEPTH; depth++) {
         target.reverseFutilityTries[depth] += source.reverseFutilityTries[depth];
+        target.reverseFutilityTTHits[depth] += source.reverseFutilityTTHits[depth];
         target.reverseFutilityCutoffs[depth] += source.reverseFutilityCutoffs[depth];
     }
 }
@@ -861,7 +865,8 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
 
     Move ttMove{};
     int ttScore = 0;
-    if (!isPv && probeTT(pos.hashKey, depth, ply, alpha, beta, ttMove, ttScore)) {
+    bool ttHit = false;
+    if (!isPv && probeTT(pos.hashKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
     }
@@ -883,9 +888,11 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
         haveStaticEval = true;
         if (!isMateScore(staticEval)) {
             stats.reverseFutilityTries[depth]++;
+            if (ttHit) stats.reverseFutilityTTHits[depth]++;
             const auto outcome = chilo_search_detail::reverseFutilityDecision(
                 pos, depth, staticEval, beta,
-                activeSearch->searchParameters.reverseFutilityMarginPerDepth);
+                activeSearch->searchParameters.reverseFutilityMarginPerDepth,
+                activeSearch->searchParameters.reverseFutilityMarginModel, ttHit);
             if (outcome == chilo_search_detail::ReverseFutilityOutcome::Stalemate) {
                 setLeaf(leaf, pos, 0, false, true);
                 return 0;

@@ -162,13 +162,19 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth"});
+        keys(parameters,{"futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        const auto model=parameters.value("reverse_futility_margin_model",json("linear"));
+        require(model.is_string() && (model=="linear" || model=="tt_nonlinear"),
+                "reverse_futility_margin_model must be linear or tt_nonlinear");
+        const bool nonlinear=model=="tt_nonlinear";
+        s.players[i].parameters.reverseFutilityMarginModel=nonlinear
+            ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
         const auto rfp=parameters.value("reverse_futility_enabled",json(false));
         require(rfp.is_boolean(),"reverse_futility_enabled must be a boolean");
         // Match defaults are explicit and independent of the binary's compile-time defaults.
         s.players[i].parameters.reverseFutilityEnabled=rfp.get<bool>();
         s.players[i].parameters.reverseFutilityMaxDepth=int(integer(
-            parameters.value("reverse_futility_max_depth",json(DEFAULT_REVERSE_FUTILITY_DEPTH)),
+            parameters.value("reverse_futility_max_depth",json(nonlinear ? 10 : DEFAULT_REVERSE_FUTILITY_DEPTH)),
             1,MAX_REVERSE_FUTILITY_DEPTH,"reverse_futility_max_depth"));
         s.players[i].parameters.reverseFutilityMarginPerDepth=int(integer(
             parameters.value("reverse_futility_margin_per_depth",json(REVERSE_FUTILITY_MARGIN_PER_DEPTH)),
@@ -180,6 +186,7 @@ Settings settings(const fs::path& path) {
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
         effectivePlayers.back()["parameters"]["reverse_futility_enabled"]=s.players[i].parameters.reverseFutilityEnabled;
+        effectivePlayers.back()["parameters"]["reverse_futility_margin_model"]=model;
         effectivePlayers.back()["parameters"]["reverse_futility_max_depth"]=s.players[i].parameters.reverseFutilityMaxDepth;
         effectivePlayers.back()["parameters"]["reverse_futility_margin_per_depth"]=s.players[i].parameters.reverseFutilityMarginPerDepth;
     }
@@ -355,7 +362,8 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
         budgets[player].account(result);
         moves.push_back({{"uci",moveToUCI(chosen)},{"player",player},{"score",result.score},{"mate",isMateScore(result.score)},
             {"depth",result.depth},{"nodes",result.nodes},{"completed_nodes",result.completedNodes},{"elapsed_ms",result.totalElapsedMs},
-            {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs}});
+            {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs},
+            {"rfp_tt_hits",result.stats.reverseFutilityTTHits}});
         Position before=pos; UndoState undo; doMove(pos,chosen,undo);
         for(auto& context:contexts) recordRealMoveForDrawHistory(context,before,chosen,pos);
         referee.played(before.sideToMove,result.score,pos);

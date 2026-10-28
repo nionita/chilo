@@ -51,6 +51,26 @@ fixed-node BO labels are not automatically compatible with this new executable.
 
 ### Configurable selfplay RFP — 2026-10-28
 
+Speculative GUI experiment on branch `c07-r75d6-gui`: identity
+`0.7.6-c07-r75d6 avx2`, c07 margins `[19,68,134,204,249]`, RFP enabled at
+75 cp/ply through depth six, with `chilo-g4t4-64x8.bin` as a matching runtime
+sidecar. This combines three hypotheses and is **not** an SPRT-validated best.
+It uses current RFP-capable source, not the old c07 measured framework.
+Isolated builds set `CHILO_FUTILITY_MAX_DEPTH=5`,
+`CHILO_FUTILITY_MARGINS=0,19,68,134,204,249,0,0`, `CHILO_RFP_ENABLED=1`,
+`CHILO_RFP_MAX_DEPTH=6`, `CHILO_RFP_MARGIN_PER_DEPTH=75` and
+`CHILO_VERSION_OVERRIDE=0.7.6-c07-r75d6`. Normal build defaults stay unchanged;
+selfplay continues to resolve its own explicit off/150/3 defaults. UCI info
+reports RFP diagnostics through the compiled variant's maximum depth.
+The build receipt beside the GUI pair records source fingerprints and hashes.
+The operator subsequently requested a **standalone EXE**: the revised build
+embeds g4t4 through an isolated `CHILO_NNUE_HEADER` override, generated from
+the exact runtime binary with a byte-identical binary export round-trip.
+Normal generated weights are not replaced. The standalone executable is kept
+under `~/NNUE/Engines/futility/standalone/` with a separate receipt; it needs
+neither a sidecar nor CLI weights options. The earlier sidecar pair is retained
+as a distinct build, not overwritten.
+
 New selfplay builds accept per-player `reverse_futility_margin_per_depth`
 (integer cp/ply, 0–1,000,000, default 150) and
 `reverse_futility_max_depth` (integer 1–7, default 3), alongside the existing
@@ -90,6 +110,85 @@ The source archive `~/Tune/futility/selfplay-rfp150d3-results.tgz` has SHA-256
 Returned status/results, player settings and binary/net fingerprints agree.
 This was a summary-based check, not a replay of the checksummed game journal;
 `run/games.jsonl` remains on the cloud server and must be retained there.
+
+### Cloud RFP 100/6 versus 150/3 — 2026-10-28
+
+The follow-up completed all 1,500 pairs (3,000 games), both players RFP-enabled,
+with identical spsa150b margins and g4t1 net at 120k nodes/move. RFP **100/6**
+scored **+9.38 +/- 9.21 Elo (95%)** over **150/3**, score 51.35%,
+954 wins / 873 losses / 1,173 draws (39.10%). LOS was 97.711%; normalized Elo
+was +12.67 +/- 12.43. Pentanomial counts: `[109,325,574,360,132]`.
+Normalized SPRT [0,2] remained **inconclusive at the pair cap**, LLR 0.579
+versus acceptance boundary 2.944. Summed game time was 11.94 hours.
+
+This is a second encouraging fixed-node screen, not a timed-SPRT acceptance.
+It changes both the margin slope and depth cap, so cannot attribute the gain
+to either separately. It does not validate 75/6, c07 margins, g4t4 or their
+combined speculative GUI configuration; no new defaults/base are selected.
+
+Source `197cc8ef5a50dacca6ff349e6ae5548d599d2687`, executable SHA-256
+`418e7b4971a5258041215b50833a7d4a72cc732fee2ff2aa4da13f8e95303a7c`,
+opening seed 20261028. Original package receipt, returned configuration,
+manifest, result and terminal status agree. Lightweight summaries and logs are
+retained at
+`~/Tune/futility/validation/evaluations/selfplay/rfp100d6-vs150d3-120k-cloud/`;
+archive `~/Tune/futility/selfplay-rfp100d6-vs150d3-results.tgz` has SHA-256
+`2e6720cc3a73e5b089e6cb3ac7c90a774047d4d54b2e304f67455367d2b9bd04`.
+This was summary-based verification, not a full journal audit. Retain the
+authoritative game journal on the cloud server.
+
+### Simplified TT-dependent nonlinear RFP — branch `rfp-tt-nonlinear`
+
+This opt-in model tests only two Stockfish-inspired features: the TT-hit
+distinction and nonlinear depth growth. For remaining depth `d`, it uses
+`k = min(45 + 4*d,85) - (ttHit ? 0 : 20)` and `margin = k*d`, with RFP
+eligible through **depth 10 inclusive**, not Stockfish's deeper limit.
+For depths 1/3/6/10, TT-hit margins are 49/171/414/850; TT-miss margins
+are 29/111/294/650, in Chilo's own score units. These are hypotheses for our
+engine, not a conversion of Stockfish scores to Chilo cp.
+
+TT presence is captured at the existing probe, before checking whether the
+stored depth/bound can cut off: matching hash, valid entry and (for isolated
+searches) matching generation. A shallow entry still counts. There is no new
+TT-move restriction and no TT-bound replacement of NNUE static evaluation.
+Improving/opponent-worsening/correction-history adjustments are omitted.
+Existing non-root/non-PV/check/non-pawn/mate guards, lazy positive-beta
+stalemate test, fail-hard beta return and leaf invalidation remain unchanged.
+No speculative TT write or Stockfish-style blended return is added.
+
+Selfplay selects `"reverse_futility_margin_model": "tt_nonlinear"` with
+`"reverse_futility_enabled": true`. Omitted depth then resolves to 10; an
+explicit lower cap is allowed. Normal profiles remain linear, disabled,
+150/3. The slope field is retained in configuration but unused by this model.
+Compile-time experimental defaults are available through
+`CHILO_RFP_TT_NONLINEAR=1` (and `CHILO_RFP_ENABLED=1`); this defaults its cap
+to 10 unless explicitly overridden. Per-depth diagnostic arrays now cover
+1–10; `rfp_tt_hits` distinguishes eligible TT hits from TT misses. Effective
+model/depth are frozen in the selfplay contract, with strict model validation.
+
+The branch preserves the uncommitted generic GUI build support and prior
+result notes from `c07-r75d6-gui`; it does not change the delivered frozen GUI
+binary or an active cloud run. No new package, match or strength claim follows
+from this implementation.
+
+Standalone Windows GUI identity `0.7.6-c07-rtt10 avx2` uses the nonlinear
+TT-dependent RFP model through depth 10 with c07 margins
+`[19,68,134,204,249]` and embedded g4t4, matching the previous speculative
+GUI build except for RFP. Isolated compile flags set
+`CHILO_RFP_ENABLED=1`, `CHILO_RFP_TT_NONLINEAR=1`,
+`CHILO_RFP_MAX_DEPTH=10` and `CHILO_VERSION_OVERRIDE=0.7.6-c07-rtt10`.
+The original `c07-r75d6` executable remains unchanged. Build receipts accompany
+the local executable under `~/NNUE/Engines/futility/standalone/`.
+At the operator's request no new engine run or strength test is launched while
+the machines are occupied; GUI inspection and later timed testing remain pending.
+
+Verification: release and state-validation engine suites pass for both models,
+including exact TT-hit/miss margin boundaries through depth 10, depth-cap and
+multiplier saturation checks, completed-iteration recovery, board restoration
+and context isolation. All 19 real-process selfplay tests pass, including
+model/default normalization, invalid models, hit/miss diagnostics and resume
+mismatch rejection. State-validated depth-three perft remains 8,902 (startpos)
+and 97,862 (Kiwipete). These correctness checks are not playing-strength tests.
 
 ## Closing Assessment — 2026-10-27
 

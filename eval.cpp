@@ -1,5 +1,8 @@
 #include "engine.h"
-#include "generated/generated_nnue_weights.h"
+#ifndef CHILO_NNUE_HEADER
+#define CHILO_NNUE_HEADER "generated/generated_nnue_weights.h"
+#endif
+#include CHILO_NNUE_HEADER
 
 #include <algorithm>
 #include <array>

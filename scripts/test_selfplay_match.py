@@ -153,7 +153,7 @@ class Matches(unittest.TestCase):
 
     def test_rfp_numeric_validation(self):
         for field, values in (
-            ("reverse_futility_max_depth", [0, 8, -1, True, 3.5, "6", None]),
+            ("reverse_futility_max_depth", [0, 11, -1, True, 3.5, "6", None]),
             ("reverse_futility_margin_per_depth", [-1, 1000001, True, 100.5, "100", None])):
             for value in values:
                 with self.subTest(field=field, value=value):
@@ -169,9 +169,42 @@ class Matches(unittest.TestCase):
             player["parameters"]["reverse_futility_enabled"] = False
             player["parameters"]["reverse_futility_max_depth"] = 3
             player["parameters"]["reverse_futility_margin_per_depth"] = 150
+            player["parameters"]["reverse_futility_margin_model"] = "linear"
         self.save()
         self.run_match(resume=True)
         self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())
+
+    def test_rfp_nonlinear_model_and_resume(self):
+        net = self.root / "net.bin"
+        net.write_bytes(net.read_bytes()[:-4] + struct.pack("<i", 8000))
+        p = self.config["players"][0]["parameters"]
+        p.update(reverse_futility_enabled=True, reverse_futility_margin_model="tt_nonlinear")
+        self.config["budget"]["nodes"] = 15000
+        self.save()
+        self.run_match()
+        tries = hits = 0
+        for game in self.games():
+            for move in game["moves"]:
+                self.assertEqual(len(move["rfp_tries"]), 11)
+                if move["player"] == 0:
+                    tries += sum(move["rfp_tries"])
+                    hits += sum(move["rfp_tt_hits"])
+                else:
+                    self.assertEqual(sum(move["rfp_tries"]), 0)
+        self.assertGreater(hits, 0)
+        self.assertGreater(tries, hits)
+        p["reverse_futility_max_depth"] = 10
+        self.save()
+        self.run_match(resume=True)  # omitted nonlinear depth means 10
+        p["reverse_futility_margin_model"] = "linear"
+        self.save()
+        self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+
+    def test_rfp_invalid_model(self):
+        for value in ("sf", 1, True, None, []):
+            self.config["players"][0]["parameters"]["reverse_futility_margin_model"] = value
+            self.save()
+            self.assertIn("reverse_futility_margin_model", self.run_match(good=False).stderr)
 
     def test_network_bytes_and_opening_bytes_are_frozen(self):
         self.run_match()

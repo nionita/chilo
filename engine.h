@@ -15,7 +15,7 @@
 
 constexpr int MAX_SEARCH_DEPTH = 64;
 constexpr int MAX_FUTILITY_DEPTH = 7;
-constexpr int MAX_REVERSE_FUTILITY_DEPTH = 7;
+constexpr int MAX_REVERSE_FUTILITY_DEPTH = 10;
 constexpr int DEFAULT_REVERSE_FUTILITY_DEPTH = 3;
 constexpr int REVERSE_FUTILITY_MARGIN_PER_DEPTH = 150;
 constexpr int MAX_DRAW_HISTORY = 600;
@@ -215,19 +215,42 @@ struct RootMoveResult {
 #ifndef CHILO_RFP_ENABLED
 #define CHILO_RFP_ENABLED 0
 #endif
+#ifndef CHILO_RFP_TT_NONLINEAR
+#define CHILO_RFP_TT_NONLINEAR 0
+#endif
+#ifndef CHILO_RFP_MAX_DEPTH
+#if CHILO_RFP_TT_NONLINEAR
+#define CHILO_RFP_MAX_DEPTH 10
+#else
+#define CHILO_RFP_MAX_DEPTH 3
+#endif
+#endif
+#ifndef CHILO_RFP_MARGIN_PER_DEPTH
+#define CHILO_RFP_MARGIN_PER_DEPTH 150
+#endif
 
 static_assert(CHILO_RFP_ENABLED == 0 || CHILO_RFP_ENABLED == 1,
               "CHILO_RFP_ENABLED must be 0 or 1");
+static_assert(CHILO_RFP_TT_NONLINEAR == 0 || CHILO_RFP_TT_NONLINEAR == 1,
+              "CHILO_RFP_TT_NONLINEAR must be 0 or 1");
+static_assert(CHILO_RFP_MAX_DEPTH >= 1 && CHILO_RFP_MAX_DEPTH <= MAX_REVERSE_FUTILITY_DEPTH,
+              "CHILO_RFP_MAX_DEPTH must be between 1 and MAX_REVERSE_FUTILITY_DEPTH");
+static_assert(CHILO_RFP_MARGIN_PER_DEPTH >= 0 && CHILO_RFP_MARGIN_PER_DEPTH <= 1000000,
+              "CHILO_RFP_MARGIN_PER_DEPTH must be between 0 and 1000000");
 
 static_assert(CHILO_FUTILITY_MAX_DEPTH >= 0 && CHILO_FUTILITY_MAX_DEPTH <= MAX_FUTILITY_DEPTH,
               "CHILO_FUTILITY_MAX_DEPTH must be between 0 and MAX_FUTILITY_DEPTH");
+
+enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
 struct SearchParameters {
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;
-    int reverseFutilityMaxDepth = DEFAULT_REVERSE_FUTILITY_DEPTH;
-    int reverseFutilityMarginPerDepth = REVERSE_FUTILITY_MARGIN_PER_DEPTH;
+    int reverseFutilityMaxDepth = CHILO_RFP_MAX_DEPTH;
+    int reverseFutilityMarginPerDepth = CHILO_RFP_MARGIN_PER_DEPTH;
+    ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
+        ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
 };
 
 // Optional root-search trace used only by the empirical futility-margin
@@ -311,6 +334,7 @@ struct SearchStats {
     std::array<uint64_t, MAX_FUTILITY_DEPTH + 1> futilityPrunesInCheck{};
     // Eligible non-mate static evaluations before the RFP margin test.
     std::array<uint64_t, MAX_REVERSE_FUTILITY_DEPTH + 1> reverseFutilityTries{};
+    std::array<uint64_t, MAX_REVERSE_FUTILITY_DEPTH + 1> reverseFutilityTTHits{};
     std::array<uint64_t, MAX_REVERSE_FUTILITY_DEPTH + 1> reverseFutilityCutoffs{};
 };
 

@@ -1298,7 +1298,8 @@ int testFixedNodeSearchLimits() {
     if (defaults.futilityMaxDepth != 3 || defaults.futilityMargins[1] != 120 ||
         defaults.futilityMargins[2] != 320 || defaults.futilityMargins[3] != 550 ||
         defaults.reverseFutilityEnabled != (CHILO_RFP_ENABLED != 0) ||
-        defaults.reverseFutilityMaxDepth != 3 || defaults.reverseFutilityMarginPerDepth != 150) {
+        defaults.reverseFutilityMaxDepth != 3 || defaults.reverseFutilityMarginPerDepth != 150 ||
+        defaults.reverseFutilityMarginModel != ReverseFutilityMarginModel::Linear) {
         std::cout << "  FAIL (default futility parameters changed)\n";
         return 1;
     }
@@ -1311,6 +1312,24 @@ int testReverseFutilityDecisions() {
     std::cout << "Test: Reverse Futility Decisions\n";
     using namespace chilo_search_detail;
     Position legal = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    for (int d = 1; d <= 10; ++d) {
+        for (bool hit : {false, true}) {
+            const int expected = ((45 + 4 * d < 85 ? 45 + 4 * d : 85) - (hit ? 0 : 20)) * d;
+            const auto model = ReverseFutilityMarginModel::TTNonlinear;
+            if (reverseFutilityMargin(d, 999, model, hit) != expected ||
+                !reverseFutilityEligible(true, d, 1, false, false, 100, true, 10) ||
+                reverseFutilityDecision(legal, d, 100 + expected, 100, 999, model, hit) != ReverseFutilityOutcome::FailHigh ||
+                reverseFutilityDecision(legal, d, 99 + expected, 100, 999, model, hit) != ReverseFutilityOutcome::None) {
+                std::cout << "  FAIL (TT nonlinear formula or exact cutoff boundary)\n";
+                return 1;
+            }
+        }
+    }
+    if (reverseFutilityEligible(true, 11, 1, false, false, 100, true, 10) ||
+        reverseFutilityMargin(12, 0, ReverseFutilityMarginModel::TTNonlinear, true) != 1020) {
+        std::cout << "  FAIL (nonlinear depth cap or multiplier saturation)\n";
+        return 1;
+    }
     for (int depth = 1; depth <= 6; ++depth) {
         if (!reverseFutilityEligible(true, depth, 1, false, false, 100, true, 6) ||
             reverseFutilityDecision(legal, depth, 100 + 100 * depth, 100, 100) != ReverseFutilityOutcome::FailHigh ||
@@ -1367,14 +1386,16 @@ int testReverseFutilityDecisions() {
     return 0;
 }
 
-int testReverseFutilitySearch() {
-    std::cout << "Test: Reverse Futility Search and Context Isolation\n";
+int testReverseFutilitySearchModel(ReverseFutilityMarginModel model) {
+    std::cout << "Test: Reverse Futility Search and Context Isolation ("
+              << (model == ReverseFutilityMarginModel::Linear ? "linear" : "tt_nonlinear") << ")\n";
     const std::string fens[] = {
         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
         "4k3/8/8/8/8/8/4q3/3RK3 w - - 0 1"
     };
     uint64_t tries = 0, cutoffs = 0;
+    uint64_t modelHits = 0, modelTries = 0;
     for (const auto& fen : fens) {
         Position pos = parseFEN(fen);
         const Position before = pos;
@@ -1384,6 +1405,8 @@ int testReverseFutilitySearch() {
         limits.collectBestMoveLeaf = true;
         limits.parameters.futilityMaxDepth = 5;
         limits.parameters.futilityMargins = {0, 0, 40, 158, 488, 754, 0, 0};
+        limits.parameters.reverseFutilityMarginModel = model;
+        limits.parameters.reverseFutilityMaxDepth = model == ReverseFutilityMarginModel::TTNonlinear ? 10 : 3;
         limits.parameters.reverseFutilityEnabled = false;
         SearchContext controlContext, enabledContext;
         resetDrawHistory(controlContext, pos);
@@ -1393,11 +1416,15 @@ int testReverseFutilitySearch() {
         SearchResult enabled = searchBestMove(enabledContext, pos, limits);
         for (int d = 0; d <= MAX_REVERSE_FUTILITY_DEPTH; ++d) {
             if (control.stats.reverseFutilityTries[d] || control.stats.reverseFutilityCutoffs[d] ||
+                control.stats.reverseFutilityTTHits[d] ||
+                enabled.stats.reverseFutilityTTHits[d] > enabled.stats.reverseFutilityTries[d] ||
                 enabled.stats.reverseFutilityCutoffs[d] > enabled.stats.reverseFutilityTries[d]) {
                 std::cout << "  FAIL (RFP counters/disabled behavior)\n";
                 return 1;
             }
             tries += enabled.stats.reverseFutilityTries[d];
+            modelTries += enabled.stats.reverseFutilityTries[d];
+            modelHits += enabled.stats.reverseFutilityTTHits[d];
             cutoffs += enabled.stats.reverseFutilityCutoffs[d];
         }
         if (enabled.stats.reverseFutilityTries[0] || enabled.stats.reverseFutilityCutoffs[0] ||
@@ -1443,11 +1470,22 @@ int testReverseFutilitySearch() {
             return 1;
         }
     }
+    if (modelHits == 0 || modelHits >= modelTries) {
+        std::cout << "  FAIL (TT hit/miss integration coverage)\n";
+        return 1;
+    }
     if (!tries || !cutoffs) {
         std::cout << "  FAIL (RFP integration screen was vacuous)\n";
         return 1;
     }
     std::cout << "  PASS (eligible=" << tries << ", cutoffs=" << cutoffs << ")\n";
+    return 0;
+}
+
+int testReverseFutilitySearch() {
+    for (auto model : {ReverseFutilityMarginModel::Linear, ReverseFutilityMarginModel::TTNonlinear}) {
+        if (testReverseFutilitySearchModel(model)) return 1;
+    }
     return 0;
 }
 

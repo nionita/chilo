@@ -15,13 +15,25 @@ inline bool reverseFutilityEligible(bool enabled, int depth, int ply, bool isPv,
 
 enum class ReverseFutilityOutcome { None, FailHigh, Stalemate };
 
+inline int64_t reverseFutilityMargin(int depth, int marginPerDepth,
+                                    ReverseFutilityMarginModel model, bool ttHit) {
+    if (model == ReverseFutilityMarginModel::TTNonlinear) {
+        // Simplified Stockfish shape: no improving/opponent/correction terms.
+        const int multiplier = (45 + 4 * depth < 85 ? 45 + 4 * depth : 85) - (ttHit ? 0 : 20);
+        return static_cast<int64_t>(multiplier) * depth;
+    }
+    return static_cast<int64_t>(marginPerDepth) * depth;
+}
+
 // Call only at an eligible node. Legality work is delayed until a positive-beta
 // cutoff would otherwise happen; a draw is already a fail-high for beta <= 0.
 inline ReverseFutilityOutcome reverseFutilityDecision(const Position& pos, int depth,
                                                       int staticEval, int beta,
-                                                      int marginPerDepth = REVERSE_FUTILITY_MARGIN_PER_DEPTH) {
+                                                      int marginPerDepth = REVERSE_FUTILITY_MARGIN_PER_DEPTH,
+                                                      ReverseFutilityMarginModel model = ReverseFutilityMarginModel::Linear,
+                                                      bool ttHit = false) {
     if (isMateScore(staticEval) ||
-        static_cast<int64_t>(staticEval) - static_cast<int64_t>(marginPerDepth) * depth < beta) {
+        static_cast<int64_t>(staticEval) - reverseFutilityMargin(depth, marginPerDepth, model, ttHit) < beta) {
         return ReverseFutilityOutcome::None;
     }
     if (beta > 0 && !hasAnyLegalMove(pos)) return ReverseFutilityOutcome::Stalemate;
