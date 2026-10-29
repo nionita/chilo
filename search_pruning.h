@@ -6,6 +6,17 @@
 
 namespace chilo_search_detail {
 
+#ifndef CHILO_RFP_NONLINEAR_BASE
+#define CHILO_RFP_NONLINEAR_BASE 45
+#endif
+#ifndef CHILO_RFP_NONLINEAR_CAP
+#define CHILO_RFP_NONLINEAR_CAP 85
+#endif
+static_assert(CHILO_RFP_NONLINEAR_BASE >= 20 &&
+              CHILO_RFP_NONLINEAR_CAP >= CHILO_RFP_NONLINEAR_BASE &&
+              CHILO_RFP_NONLINEAR_CAP <= 1000000,
+              "RFP nonlinear constants require 20 <= base <= cap <= 1000000");
+
 inline bool reverseFutilityEligible(bool enabled, int depth, int ply, bool isPv,
                                    bool inCheckNow, int beta, bool nonPawnMaterial,
                                    int maxDepth = DEFAULT_REVERSE_FUTILITY_DEPTH) {
@@ -15,11 +26,13 @@ inline bool reverseFutilityEligible(bool enabled, int depth, int ply, bool isPv,
 
 enum class ReverseFutilityOutcome { None, FailHigh, Stalemate };
 
-inline int64_t reverseFutilityMargin(int depth, int marginPerDepth,
+inline constexpr int64_t reverseFutilityMargin(int depth, int marginPerDepth,
                                     ReverseFutilityMarginModel model, bool ttHit) {
     if (model == ReverseFutilityMarginModel::TTNonlinear) {
         // Simplified Stockfish shape: no improving/opponent/correction terms.
-        const int multiplier = (45 + 4 * depth < 85 ? 45 + 4 * depth : 85) - (ttHit ? 0 : 20);
+        const int growing = CHILO_RFP_NONLINEAR_BASE + 4 * depth;
+        const int multiplier = (growing < CHILO_RFP_NONLINEAR_CAP ? growing : CHILO_RFP_NONLINEAR_CAP)
+                             - (ttHit ? 0 : 20);
         return static_cast<int64_t>(multiplier) * depth;
     }
     return static_cast<int64_t>(marginPerDepth) * depth;

@@ -4,6 +4,40 @@ This is the persistent record for futility-margin experiments. The current
 source defaults remain `120,320,550` through depth three. Proxy tuning only
 selects SPRT candidates; it does not establish playing strength.
 
+## RFP Handoff To NMP — 2026-10-29
+
+RFP exploration is parked pending timed strength tests; no RFP configuration
+has been promoted to the SPRT-accepted best. The three matched cloud screens
+used spsa150b margins, g4t1 and 120k nodes/move, each reaching 1,500 pairs:
+
+| Challenger | Opponent | Elo +/- 95% error | SPRT outcome |
+|---|---|---:|---|
+| RFP 150/3 | RFP off | +13.90 +/- 9.61 | Cap-inconclusive |
+| RFP 100/6 | RFP 150/3 | +9.38 +/- 9.21 | Cap-inconclusive |
+| RFP 75/6 | RFP 100/6 | +4.86 +/- 9.55 | Cap-inconclusive |
+
+The first two are encouraging fixed-node screens; the third is weak evidence.
+Do not sum the estimates or infer timed strength. Nonlinear RFP 45/85 and
+65/100 variants have only been built for GUI inspection, not match-validated.
+Standalone GUI builds combine c07 margins and embedded g4t4, unlike the cloud
+screens; their receipts retain the exact source/net/build fingerprints.
+
+Relevant branches: `futility-site-collection` at `abf99d6` is the consolidated
+pre-RFP tool base; `rfp-150-d3` and `c07-r75d6-gui` both point to `197cc8e`
+(configurable linear RFP). Generic GUI/embedding support and nonlinear RFP
+were subsequently captured on `rfp-tt-nonlinear` at `da87381`; its closure
+commit also preserves the 65/100 compile overrides and final result notes.
+Use the latter branch for complete RFP source, not the older GUI branch label.
+Retain frozen match binaries, cloud journals and local lightweight evidence;
+no branch or artifact is deleted by this handoff.
+
+The next independently scoped experiment is NMP fixed-depth node-efficiency
+optimization on recent source. The operator-selected experimental control is
+c07 `[19,68,134,204,249]`, linear RFP 100 cp/ply through depth 6, and g4t4.
+Freeze legacy NMP before porting gated/dynamic NMP, and later compare only NMP
+changes against that exact framework/net/profile in timed SPRT. This control
+is a chosen experimental basis, not a newly established best engine.
+
 ## Reverse Futility Experiment — 2026-10-27
 
 This is a separately scoped search experiment, not a restart of margin
@@ -137,6 +171,34 @@ archive `~/Tune/futility/selfplay-rfp100d6-vs150d3-results.tgz` has SHA-256
 This was summary-based verification, not a full journal audit. Retain the
 authoritative game journal on the cloud server.
 
+### Cloud RFP 75/6 versus 100/6 — 2026-10-29
+
+The third fixed-node screen completed 1,500 pairs (3,000 games), both players
+RFP-enabled, using unchanged spsa150b margins and g4t1 at 120k nodes/move.
+RFP **75/6** scored **+4.86 +/- 9.55 Elo (95%)** over **100/6**, score
+50.70%, 942 wins / 900 losses / 1,158 draws (38.60%). LOS was 84.115%;
+normalized Elo was +6.34 +/- 12.43. Pentanomial counts:
+`[131,335,530,369,135]`. Normalized SPRT [0,2] remained **inconclusive at
+the pair cap**, LLR 0.265 versus acceptance boundary 2.944. Summed game
+time was 11.69 hours.
+
+The positive point estimate is weak evidence: its 95% interval includes zero,
+so 75/6 has not been established as better than 100/6. Earlier screens also
+reached their caps without SPRT acceptance. Do not sum the Elo estimates into
+a claimed strength gain or promote a new best. Timed tests remain pending;
+these data do not test the nonlinear GUI variants or the c07/g4t4 combination.
+
+This reused the exact committed executable from source
+`197cc8ef5a50dacca6ff349e6ae5548d599d2687`, SHA-256
+`418e7b4971a5258041215b50833a7d4a72cc732fee2ff2aa4da13f8e95303a7c`,
+with fresh opening seed 2026102803. Returned package receipt, players,
+contract and terminal status/results agree. Lightweight evidence is retained
+at `~/Tune/futility/validation/evaluations/selfplay/rfp75d6-vs100d6-120k-cloud/`;
+archive `~/Tune/futility/selfplay-rfp75d6-vs100d6-results.tgz` has SHA-256
+`2cfd2037977665d4bcd08d9c1937a0bf4e272b6e53045df4e6c9a00cb812cf24`.
+Verification was summary-based, not a full game-journal audit. Retain the
+authoritative journal on the cloud server.
+
 ### Simplified TT-dependent nonlinear RFP — branch `rfp-tt-nonlinear`
 
 This opt-in model tests only two Stockfish-inspired features: the TT-hit
@@ -181,6 +243,15 @@ The original `c07-r75d6` executable remains unchanged. Build receipts accompany
 the local executable under `~/NNUE/Engines/futility/standalone/`.
 At the operator's request no new engine run or strength test is launched while
 the machines are occupied; GUI inspection and later timed testing remain pending.
+
+The alternate standalone GUI identity `0.7.6-c07-rtt10b avx2` changes only
+the nonlinear base/cap to **65/100**, keeping growth 4 per ply, TT-miss
+discount 20 per ply, maximum depth 10, c07 margins and embedded g4t4.
+Its formula is `(min(65+4*d,100)-(ttHit?0:20))*d`; saturation begins at
+depth 9. Isolated flags `CHILO_RFP_NONLINEAR_BASE=65` and
+`CHILO_RFP_NONLINEAR_CAP=100` select this variant; normal defaults remain
+45/85. Compile-only assertions check all ten margins. No match or engine
+execution is required for this speculative GUI delivery.
 
 Verification: release and state-validation engine suites pass for both models,
 including exact TT-hit/miss margin boundaries through depth 10, depth-cap and
