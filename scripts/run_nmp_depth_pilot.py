@@ -2,6 +2,7 @@
 """Sequential, fingerprinted fixed-depth node-sum pilot (Linux, standard library)."""
 import argparse
 import collections
+import ctypes
 import fcntl
 import hashlib
 import json
@@ -9,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import selectors
+import signal
 import subprocess
 import tempfile
 import time
@@ -30,14 +32,22 @@ def atomic(path,value):
     temp.replace(path)
 
 
-def search(engine,weights,fen,depth,node_cap,timeout):
+def parent_death_signal():
+    """Linux child watchdog: no orphan search/compiler after supervisor death."""
+    libc=ctypes.CDLL(None,use_errno=True)
+    if libc.prctl(1,signal.SIGKILL)!=0:raise OSError(ctypes.get_errno(),'prctl')
+    if os.getppid()==1:os.kill(os.getpid(),signal.SIGKILL)
+
+
+def search(engine,weights,fen,depth,node_cap,timeout,watch_parent=False):
     start=time.monotonic()
     last=None
     status='engine_error'
     bestmove=None
     with tempfile.TemporaryFile() as err:
         p=subprocess.Popen([str(engine),'--weights',str(weights)],stdin=subprocess.PIPE,
-                           stdout=subprocess.PIPE,stderr=err)
+                           stdout=subprocess.PIPE,stderr=err,
+                           preexec_fn=parent_death_signal if watch_parent else None)
         try:
             p.stdin.write(f'uci\nisready\nposition fen {fen}\ngo depth {depth} nodes {node_cap}\n'.encode())
             p.stdin.flush()

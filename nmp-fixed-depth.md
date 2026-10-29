@@ -152,3 +152,106 @@ mismatch rejection, objective invalidation and correct pre-move sampling.
 Start commands and minimal result collection are in the package README.
 Runtime/depth calibration remains pending the operator-started cloud pilot;
 BO proposal integration follows only after inspecting that evidence.
+
+## Pilot 1 results — received 2026-10-29
+
+All 1,500 root searches completed their target depth (15 candidate/depth cells,
+100 development roots each), with zero invalid cells. Total measured process
+time was 4,224 seconds (70.4 minutes). The largest individual search used
+67.22M nodes and 99.0 seconds, below the 100M-node/600-second safeguards.
+Held-out roots remain unevaluated. Node totals include iterative deepening.
+
+| NMP variant | Depth 10 nodes | Depth 12 nodes | Depth 14 nodes |
+|---|---:|---:|---:|
+| Legacy control | 21,808,945 | 84,423,721 | 312,811,560 |
+| Dynamic gate 0 | 20,127,556 (-7.71%) | 78,811,287 (-6.65%) | 301,202,808 (-3.71%) |
+| Dynamic gate 100 | 26,358,566 (+20.86%) | 109,610,430 (+29.83%) | 416,013,304 (+32.99%) |
+| Dynamic gate 200 | 32,267,284 (+47.95%) | 127,783,660 (+51.36%) | 582,853,462 (+86.33%) |
+| Dynamic gate 400 | 33,699,131 (+54.52%) | 138,283,016 (+63.80%) | 712,022,362 (+127.62%) |
+
+Gate 0 is the measured node-efficiency leader at every tested depth, but lies
+at the boundary. This sweep has NOT established an interior minimum or an
+optimal NMP setting. Within the dynamic family, node totals rose monotonically
+as the gate offset increased from 0 to 400. The legacy comparison also changes
+the reduction formula; it does not isolate the gate alone.
+
+The gate-0 saving shrinks with depth. It saves nodes on 70/100 roots at depth
+10, 64 at depth 12, and 51 at depth 14 (46 depth-14 regressions, three ties).
+At depth 14, position index 49 uses 25.68M nodes versus 18.75M in the control;
+index 38 uses 13.70M versus 6.94M. The five most expensive gate-0 roots account
+for 30.17% of its depth-14 work. This is consistent with substantial hard-root
+effects, but the current diagnostics do not identify re-searches as their
+cause. Gate 0 agrees with the control's move on 92/100 depth-14 roots; no
+measured root was reported as mate. Neither agreement nor node savings proves
+move quality or timed strength.
+
+A sensible next screen is negative/near-zero gate offsets on the SAME
+development roots at depth 14, holding reduction parameters fixed, before
+choosing BO bounds. Keep the held-out roots reserved until selecting settings.
+Deeper targets may subsequently test stability, but require a new resource
+calibration; do not silently reuse incomplete or subset objectives.
+
+Evidence: `~/Tune/nmp/runs/gate-pilot1/` includes derived `analysis.json`, the
+returned per-position journal and summaries. Archive:
+`~/Tune/nmp/results/nmp-gate-pilot1-results.tgz`, SHA-256
+`57f2bd413a5bf9cecb056289a4195ce235c1bd3d9cc4c3f8a2ef8c182cdcfa2b`.
+Verification covered the supplied transfer hash, original package/contract,
+engine/net/input/runner fingerprints, all 1,500 record checksums, completed
+depths and recomputed cell totals. No engine searches were rerun locally.
+
+## First BO run — agreed settings and restart contract
+
+The next experiment uses **2,000 development roots at depth 12**, newly sampled
+from the same completed c07 PGN, with the same seed/opening-group partition and
+recorded mate exclusion. Its labels are NOT interchangeable with the 100-root
+pilot. `~/Tune/nmp/corpora/c07-bo1/` preserves the 2k development roots and a
+separate, untouched 2k held-out sample. Both span 3–32 pieces; 411 development
+and 378 held-out roots have at most eight pieces. No games cross the partition.
+
+The three integer coordinates are **[gate offset, gate depth multiplier,
+reduction base]**, bounded by **[-400,400], [5,30], {2,3,4}**. Min beta -2000,
+depth divisor 4, eval divisor 512, c07 margins, linear RFP 100/6 and g4t4 remain
+fixed. Reduction includes the null ply. There are **24 explicit bootstrap
+points**, eight per base (gate-box corners plus Latin-stratified interior
+points), then **24 BO-guided attempts**. The full feasible 62,478-tuple integer
+pool is scored rather than a local/global 20/80 mixture. Exact repeats are
+excluded: deterministic remeasurement of this fixed corpus adds no information.
+
+`run_nmp_bo.py` minimizes log(total nodes), preserving the raw-sum minimum;
+it never sums per-root logarithms. The surrogate is scaled-input ARD Matern-5/2,
+LCB kappa 0.5, learned residual noise with explicitly zero measurement variance,
+and normalized length-scale bounds [0.05,10]. Failed/incomplete evaluations have
+no objective and are never fed to the GP as cheap measurements or penalties.
+Invalid bootstrap points block entry into BO until coverage/resource issues
+are understood. An invalid later BO attempt consumes budget and is reported.
+
+The cloud compiles each tuple once from committed, hashed source and retains
+the hashed binary; no search-API changes or new control defaults are introduced.
+The existing cloud g4t4 and NumPy environment are reused. `g++` is a declared
+dependency, checked without apt/sudo installation. tinibo source is bundled
+at its committed revision, with synthetic ARD/checkpoint qualification before
+starting. No historical journals, PGN, virtualenv or wheel bundle is transferred.
+
+Restart is **per position**: proposed tuple/RNG/optimizer are reserved before
+build/search, every completed root is checksummed and fsynced, and completed
+measurement plus tell/checkpoint are committed atomically. A torn final root
+record is discarded; earlier corruption is rejected. Crashing after evaluation
+but before tell reuses the full journal rather than rerunning the point. Linux
+parent-death handling prevents orphan searches from overlapping a restart.
+All code, numerical runtime, compiler, source/net/corpus and depth/caps are
+fingerprinted. A lock excludes concurrent supervisors. STOP is checked between
+roots and persists across restarts; signal interruptions also checkpoint at
+boundaries. The same launcher can be retried under cron without clearing STOP.
+
+After stopping, `--extend-bo-points N` can raise the total BO-guided budget,
+recording the change without discarding labels or altering a reserved tuple.
+Other future-proposal changes require an explicit refit/import workflow, not
+editing a frozen checkpoint; they do not logically invalidate compatible
+measurements. Exact unchanged-run recovery remains strict.
+
+Safety caps are 1B nodes and 3,600 seconds per root (not target budgets).
+All 2,000 roots must reach depth 12 for a valid measurement. Journals and builds
+stay on the cloud for recovery; initial result collection exports only compact
+state, summaries, identities and the lightweight runner log. It is not a full
+evidence backup or machine-migration package. Held-out/deeper checks and timed
+SPRT remain separate decisions after the node-objective search.

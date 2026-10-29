@@ -88,6 +88,11 @@
   roots from completed c07 games and depths 10/12/14, with a gate sweep before
   BO. See `scripts/sample_nmp_roots.py` and `scripts/run_nmp_depth_pilot.py`.
   Preparing a package does not authorize launching cloud work.
+  `run_nmp_bo.py` adds sequential 3-parameter BO over 2k roots/depth 12, with
+  24 space-filling bootstrap points before BO, compiled tuple artifacts,
+  per-position fsynced resume, strict runtime/measurement fingerprints and STOP.
+  `package_nmp_bo.py` prepares its minimal cloud package; do not import 100-root
+  pilot labels as if they were observations of the new 2k objective.
 
 - Futility optimization is paused as of 2026-10-27; read the closing assessment
   at the top of `futility-tuning.md` before resuming historical plans. The

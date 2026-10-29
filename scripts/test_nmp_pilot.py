@@ -40,7 +40,7 @@ class PilotTests(unittest.TestCase):
                         '  print("bestmove a1a2",flush=True)\n'
                         ' if line.startswith("quit"): break\n')
         fake.chmod(0o755)
-        r=pilot.search(fake,self.root/'net','fen',10,1000,2)
+        r=pilot.search(fake,self.root/'net','fen',10,1000,2,watch_parent=True)
         self.assertEqual(r['status'],'complete')
         self.assertEqual(r['last_iteration']['nodes'],456)
         self.assertEqual(r['last_iteration']['null_cut'],5)
