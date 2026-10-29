@@ -120,3 +120,35 @@ cell fails, inspect its record and adjust depth/budget in a fresh fingerprinted
 run before making optimization claims. `--dry-run` verifies the full contract
 without launching engines. No expensive corpus search or cloud launch has
 occurred on the local host.
+
+## Prepared corpus and cloud package — 2026-10-29
+
+The complete 52,000-game PGN contained 5,294,094 scored root occurrences:
+5,279,428 were eligible and 14,666 mate-scored roots were excluded. No
+unscored/malformed roots were encountered. Source PGN SHA-256:
+`8fa5e1ee9d7299e38caf5e849e94ac17d23e4ec68dc4829710d1d81fbab9062b`.
+Seed 20261029 produced 100 roots per opening-group partition, with no shared
+games. Development spans 3–30 pieces and source plies 2–239 (20 roots have
+at most eight pieces); held-out spans 4–32 pieces and plies 1–375 (17 roots
+have at most eight pieces). These are measured sample properties, not strata.
+The root is reconstructed BEFORE the played move, using its recorded search
+comment; FEN preserves counters/EP state but not the game's repetition history.
+Per-root provenance allows later reconstruction if that distinction matters.
+
+Corpus/provenance: `~/Tune/nmp/corpora/c07-pilot1/`. The 100 held-out roots
+remain local and are not evaluated or shipped in the first package.
+Cloud package: `~/Tune/nmp/packages/nmp-gate-pilot1-linux.tgz`, source
+`6ee9404`, SHA-256
+`a430bdb21700fdd49456e787fee759e18b7edf5e1d2686c4fb81a3aa91aa6efd`.
+It contains five AVX2 binaries, g4t4, 100 development FENs, corpus metadata,
+the standard-library pilot runner, config and hash-verifying launchers. No
+PGN, virtual environment, BO numerical runtime or historical journals are
+transferred. Staged dry validation passed without launching engines.
+
+Legacy and dynamic release regressions, dynamic state-validation regressions
+and all six Python pilot/sampling tests passed. Tests cover actual mock UCI
+I/O/watchdog handling, checksum/torn-tail recovery, STOP/resume, artifact
+mismatch rejection, objective invalidation and correct pre-move sampling.
+Start commands and minimal result collection are in the package README.
+Runtime/depth calibration remains pending the operator-started cloud pilot;
+BO proposal integration follows only after inspecting that evidence.
