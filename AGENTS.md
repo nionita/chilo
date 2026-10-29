@@ -77,6 +77,18 @@
 
 ## Important Specifics
 
+- NMP fixed-depth efficiency work is scoped in `nmp-fixed-depth.md`. The
+  `nmp-fixed-depth-bo` branch retains all recent BO tools and selectively ports
+  historical gated/dynamic NMP behind `CHILO_NMP_GATED_DYNAMIC=1`; normal NMP
+  remains legacy. The frozen c07/linear-RFP-100-depth-6/g4t4 control and receipt
+  live under `~/Tune/Engines` and `~/Tune/nmp/artifacts`. Never rebuild the
+  frozen control in place, mix historical regret/game-outcome labels into the
+  node-sum objective, or silently discard incomplete/deep-expensive positions.
+  The approved staged pilot uses 100 development/100 held-out non-mate-scored
+  roots from completed c07 games and depths 10/12/14, with a gate sweep before
+  BO. See `scripts/sample_nmp_roots.py` and `scripts/run_nmp_depth_pilot.py`.
+  Preparing a package does not authorize launching cloud work.
+
 - Futility optimization is paused as of 2026-10-27; read the closing assessment
   at the top of `futility-tuning.md` before resuming historical plans. The
   SPRT-accepted best remains spsa150b `[0,40,158,488,754]`. Timed c07 ended

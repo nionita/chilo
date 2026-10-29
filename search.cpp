@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "search_pruning.h"
+#include "search_nmp.h"
 
 #include <algorithm>
 #include <atomic>
@@ -906,12 +907,24 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
         }
     }
 
-    if (allowNull && !isPv && !inCheckNow && depth >= 2 && hasNonPawnMaterial(pos, pos.sideToMove)) {
+    bool tryNullMove = allowNull && !isPv && !inCheckNow && depth >= 2
+                    && hasNonPawnMaterial(pos, pos.sideToMove);
+    int nullChildDepth = depth - 1 - (depth > 10 ? DEEP_NULL_MOVE_REDUCTION : NULL_MOVE_REDUCTION);
+    if constexpr (CHILO_NMP_GATED_DYNAMIC != 0) {
+        if (tryNullMove && beta >= CHILO_NMP_MIN_BETA) {
+            if (!haveStaticEval) {
+                staticEval = evaluateSearchPosition(pos, nnueState, nnuePly);
+                haveStaticEval = true;
+            }
+            tryNullMove = chilo_search_detail::gatedNullMoveEligible(staticEval, beta, depth);
+            if (tryNullMove) nullChildDepth = depth - chilo_search_detail::gatedNullMoveReduction(staticEval, beta, depth);
+        } else tryNullMove = false;
+    }
+    if (tryNullMove) {
         noteNullMoveTry(stats, depth);
         NullMoveState nullState;
         doNullMove(pos, nullState);
-        int reduction = depth > 10 ? DEEP_NULL_MOVE_REDUCTION : NULL_MOVE_REDUCTION;
-        int score = -alphaBeta(pos, nnueState, depth - 1 - reduction, ply + 1, nnuePly, -beta, -beta + 1,
+        int score = -alphaBeta(pos, nnueState, nullChildDepth, ply + 1, nnuePly, -beta, -beta + 1,
                                false, false, false, nodes, stats, pvTable, pvLength, nullptr);
         undoNullMove(pos, nullState);
         if (shouldStop()) return alpha;

@@ -1,6 +1,7 @@
 #include "chess.h"
 #include "generated/generated_nnue_weights.h"
 #include "search_pruning.h"
+#include "search_nmp.h"
 
 #include <array>
 #include <cctype>
@@ -1553,6 +1554,25 @@ int testNnuePerspectiveSymmetryWithRuntimeWeights() {
     return 0;
 }
 
+int testGatedNullMoveFormulas() {
+    using namespace chilo_search_detail;
+    std::cout << "Test: Gated Dynamic NMP Formulas\n";
+    for (int d : {2,4,11,16}) {
+        const int beta = 100;
+        const int threshold = beta - CHILO_NMP_EVAL_DEPTH_MULTIPLIER*d + CHILO_NMP_EVAL_OFFSET;
+        if (!gatedNullMoveEligible(threshold,beta,d) || gatedNullMoveEligible(threshold-1,beta,d) ||
+            gatedNullMoveEligible(30000,CHILO_NMP_MIN_BETA-1,d) ||
+            gatedNullMoveReduction(beta-100,beta,d) != CHILO_NMP_REDUCTION_BASE+d/CHILO_NMP_REDUCTION_DEPTH_DIVISOR ||
+            gatedNullMoveReduction(beta+CHILO_NMP_REDUCTION_EVAL_DIVISOR,beta,d) !=
+                CHILO_NMP_REDUCTION_BASE+d/CHILO_NMP_REDUCTION_DEPTH_DIVISOR+1) {
+            std::cout << "  FAIL (gate boundary, beta floor or total reduction)\n";
+            return 1;
+        }
+    }
+    std::cout << "  PASS\n";
+    return 0;
+}
+
 int main() {
     std::cout << "=== Engine Regression Tests ===\n\n";
     
@@ -1582,6 +1602,7 @@ int main() {
     failures += testFixedNodeSearchLimits();
     failures += testReverseFutilityDecisions();
     failures += testReverseFutilitySearch();
+    failures += testGatedNullMoveFormulas();
     failures += testNnuePerspectiveSymmetryWithRuntimeWeights();
     
     std::cout << "\n=== Summary ===\n";

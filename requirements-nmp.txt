@@ -1,0 +1,3 @@
+# Local PGN preparation only; the cloud pilot runner uses the standard library.
+python-chess==1.999
+chess==1.11.2
