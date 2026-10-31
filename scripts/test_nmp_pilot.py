@@ -18,8 +18,9 @@ class PilotTests(unittest.TestCase):
         (self.root/'engine').write_text('binary');(self.root/'net').write_text('weights')
         self.path=self.root/'config.json';self.path.write_text(json.dumps(self.config))
         self.run_dir=self.root/'run'
+        pilot.STOP_REQUESTED=False
 
-    def success(self,*args):
+    def success(self,*args,**kwargs):
         return {'status':'complete','last_iteration':{'nodes':10,'depth':args[3]},'elapsed_s':.01}
 
     def test_sum_and_no_reexecution_on_resume(self):
@@ -73,6 +74,14 @@ class PilotTests(unittest.TestCase):
         journal=self.run_dir/'records.jsonl'
         journal.write_bytes(journal.read_bytes().replace(b'"nodes":10',b'"nodes":11',1))
         with self.assertRaisesRegex(ValueError,'corrupt'):pilot.run(self.path,self.run_dir,resume=True)
+
+    def test_shutdown_failure_is_not_committed(self):
+        def interrupted(*args,**kwargs):
+            pilot.STOP_REQUESTED=True
+            return {'status':'engine_error','elapsed_s':0}
+        with mock.patch.object(pilot,'search',side_effect=interrupted):pilot.run(self.path,self.run_dir)
+        self.assertEqual(pilot.recover(self.run_dir/'records.jsonl'),[])
+        self.assertEqual(json.loads((self.run_dir/'status.json').read_text())['status'],'interrupted')
 
 
 class SamplerTests(unittest.TestCase):

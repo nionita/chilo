@@ -1,5 +1,10 @@
 # NMP fixed-depth node-efficiency experiment
 
+Current status (2026-10-31): the 100-root calibration pilot and the first
+2k-root, depth-12 BO run are complete. BO point 43 `[-51,5,4]` is the current
+measured node-sum leader, not a validated strength improvement. Held-out,
+deeper and matched-control checks remain pending; no default is promoted.
+
 ## Status and lineage
 
 Branch `nmp-fixed-depth-bo` starts from RFP closure commit `c32409a`, retaining
@@ -255,3 +260,89 @@ stay on the cloud for recovery; initial result collection exports only compact
 state, summaries, identities and the lightweight runner log. It is not a full
 evidence backup or machine-migration package. Held-out/deeper checks and timed
 SPRT remain separate decisions after the node-objective search.
+
+## BO 1 results — received 2026-10-31
+
+All **48 unique tuples** completed valid 2,000-root depth-12 measurements:
+24 fixed bootstrap points and 24 guided points, reporting 96,000 completed
+root searches. No invalid evaluations or missing/pending proposals were
+reported. Summed evaluation time was **39.81 hours**: 24.55 bootstrap and
+15.26 BO; runner timestamps span about 40 hours including compilation/fitting.
+
+Coordinates below are `[gate offset, gate depth multiplier, reduction base]`.
+
+| Measured candidate | Tuple | Total nodes | Origin |
+|---|---|---:|---|
+| BO point 43 (index 42) | `[-51,5,4]` | **1,675,328,820** | Best overall |
+| Bootstrap point 21 (index 20) | `[-100,21,4]` | 1,706,653,577 | Best bootstrap |
+| Best measured base 3 | `[-100,8,3]` | 1,889,669,647 | Bootstrap |
+| Best measured base 2 | `[-400,5,2]` | 2,427,342,167 | Bootstrap |
+
+The guided phase improved the best bootstrap node sum by **1.835%**. The
+winner's gate is `E >= beta - 5*d - 51` (also beta >= -2000); total reduction
+is `4 + d/4 + max((E-beta)/512,0)`, searching at `d-R`. Other engine/net/RFP
+settings remain frozen as agreed. Its measured executable SHA-256 is
+`8d70774315fe461e39eba1faab33776b8c0e3e5e41ea345128f4fdbfe38bdfc6`.
+
+Bootstrap covered all three bases and the gate-box corners/interiors. Every
+guided proposal chose base 4; the early guided proposals sampled broadly in
+offset at multiplier 30 or 5, then mostly exploited offsets near -60 at 5.
+The best was found at point 43; the last five did not improve it. No duplicate
+measurement bug occurred. Both base 4 and multiplier 5 are parameter bounds,
+so the result does NOT establish a global or interior optimum.
+
+All guided fits put the multiplier length scale at its upper bound 10,
+whereas offset scales were roughly 0.31–0.41 (normalized coordinates).
+This indicates that the fitted model treats the multiplier as weakly varying
+over this domain; it does not prove the parameter is irrelevant. No small-
+length-scale isolated-point collapse like the earlier game-outcome BO run
+was observed. The concentration of proposals still needs held-out assessment,
+not an assumption that fitting this corpus establishes general performance.
+
+There is NO measured legacy-control node sum on these same 2,000 roots.
+Do not compare these totals to the 100-root pilot or claim a control-relative
+gain. A sensible next check is the winner and the different best-bootstrap
+tuple against the frozen control on the untouched held-out set at depth 12,
+then deeper checks as resources permit, before selecting timed SPRT tests.
+No strength claim or automatic promotion follows from the node-sum result.
+
+Compact evidence and derived analysis:
+`~/Tune/nmp/runs/bo1/`. Archive:
+`~/Tune/nmp/results/nmp-bo1-2k-d12-linux-results.tgz`, SHA-256
+`cdef261b5d931ec4e3b90045f98cc5e0df1100bf62bd4d0f55b4183c9fb48443`.
+Verification matched the supplied hash, original package, source/net/corpus/
+runner/tinibo identities, manifest fingerprint, ordered unique tuples,
+bootstrap plan, log-node targets and checkpoint/summary consistency. This
+compact export does NOT contain root journals or built binaries: their
+reported hashes were retained, but no raw per-position audit or cross-runtime
+checkpoint restoration was attempted. Preserve cloud `run/measurements` and
+`run/builds` for recovery and future requested diagnostics. No engine searches
+were rerun locally.
+
+## BO 1 held-out check package — 2026-10-31
+
+`package_nmp_heldout.py` prepares a serial depth-12 comparison on all 2,000
+untouched held-out roots, selecting the measured BO winner `[-51,5,4]` and
+best bootstrap `[-100,21,4]` plus the frozen legacy control. It derives the
+two exact cloud artifact paths from the BO build-key contract and pins their
+reported executable hashes. No candidate is rebuilt, no development label is
+reused as a held-out label, and no node improvement is assumed in advance.
+
+The small package contains only the missing held-out FENs, corpus receipt,
+config, committed evaluation runner and launch/verification/collection scripts.
+Existing cloud BO artifacts, pilot control and g4t4 are verified externally.
+System Python's standard library suffices: no BO fit, NumPy environment or
+compiler is needed for this evaluation. Runtime estimate is 2–3 hours for
+6,000 root searches; actual difficult-root effects remain unknown.
+
+The runner now enables parent-death handling for its child and traps shutdown
+signals to stop at root boundaries. A shutdown-failed unfinished root is not
+committed and will be retried. Existing completed-root records remain reusable
+within the new package's frozen contract; historical run scripts are not
+modified remotely. STOP/resume, hash checks and incomplete-cell invalidation
+remain in force. All 12 NMP preparation/BO/evaluation tests pass.
+
+Keep cloud `nmp-bo1-2k-d12-linux/run/builds` and the earlier pilot artifact
+folder until verified independent replacements exist. No evaluation is launched
+by package preparation or verification. Returned per-root rows are requested
+for paired comparisons and outlier analysis; no full BO history is required.

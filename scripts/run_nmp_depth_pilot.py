@@ -17,6 +17,7 @@ import time
 
 INFO = re.compile(r'^info depth (\d+) score (cp|mate) (-?\d+) nodes (\d+)')
 NMP = re.compile(r'\b(null_try|null_cut)\s+(\d+)')
+STOP_REQUESTED = False
 
 
 def canonical(value): return json.dumps(value,sort_keys=True,separators=(',',':')).encode()
@@ -167,13 +168,15 @@ def run(config_path,run_dir,resume=False,dry=False):
             if r['status']!='complete':failed.add(t[:2])
         with journal.open('ab') as out:
             for index in range(len(records),len(tasks)):
-                if (run_dir/'STOP').exists():
+                if STOP_REQUESTED or (run_dir/'STOP').exists():
                     atomic(run_dir/'status.json',{'status':'stopped','next_index':index});return
                 d,c,i=tasks[index]
                 if (d,c) in failed:
                     result={'status':'skipped_after_cell_failure','elapsed_s':0}
                 else:
-                    result=search(candidates[c],weights,fens[i],d,config['node_cap'],config['timeout_s'])
+                    result=search(candidates[c],weights,fens[i],d,config['node_cap'],config['timeout_s'],watch_parent=True)
+                    if STOP_REQUESTED and result['status']!='complete':
+                        atomic(run_dir/'status.json',{'status':'interrupted','next_index':index});return
                 record={'index':index,'depth':d,'candidate':c,'position':i,**result}
                 out.write(canonical({'record':record,'sha256':digest(record)})+b'\n');out.flush();os.fsync(out.fileno())
                 records.append(record)
@@ -195,6 +198,10 @@ def main():
     p.add_argument('--resume',action='store_true')
     p.add_argument('--dry-run',action='store_true')
     a=p.parse_args()
+    def request_stop(signum,frame):
+        global STOP_REQUESTED
+        STOP_REQUESTED=True
+    for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,request_stop)
     try:run(a.config.resolve(),a.run_dir.resolve(),a.resume,a.dry_run)
     except (ValueError,OSError,KeyError) as e:p.exit(1,f'fatal: {e}\n')
 
