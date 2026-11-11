@@ -346,3 +346,60 @@ Keep cloud `nmp-bo1-2k-d12-linux/run/builds` and the earlier pilot artifact
 folder until verified independent replacements exist. No evaluation is launched
 by package preparation or verification. Returned per-root rows are requested
 for paired comparisons and outlier analysis; no full BO history is required.
+
+## BO 1 held-out results — 2026-10-31
+
+All 6,000 searches completed depth 12 on the untouched 2,000-root held-out
+set, with no invalid cells. Frozen c07 futility, linear RFP 100/6 and g4t4
+were unchanged. Coordinates are `[offset, depth multiplier, reduction base]`.
+
+| Candidate | Parameters | Total nodes | Change vs legacy | Search time |
+|---|---|---:|---:|---:|
+| Best bootstrap | `[-100,21,4]` | 1,759,991,914 | **−13.38%** | 38.09 min |
+| BO winner | `[-51,5,4]` | 1,766,970,094 | **−13.04%** | 38.52 min |
+| Legacy control | Legacy NMP | 2,031,961,722 | — | 43.68 min |
+
+Total measured search time was 2.00 hours. The bootstrap tuple used 0.395%
+fewer nodes than the BO winner here, reversing their development ordering.
+Both generalize their node-efficiency advantage to held-out positions, but
+the small development improvement from BO does not survive this comparison.
+The bootstrap tuple saved nodes on 1,428 roots, cost more on 560 and tied on
+12; the BO winner saved on 1,404, cost more on 584 and tied on 12. Their
+best-move agreement with control was 81.0% and 80.1%, respectively, so equal
+nominal depth does not imply identical search results or tactical reliability.
+These are efficiency results, not playing-strength evidence. A deeper check
+and ultimately timed SPRT remain the tests before promotion; no new match or
+optimization was launched while analysing this result.
+
+Verified the source archive hash, original package/config receipts, frozen
+artifact identities, input/runner fingerprints, all journal checksums,
+contiguous per-candidate position coverage, completed depths and recomputed
+node/time totals. Evidence and derived paired analysis are retained at
+`~/Tune/nmp/runs/bo1-heldout/`; archive at
+`~/Tune/nmp/results/nmp-bo1-heldout-d12-linux-results.tgz`, SHA-256
+`0abd670d31813a39bd1fdc58040b0cc07604a03118c49f644bf9180fd1299226`.
+
+## First timed NMP SPRT prepared — 2026-11-11
+
+The operator adopted g4t4 after its spsa150b network comparison reached
+52,000 games: +2.75 +/- 2.37 Elo, LOS 98.86%, draws 34.75%, LLR 2.13
+against bounds +/-2.94 (normalized SPRT [0,2]). This was game-cap
+inconclusive, rather than formal H1 acceptance. Both sides of the NMP test
+use the same frozen g4t4 artifact regardless of that network decision.
+
+First challenger: bootstrap `[-100,21,4]`, locally named
+`~/Tune/Engines/chilo-0.7.6-nmpboot-avx2`. It was rebuilt from the exact
+source snapshot shipped for BO, with every source/header hash checked against
+the BO measurement manifest. It is a local rebuild, not the byte-identical
+cloud executable. Its adjacent JSON receipt records compiler, command,
+source hashes and executable/net/control hashes. The frozen legacy control
+was verified and retained unchanged. UCI/ready handshakes passed for both.
+
+Dedicated config: `~/Tune/nmp/configs/sprt-nmpboot.json`; launcher:
+`~/Tune/nmp/configs/start-sprt-nmpboot.sh`. The fast config's opening book,
+adjudication and reporting are retained: 6+0.1, concurrency 2, normalized
+SPRT [0,2], alpha/beta .05, maximum 52,000 games. Both engines have c07
+futility and linear RFP 100/6; only NMP differs. Output run directory:
+`~/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4`, console log:
+`~/fastchess/logs/nmpboot-g4t4.log`. Wrapper dry-run passed; match not launched
+during preparation.
