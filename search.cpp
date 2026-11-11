@@ -1,6 +1,7 @@
 #include "engine.h"
 #include "search_pruning.h"
 #include "search_nmp.h"
+#include "search_lmr.h"
 
 #include <algorithm>
 #include <atomic>
@@ -646,6 +647,9 @@ int evaluateSearchPosition(const Position& pos, const SearchNnueState& state, in
 }
 
 void addSearchStats(SearchStats& target, const SearchStats& source) {
+    target.lmrReductions += source.lmrReductions;
+    target.lmrResearches += source.lmrResearches;
+    target.lmrInCheckReductions += source.lmrInCheckReductions;
     target.qnodes += source.qnodes;
     target.qcheckNodes += source.qcheckNodes;
     target.qnormalNodes += source.qnormalNodes;
@@ -958,9 +962,16 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     bool reportedFutilitySite = false;
 #endif
 
+    const bool logQuietLmr = activeSearch->searchParameters.lmrScheme == LmrScheme::LogQuiet;
+    int quietMoveCount = 0;
     for (int i = 0; i < moveCount; i++) {
         const Move& move = moves[i];
         bool quiet = isQuietMove(pos, move);
+        // Log scheme includes castling among non-capture/non-promotion moves.
+        // Count exempt and futility-pruned quiets too, before any continue.
+        const bool lmrQuiet = logQuietLmr && !isTacticalMove(pos, move);
+        const int quietIndex = lmrQuiet ? quietMoveCount++ : -1;
+        const bool passedPawnMove = lmrQuiet && chilo_search_detail::isPassedPawnMove(pos, move);
         CutoffMoveType cutoffMoveType =
             classifyCutoffMove(pos, move, isValidMove(ttMove) ? &ttMove : nullptr, ply);
         HistoryMoveInfo moveInfo = historyMoveInfo(pos, move);
@@ -1010,7 +1021,13 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
         bool reduced = false;
         SearchLeaf childLeaf{};
 
-        if (!isPv && !inCheckNow && !givesCheck && quiet && depth >= 3 && i >= LMR_LEVEL1_MOVE_INDEX) {
+        if (logQuietLmr) {
+            if (chilo_search_detail::logQuietLmrEligible(depth, ply, isPv,
+                    lmrQuiet, passedPawnMove, givesCheck, i)) {
+                searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex);
+                reduced = searchDepth < fullDepth;
+            }
+        } else if (!isPv && !inCheckNow && !givesCheck && quiet && depth >= 3 && i >= LMR_LEVEL1_MOVE_INDEX) {
             int reduction = 1;
             if (depth >= 7 && i >= LMR_LEVEL3_MOVE_INDEX) reduction = 3;
             else if (depth >= 5 && i >= LMR_LEVEL2_MOVE_INDEX) reduction = 2;
@@ -1020,6 +1037,10 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
             }
         }
 
+        if (reduced) {
+            ++stats.lmrReductions;
+            if (inCheckNow) ++stats.lmrInCheckReductions;
+        }
         if (i == 0) {
             score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha, isPv, true, allowDrawChecks,
                                nodes, stats, pvTable, pvLength, &childLeaf);
@@ -1027,6 +1048,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
             score = -alphaBeta(pos, nnueState, searchDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
                                false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
             if (score > alpha && reduced) {
+                ++stats.lmrResearches;
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
                                    false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
             }

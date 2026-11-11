@@ -1,0 +1,63 @@
+{
+  "schema": "chilo.selfplay_match.v1",
+  "players": [
+    {
+      "name": "spsa150b-lmr-log_quiet",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "reverse_futility_enabled": false,
+        "lmr_scheme": "log_quiet"
+      }
+    },
+    {
+      "name": "spsa150b-lmr-legacy",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "reverse_futility_enabled": false,
+        "lmr_scheme": "legacy"
+      }
+    }
+  ],
+  "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+  "openings": {
+    "file": "/home/nicu/Tune/open-moves/open-moves-unique.fen",
+    "order": "random",
+    "seed": 20261112
+  },
+  "budget": {
+    "mode": "fixed_nodes_per_move",
+    "nodes": 120000
+  },
+  "max_pairs": 1500,
+  "sprt": {
+    "model": "normalized",
+    "elo0": 0,
+    "elo1": 2,
+    "alpha": 0.05,
+    "beta": 0.05
+  },
+  "adjudication": {
+    "resign": {
+      "movecount": 3,
+      "score": 600
+    },
+    "draw": {
+      "movenumber": 34,
+      "movecount": 8,
+      "score": 20
+    },
+    "maxmoves": 200
+  }
+}

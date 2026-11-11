@@ -243,7 +243,10 @@ static_assert(CHILO_FUTILITY_MAX_DEPTH >= 0 && CHILO_FUTILITY_MAX_DEPTH <= MAX_F
 
 enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
+enum class LmrScheme { Legacy, LogQuiet };
+
 struct SearchParameters {
+    LmrScheme lmrScheme = LmrScheme::Legacy;
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;
@@ -306,6 +309,9 @@ struct SearchLimits {
 };
 
 struct SearchStats {
+    uint64_t lmrReductions = 0;
+    uint64_t lmrResearches = 0;
+    uint64_t lmrInCheckReductions = 0;
     uint64_t qnodes = 0;
     uint64_t qcheckNodes = 0;
     uint64_t qnormalNodes = 0;

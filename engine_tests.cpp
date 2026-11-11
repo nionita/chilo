@@ -2,6 +2,8 @@
 #include "generated/generated_nnue_weights.h"
 #include "search_pruning.h"
 #include "search_nmp.h"
+#include "search_lmr.h"
+#include <cmath>
 
 #include <array>
 #include <cctype>
@@ -1554,6 +1556,68 @@ int testNnuePerspectiveSymmetryWithRuntimeWeights() {
     return 0;
 }
 
+int testLogQuietLmr() {
+    using namespace chilo_search_detail;
+    std::cout << "Test: Log Quiet LMR Rules and Isolation\n";
+    for (int w = 0; w < MAX_MOVES; ++w) {
+        if (logQuietReductions[w] != int(std::lround(5.5 * std::log1p(w / 25.0)))) {
+            std::cout << "  FAIL (precomputed rounding at quiet index " << w << ")\n";
+            return 1;
+        }
+    }
+    if (logQuietReductions[0] != 0 || logQuietReductions[5] != 1 ||
+        logQuietReductions[8] != 2 || logQuietChildDepth(2, 255) != 1 ||
+        logQuietChildDepth(9, 5) != 8 ||
+        !logQuietLmrEligible(3,1,false,true,false,false,1) ||
+        logQuietLmrEligible(2,1,false,true,false,false,1) ||
+        logQuietLmrEligible(5,0,false,true,false,false,1) ||
+        logQuietLmrEligible(5,1,true,true,false,false,1) ||
+        logQuietLmrEligible(5,1,false,false,false,false,1) ||
+        logQuietLmrEligible(5,1,false,true,true,false,1) ||
+        logQuietLmrEligible(5,1,false,true,false,true,1) ||
+        logQuietLmrEligible(5,1,false,true,false,false,0)) {
+        std::cout << "  FAIL (eligibility, rounding or depth floor)\n";
+        return 1;
+    }
+    for (const auto& fixture : std::vector<std::pair<std::string,bool>>{
+        {"7k/8/8/3P4/8/8/8/K7 w - - 0 1",true},
+        {"7k/8/4p3/3P4/8/8/8/K7 w - - 0 1",false},
+        {"7k/8/5p2/3P4/8/8/8/K7 w - - 0 1",true},
+        {"7k/8/8/3Pp3/8/8/8/K7 w - - 0 1",true},
+        {"7k/8/8/8/3p4/8/8/K7 b - - 0 1",true},
+        {"7k/8/8/8/3p4/2P5/8/K7 b - - 0 1",false}}) {
+        Position pos = parseFEN(fixture.first);
+        Move move;
+        if (!parseUCIMove(pos,pos.sideToMove == WHITE ? "d5d6" : "d4d3",move) ||
+            isPassedPawnMove(pos,move) != fixture.second) {
+            std::cout << "  FAIL (passed pawn mask)\n";
+            return 1;
+        }
+    }
+    Position pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    const auto original = positionToFEN(pos);
+    const auto hash = pos.hashKey;
+    SearchContext defaultContext, logContext, explicitContext;
+    SearchLimits limits{};
+    limits.depth = 7;
+    limits.nodeLimit = 30000;
+    const auto control = searchBestMove(defaultContext,pos,limits);
+    limits.parameters.lmrScheme = LmrScheme::LogQuiet;
+    const auto candidate = searchBestMove(logContext,pos,limits);
+    limits.parameters.lmrScheme = LmrScheme::Legacy;
+    const auto repeat = searchBestMove(explicitContext,pos,limits);
+    if (!candidate.hasMove || !candidate.stats.lmrReductions || candidate.nodes > 30000 ||
+        candidate.stats.lmrResearches > candidate.stats.lmrReductions ||
+        control.nodes != repeat.nodes || control.score != repeat.score ||
+        moveToUCI(control.bestMove) != moveToUCI(repeat.bestMove) ||
+        positionToFEN(pos) != original || pos.hashKey != hash || !hashConsistent(pos)) {
+        std::cout << "  FAIL (search integration, legacy isolation or state restoration)\n";
+        return 1;
+    }
+    std::cout << "  PASS\n";
+    return 0;
+}
+
 int testGatedNullMoveFormulas() {
     using namespace chilo_search_detail;
     std::cout << "Test: Gated Dynamic NMP Formulas\n";
@@ -1603,6 +1667,7 @@ int main() {
     failures += testReverseFutilityDecisions();
     failures += testReverseFutilitySearch();
     failures += testGatedNullMoveFormulas();
+    failures += testLogQuietLmr();
     failures += testNnuePerspectiveSymmetryWithRuntimeWeights();
     
     std::cout << "\n=== Summary ===\n";

@@ -162,7 +162,11 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"lmr_scheme","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        const auto lmr=parameters.value("lmr_scheme",json("legacy"));
+        require(lmr.is_string() && (lmr=="legacy" || lmr=="log_quiet"),
+                "lmr_scheme must be legacy or log_quiet");
+        s.players[i].parameters.lmrScheme=lmr=="log_quiet" ? LmrScheme::LogQuiet : LmrScheme::Legacy;
         const auto model=parameters.value("reverse_futility_margin_model",json("linear"));
         require(model.is_string() && (model=="linear" || model=="tt_nonlinear"),
                 "reverse_futility_margin_model must be linear or tt_nonlinear");
@@ -185,6 +189,7 @@ Settings settings(const fs::path& path) {
         s.players[i].parameters.futilityMargins.fill(0);
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
+        effectivePlayers.back()["parameters"]["lmr_scheme"]=lmr;
         effectivePlayers.back()["parameters"]["reverse_futility_enabled"]=s.players[i].parameters.reverseFutilityEnabled;
         effectivePlayers.back()["parameters"]["reverse_futility_margin_model"]=model;
         effectivePlayers.back()["parameters"]["reverse_futility_max_depth"]=s.players[i].parameters.reverseFutilityMaxDepth;
@@ -363,7 +368,9 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
         moves.push_back({{"uci",moveToUCI(chosen)},{"player",player},{"score",result.score},{"mate",isMateScore(result.score)},
             {"depth",result.depth},{"nodes",result.nodes},{"completed_nodes",result.completedNodes},{"elapsed_ms",result.totalElapsedMs},
             {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs},
-            {"rfp_tt_hits",result.stats.reverseFutilityTTHits}});
+            {"rfp_tt_hits",result.stats.reverseFutilityTTHits},
+            {"lmr_reductions",result.stats.lmrReductions},{"lmr_researches",result.stats.lmrResearches},
+            {"lmr_in_check_reductions",result.stats.lmrInCheckReductions}});
         Position before=pos; UndoState undo; doMove(pos,chosen,undo);
         for(auto& context:contexts) recordRealMoveForDrawHistory(context,before,chosen,pos);
         referee.played(before.sideToMove,result.score,pos);

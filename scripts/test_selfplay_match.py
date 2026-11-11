@@ -93,6 +93,38 @@ class Matches(unittest.TestCase):
         self.save()
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
+    def test_lmr_per_player_and_resume_contract(self):
+        self.config["players"][0]["parameters"]["lmr_scheme"] = "log_quiet"
+        self.config["budget"]["nodes"] = 12000
+        for player in self.config["players"]:
+            player["parameters"]["futility_margins"] = []
+        self.save()
+        self.run_match()
+        reductions = [0, 0]
+        for game in self.games():
+            for move in game["moves"]:
+                reductions[move["player"]] += move["lmr_reductions"]
+                self.assertLessEqual(move["lmr_researches"], move["lmr_reductions"])
+                if move["player"] == 1:
+                    self.assertEqual(move["lmr_in_check_reductions"], 0)
+        self.assertGreater(reductions[0], 0)
+        self.assertGreater(reductions[1], 0)
+        before = (self.root / "run/games.jsonl").read_bytes()
+        self.config["players"][1]["parameters"]["lmr_scheme"] = "legacy"
+        self.save()
+        self.run_match(resume=True)
+        self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())
+        self.config["players"][0]["parameters"]["lmr_scheme"] = "legacy"
+        self.save()
+        self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+
+    def test_lmr_validation(self):
+        for value in ("unknown", "", 1, True, None, []):
+            with self.subTest(value=value):
+                self.config["players"][0]["parameters"]["lmr_scheme"] = value
+                self.save()
+                self.assertIn("lmr_scheme", self.run_match(good=False).stderr)
+
     def test_rfp_per_player_and_resume_contract(self):
         # A zero evaluator can exercise eligibility but never clears the 150*d
         # margin. Supply a constant non-mate evaluation to exercise cutoffs too.
