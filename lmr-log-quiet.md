@@ -24,7 +24,7 @@ arrays start at depth 1: the leading zero is intentional.
 `SearchParameters` and the match JSON. Omission means `legacy`.
 
 Use `scripts/selfplay_match_lmr.example.json` as the starting configuration.
-It proposes the previous screen budget (120k nodes/move, 1,500 paired openings),
+For future runs it now proposes 120k nodes/move and 15,000 pairs with SPRT [0,5],
 not an authorization to launch a match. Check artifact paths/hashes and freeze
 an executable, net, book, config and source receipt before cloud work. Use a
 fresh run directory; never resume a historical match with a changed executable.
@@ -44,7 +44,7 @@ The integer table in `search_lmr.h` stores
 child depth is `d = parentDepth - 1`; reduced child depth is `max(1, d-r)`.
 There is no logarithm or floating-point computation in search.
 
-Do not reduce at root, in PV nodes, at parent depth <= 2, on the first
+Under the original/default policies, do not reduce at root, in PV nodes, at parent depth <= 2, on the first
 ordered legal move, on captures/promotions, on passed-pawn moves, or on
 moves giving check. Passed status is measured in the parent position:
 no enemy pawn ahead on the same or adjacent files, without a rank threshold.
@@ -127,3 +127,51 @@ The result supports proceeding to a one-variable timed comparison under the
 same spsa150b/RFP-off/legacy-NMP/g4t4 basis. It establishes an accepted
 fixed-node result, not a timed strength improvement. Legacy LMR remains the
 default; no timed match or follow-up experiment was launched during analysis.
+
+## Independent PV and passed-pawn policies — 2026-11-14
+
+`log_quiet` now accepts two independent settings. Omission preserves the
+original log scheme; normal builds still default to legacy LMR. Legacy LMR
+ignores the additional policies. Root moves and the first ordered legal move
+remain unreduced in every combination. Both eligibility and the first-move
+search branch enforce the latter invariant, including at PV nodes.
+
+| Profile/API/selfplay setting | Values | Default |
+|---|---|---|
+| `lmr_passed_pawn_policy` | `exclude_all`, `exclude_rank_6_7` | `exclude_all` |
+| `lmr_pv_policy` | `exclude`, `subtract_one_before_clip`, `subtract_one_after_clip` | `exclude` |
+
+For `exclude_rank_6_7`, passed status is still checked before making the move.
+Protect landings on relative ranks 6/7 (White board ranks 6/7; Black ranks 3/2).
+Earlier quiet passed-pawn advances become eligible. Captures, promotions and
+moves giving check remain excluded. Quiet check evasions remain eligible.
+
+For parent depth `d`, nominal table reduction `R`, and cap `C=d-2`, non-PV
+reduction is `min(R,C)`. PV-before uses `min(max(0,R-1),C)`; PV-after uses
+`max(0,min(R,C)-1)`. PV-after searches exactly one ply deeper whenever the
+corresponding non-PV move reduces; PV-before can reach child depth 1 when
+clipping saturates. Neither policy reduces the first ordered legal move.
+Alpha-triggered full-depth retries and subsequent PVS searches are unchanged.
+
+The UCI options are `LMRPassedPawnPolicy` and `LMRPVPolicy`, with the values
+above. They persist like `LMR`; an actual change joins any search, clears
+TT/heuristics, and preserves position/repetition history. Invalid values leave
+the selection unchanged. Choose `LMR=log_quiet` to activate these policies.
+
+Three separate untested profiles are available: `exp-lmr-passed-rank67`,
+`exp-lmr-pv-before-clip`, and `exp-lmr-pv-after-clip`. Each changes one policy
+relative to `search-01-logquiet`. All six combinations are expressible; no
+combined profile is adopted or automatically measured. Original tagged profiles
+and frozen runs retain their original settings and hashes.
+
+Diagnostics now include `lmr_pv_reductions`, `lmr_pv_researches`,
+`lmr_passed_pawn_reductions`, `lmr_passed_pawn_researches`, and
+`lmr_pv_clip_limited`. The last counts eligible, actually visited PV moves where
+the nominal table reduction exceeds `d-2`, even if the selected adjustment
+eliminates the reduction. These are actual-search diagnostics, not hypothetical
+counts of alternative policies on a baseline tree.
+
+See the fixed-depth workflow in `search-experiments.md` for separate local
+comparisons. Correctness/activation tests establish implementation behavior;
+node savings do not establish playing strength. No corpus experiment or SPRT
+was launched while implementing these options.

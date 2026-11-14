@@ -182,6 +182,103 @@ from clean committed source under `/tmp`, with no matches started. Both
 launch modes refused seven kinds of frozen-input mutation before runner
 startup. Historical result contracts and the existing NMP process were untouched.
 
+## Fixed-depth policy comparisons
+
+The logarithmic scheme exposes independent passed-pawn and PV settings; see
+`lmr-log-quiet.md` for the exact formulas and rank rules. Defaults preserve
+`search-01-logquiet`. New single-change profiles live under
+`experiments/profiles/exp-lmr-*.json`; they are selectable experiments with no
+strength evidence or adoption. Both match presets materialize their explicit
+settings, and LMR-only differences continue to share one executable.
+
+Both fixed-depth tools can compare multiple settings of the same binary.
+Use a freshly prepared engine from the current source, whose compiled margins
+realize spsa150b, and pass the frozen g4t4 network explicitly. Merely setting
+`LMR=log_quiet` on an ordinary build does not select the working profile's
+futility margins. A match preparation supplies the required binary without
+starting a match; inspect its receipt and executable path first.
+
+For example, set `LMR_ENGINE` to that prepared executable and compare only the
+passed-pawn change on the existing development corpus:
+
+```bash
+python3 scripts/benchmark_fixed_depth.py \
+  --baseline "$LMR_ENGINE" --candidate "$LMR_ENGINE" \
+  --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
+  --fen-file ~/Tune/nmp/corpora/c07-pilot1/development.fen \
+  --depth 6 --runs 1 --warmups 0 --timeout 60 \
+  --baseline-option LMR=log_quiet \
+  --baseline-option LMRPassedPawnPolicy=exclude_all \
+  --baseline-option LMRPVPolicy=exclude \
+  --candidate-option LMR=log_quiet \
+  --candidate-option LMRPassedPawnPolicy=exclude_rank_6_7 \
+  --candidate-option LMRPVPolicy=exclude \
+  --output-dir /tmp/lmr-passed-d6
+```
+
+For PV-only comparisons keep `LMRPassedPawnPolicy=exclude_all` on both sides
+and change only candidate `LMRPVPolicy` to `subtract_one_before_clip` or
+`subtract_one_after_clip`. Repeat at depth 8 in a fresh output directory if
+requested. These commands describe experiments; documentation does not launch
+them or authorize a broader run.
+
+The 100-position development file is a practical first screen; the existing
+2,000-position `c07-bo1/development.fen` permits broader follow-up. Reuse the
+positions for fresh measurements, not historical NMP labels or executable
+contracts. Keep held-out sets reserved. Add synthetic passed-pawn/rank-boundary
+fixtures separately for correctness, rather than changing the natural corpus.
+
+For resumable multi-candidate comparisons, copy
+`scripts/fixed_depth_lmr.example.json` to a fresh directory such as
+`/tmp/lmr-counts/config/config.json`, replace the engine placeholders with the
+current prepared executable, and inspect all input paths/options. It compares
+the unchanged baseline with each of the three individual policy changes.
+Paths are relative to the config's grandparent directory unless absolute;
+results live under that directory's `run/`.
+
+```bash
+python3 scripts/run_fixed_depth_node_matrix.py \
+  --config /tmp/lmr-counts/config/config.json --depth 6 --workers 1 --timeout 60
+# Recover this same depth/config/artifact contract:
+python3 scripts/run_fixed_depth_node_matrix.py \
+  --config /tmp/lmr-counts/config/config.json --depth 6 --workers 1 --timeout 60 --resume
+```
+
+Use a different run root for depth 8. Copy both the runner and
+`fixed_depth_common.py` together if freezing the tools outside the repository.
+The matrix accepts 1–4 workers; use 1 for sequential local diagnostics and
+avoid interpreting concurrent timings as isolated engine speed.
+
+Each root uses a fresh process/TT, a completed UCI/readiness handshake, checked
+advertised option values and a watchdog. Nodes count all iterative-deepening
+work through the requested completed depth. A timeout, engine error or incomplete
+depth fails the comparison and retains diagnostic evidence; no root is silently
+omitted. The benchmark requires a fresh output directory when one is supplied.
+Both tools retain requested settings, executable/network hashes, runner identity,
+ordered selected positions, per-root score type/value, move, time and counters.
+Scores, depths and NPS are not added as costs.
+
+Read aggregate total-node ratios alongside score/move disagreements, LMR
+activation/re-search counters and the largest node increases. The benchmark
+retains its median-over-repetitions convention; the matrix runs once per root
+and compares each candidate with the first configured candidate. The JSON
+outputs include per-position comparisons; they are diagnostic evidence, not
+playing-strength rankings.
+
+Matrix checkpoints use a v2 recovery contract while accepting the existing v1
+configuration format with optional per-candidate `options` mappings. Changed
+options, executables, weights, ordered FENs, depth, watchdog or runner code are
+refused before any worker starts a search. Completed records are checksummed
+and fsynced; recovery rebuilds stale checkpoints and repairs only a torn final
+record. OS-owned locks prevent duplicate writers. Old checkpoints without a
+verified contract must use their original frozen runner; do not retrofit an
+identity or edit an old checkpoint. Frozen selfplay/SPRT runners are unaffected.
+
+Tests: `python3 -m unittest scripts/test_search_profiles.py
+scripts/test_fastchess_sprt.py scripts/test_fixed_depth_tools.py
+scripts/test_run_fixed_depth_node_matrix.py` (on one command line), plus
+`./build/validate/engine_tests_validate` and `make selfplay-match-tests`.
+
 ## Daily development and tool flow
 
 1. Start an idea from current `develop` with `git switch -c exp/<idea> develop`.

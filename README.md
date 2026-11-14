@@ -244,6 +244,8 @@ Supported commands:
 - `isready`
 - `ucinewgame`
 - `setoption name LMR value legacy` (default) or `log_quiet`
+- `setoption name LMRPassedPawnPolicy value exclude_all` (default) or `exclude_rank_6_7`
+- `setoption name LMRPVPolicy value exclude` (default), `subtract_one_before_clip` or `subtract_one_after_clip`
 - `position startpos moves ...`
 - `position fen <fen> moves ...`
 - `go depth N`
@@ -277,6 +279,12 @@ local timed SPRTs use [0,2], concurrency 2 and explicit time control/pair cap.
 Preparation builds and qualifies engines and writes configs/receipts without
 starting matches. Use the prepared launcher to verify frozen inputs on start
 and resume.
+
+The additional policies affect `log_quiet` only; the first ordered legal move
+and root remain unreduced. Both fixed-depth runners now accept explicit
+per-engine UCI settings, allowing comparisons of one binary under different
+policies. See [fixed-depth policy comparisons](search-experiments.md#fixed-depth-policy-comparisons)
+for separate-policy examples, diagnostics and verified matrix recovery.
 
 ### Self-Play Collection
 

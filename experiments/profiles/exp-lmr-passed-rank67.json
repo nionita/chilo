@@ -1,0 +1,41 @@
+{
+  "schema": "chilo.search_profile_spec.v1",
+  "id": "exp-lmr-passed-rank67",
+  "kind": "selectable experimental specification",
+  "source_ref": "baseline/search-01-logquiet",
+  "implementation_minimum_commit": "56c24d7401ea15a753f7b0f31dc9221709116037",
+  "status": "untested experimental policy; no adoption or strength claim",
+  "search": {
+    "lmr_scheme": "log_quiet",
+    "futility_margins": [
+      0,
+      40,
+      158,
+      488,
+      754
+    ],
+    "futility_margins_indexing": "depth_1_first",
+    "reverse_futility_enabled": false,
+    "nmp_scheme": "legacy",
+    "lmr_passed_pawn_policy": "exclude_rank_6_7",
+    "lmr_pv_policy": "exclude"
+  },
+  "required_compile_defines": {
+    "CHILO_NMP_GATED_DYNAMIC": 0
+  },
+  "network": {
+    "name": "g4t4-64x8",
+    "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "path_hint": "~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin"
+  },
+  "configuration_support": {
+    "search_api_and_selfplay": "implemented",
+    "uci_lmr_selection": "implemented",
+    "general_profile_materialization": "implemented"
+  },
+  "evidence": {
+    "baseline_profile": "search-01-logquiet",
+    "strength": "not tested",
+    "diagnostics": "implementation checks only; fresh corpus comparisons required"
+  }
+}

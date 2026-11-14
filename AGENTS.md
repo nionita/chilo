@@ -58,6 +58,19 @@
   dry runs never authorize matches. See `search-experiments.md` for commands.
   Initial tagged profile files retain their historical pending-support notes;
   current workflow notes describe the implemented support.
+- Logarithmic LMR has independent `lmr_passed_pawn_policy` (`exclude_all` /
+  `exclude_rank_6_7`) and `lmr_pv_policy` (`exclude` / `subtract_one_before_clip` /
+  `subtract_one_after_clip`). Omission preserves the initial profile. The first
+  ordered legal move and root remain unreduced in all combinations. Policies
+  propagate through API, selfplay, UCI and preparation; legacy LMR ignores them.
+  New `exp-lmr-*` profiles are untested single-change choices, not adopted bases.
+- Both fixed-depth tools accept explicit per-engine UCI options and share
+  `scripts/fixed_depth_common.py`; freeze that module with either runner.
+  `benchmark_fixed_depth.py` uses repeatable `--baseline-option` and
+  `--candidate-option NAME=VALUE`. The node matrix uses per-candidate `options`,
+  1–4 workers, strict v2 recovery contracts and completed-depth checks. Old
+  contractless checkpoints require their original runner. See the fixed-depth
+  section of `search-experiments.md`; no automatic corpus or match launch.
 - Combine selectable ideas through explicit profiles. Where interactions matter,
   compare B, B+A, B+C and B+A+C; do not add individual Elo estimates or reuse
   another framework/profile's labels without compatibility checks. Rebuild both

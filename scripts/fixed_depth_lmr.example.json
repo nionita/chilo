@@ -1,0 +1,46 @@
+{
+  "schema": "chilo.fixed_depth_node_matrix.v1",
+  "fen_file": "/home/nicu/Tune/nmp/corpora/c07-pilot1/development.fen",
+  "candidates": [
+    {
+      "id": "baseline",
+      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+      "options": {
+        "LMR": "log_quiet",
+        "LMRPassedPawnPolicy": "exclude_all",
+        "LMRPVPolicy": "exclude"
+      }
+    },
+    {
+      "id": "passed-rank67",
+      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+      "options": {
+        "LMR": "log_quiet",
+        "LMRPassedPawnPolicy": "exclude_rank_6_7",
+        "LMRPVPolicy": "exclude"
+      }
+    },
+    {
+      "id": "pv-before",
+      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+      "options": {
+        "LMR": "log_quiet",
+        "LMRPassedPawnPolicy": "exclude_all",
+        "LMRPVPolicy": "subtract_one_before_clip"
+      }
+    },
+    {
+      "id": "pv-after",
+      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+      "options": {
+        "LMR": "log_quiet",
+        "LMRPassedPawnPolicy": "exclude_all",
+        "LMRPVPolicy": "subtract_one_after_clip"
+      }
+    }
+  ]
+}
