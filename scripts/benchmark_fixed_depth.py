@@ -367,12 +367,14 @@ def main():
     results['timeout'] = args.timeout
     results['runner_sha256'] = digest([sha256(Path(__file__)), sha256(Path(__file__).with_name('fixed_depth_common.py'))])
     results['ordered_positions_sha256'] = digest([p['cmd'] for p in positions])
+    results['selected_positions'] = positions
     results['artifacts'] = {}
     for name, binary, net in [('baseline', baseline, baseline_weights), ('candidate', candidate, candidate_weights)]:
         effective_net = Path(net).resolve() if net else binary.with_suffix('.bin')
         if net and not effective_net.is_file():
             raise ValueError(f'missing explicit network: {effective_net}')
         results['artifacts'][name] = {'engine': str(binary), 'engine_sha256': sha256(binary),
+            'weights_path': str(effective_net),
             'weights': str(effective_net) if effective_net.exists() else 'built-in',
             'weights_sha256': sha256(effective_net) if effective_net.exists() else None}
     if args.output_dir and Path(args.output_dir).exists():
@@ -380,13 +382,19 @@ def main():
     if args.output_dir:
         Path(args.output_dir).mkdir(parents=True)
         (Path(args.output_dir) / 'contract.json').write_text(json.dumps(results, indent=2) + '\n')
+    def check_artifact(name):
+        identity = results['artifacts'][name]
+        net = Path(identity['weights_path'])
+        changed_net = (sha256(net) if net.is_file() else None) != identity['weights_sha256']
+        if sha256(identity['engine']) != identity['engine_sha256'] or changed_net:
+            raise SearchError('artifact changed during benchmark', {'artifacts': identity})
+
     def measure(name, position):
         try:
-            identity = results['artifacts'][name]
-            if sha256(identity['engine']) != identity['engine_sha256'] or (identity['weights_sha256'] is not None and
-                    sha256(identity['weights']) != identity['weights_sha256']):
-                raise SearchError('artifact changed during benchmark', {'artifacts': identity})
-            return run_once(engine_argvs[name], position['cmd'], args.depth, variant_options[name], args.timeout)
+            check_artifact(name)
+            result = run_once(engine_argvs[name], position['cmd'], args.depth, variant_options[name], args.timeout)
+            check_artifact(name)
+            return result
         except SearchError as error:
             if args.output_dir:
                 (Path(args.output_dir) / 'failure.json').write_text(json.dumps(error.evidence, indent=2) + '\n')

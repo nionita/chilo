@@ -96,7 +96,7 @@ def contract(candidate, root, fens, depth):
             'engine': str(engine), 'engine_sha256': sha256(engine),
             'weights': str(weights), 'weights_sha256': sha256(weights),
             'options': validate_options(candidate.get('options', {})),
-            'ordered_fens_sha256': digest(fens), 'positions': len(fens),
+            'ordered_fens_sha256': digest(fens), 'ordered_fens': fens, 'positions': len(fens),
             'timeout': candidate.get('timeout', 60),
             'runner_sha256': digest([sha256(Path(__file__)),
                                      sha256(Path(__file__).with_name('fixed_depth_common.py'))])}
