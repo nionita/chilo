@@ -12,7 +12,9 @@ import shutil
 import subprocess
 import sys
 
-from build_futility_variants import build_command, require_margins, sha256_file, VariantBuildError
+sys.dont_write_bytecode = True
+
+from build_futility_variants import build_command, require_margins, sha256_file, verify_version, VariantBuildError
 from run_fastchess_sprt import normalize_fen_opening_line
 
 REPO = Path(__file__).resolve().parents[1]
@@ -180,7 +182,7 @@ def prepare(args):
     builds = [build_plan(p, source, compiler, args.output, cloud) for p in profiles]
     config, commands = configurations(args, profiles, builds)
     receipt = {'schema': 'chilo.search_preparation.v1', 'source_commit': source, 'source_dirty': False,
-               'preset': args.preset, 'input_book_sha256': book_hash, 'weights_sha256': weights_hash, 'compiler': compiler, 'builds': builds, 'resolved_profiles': profiles,
+               'preset': args.preset, 'concurrency': 1 if cloud else 2, 'input_book_sha256': book_hash, 'weights_sha256': weights_hash, 'compiler': compiler, 'builds': builds, 'resolved_profiles': profiles,
                'profile_files': ['candidate.json', 'control.json'], 'opening_entries': entries,
                'configuration': config, 'commands': commands}
     if args.dry_run:
@@ -198,6 +200,7 @@ def prepare(args):
         destination = Path(build['binary'])
         destination.parent.mkdir(parents=True)
         shutil.copy2(build['target'], destination)
+        verify_version(destination, 'profile-engine avx2')
         if cloud:
             shutil.copy2(Path(build['target']).with_name('selfplay_collect'), build['collector'])
     # Reject a source change during a build as well as at entry.
