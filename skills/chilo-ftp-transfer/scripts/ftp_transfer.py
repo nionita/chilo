@@ -7,6 +7,8 @@ import argparse
 import ftplib
 import getpass
 import hashlib
+import netrc
+import stat
 import os
 from pathlib import Path
 import sys
@@ -18,6 +20,7 @@ USERNAME = "ftp"
 REMOTE_DIR = "/PUBLIC/transf"
 TIMEOUT_SECONDS = 30
 BLOCK_SIZE = 1024 * 1024
+DEFAULT_CREDENTIALS = Path.home() / ".config" / "chilo" / "ftp.netrc"
 
 
 def sha256_file(path: Path) -> str:
@@ -34,13 +37,78 @@ def validate_remote_name(name: str) -> str:
     return name
 
 
-def connect() -> ftplib.FTP:
-    password = getpass.getpass(f"FTP password for {USERNAME}@{HOST}: ")
+def load_password(path: Path) -> str:
+    """Keep the credential inside the helper; never include parser contents in errors."""
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        password = getpass.getpass(f"FTP password for {USERNAME}@{HOST}: ")
+        if not password or any(c in password for c in "\r\n"):
+            raise ValueError("password must be nonempty and contain no line breaks")
+        return password
+    if not stat.S_ISREG(info.st_mode):
+        raise ValueError("credentials must be a regular file, not a symlink")
+    if os.name != "posix":
+        raise ValueError("saved credentials require POSIX ownership/mode checks; use the hidden prompt on this platform")
+    if info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) != 0o600:
+        raise ValueError("credentials must belong to the current user with mode 0600")
+    try:
+        # The explicit-host lookup deliberately ignores netrc's default entry.
+        auth = netrc.netrc(str(path)).hosts.get(HOST)
+    except (netrc.NetrcParseError, UnicodeError):
+        raise ValueError("malformed FTP credential file") from None
+    if not auth or auth[0] != USERNAME or not auth[2] or any(c in auth[2] for c in "\r\n"):
+        raise ValueError("credential file needs the expected machine/login and a nonempty password")
+    return auth[2]
+
+
+def configure_credentials(args: argparse.Namespace) -> None:
+    path = args.credentials_file.expanduser().absolute()
+    if path.is_symlink():
+        raise ValueError("refusing a symlink credential destination")
+    if path.exists() and not args.overwrite:
+        raise FileExistsError("credential file already exists; use configure --overwrite to replace it")
+    if os.name != "posix":
+        raise ValueError("configure requires POSIX file permissions")
+    password = getpass.getpass(f"Save FTP password for {USERNAME}@{HOST}: ")
+    if not password or any(c in password for c in "\r\n"):
+        raise ValueError("password must be nonempty and contain no line breaks")
+    # netrc accepts double-quoted strings with escaped quotes/backslashes.
+    quoted = '"' + password.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+                                         prefix=".ftp.netrc-", delete=False) as stream:
+            temporary = Path(stream.name)
+            os.fchmod(stream.fileno(), 0o600)
+            stream.write(f"machine {HOST}\n  login {USERNAME}\n  password {quoted}\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        # Verify quoting before installing a credential. Failure text is sanitized.
+        if load_password(temporary) != password:
+            raise ValueError("password could not be represented in netrc format")
+        if args.overwrite:
+            os.replace(temporary, path)
+        else:
+            os.link(temporary, path)  # Atomic no-clobber install, including races.
+        print(f"Saved private FTP credential file: {path} (0600)")
+    finally:
+        if temporary is not None and temporary.exists():
+            temporary.unlink()
+
+
+def connect(credentials_file: Path = DEFAULT_CREDENTIALS) -> ftplib.FTP:
+    password = load_password(credentials_file)
     client = ftplib.FTP()
-    client.connect(HOST, 21, timeout=TIMEOUT_SECONDS)
-    client.login(USERNAME, password)
-    client.set_pasv(True)
-    client.cwd(REMOTE_DIR)
+    try:
+        client.connect(HOST, 21, timeout=TIMEOUT_SECONDS)
+        client.login(USERNAME, password)
+        client.set_pasv(True)
+        client.cwd(REMOTE_DIR)
+    except BaseException:
+        client.close()
+        raise
     return client
 
 
@@ -131,7 +199,12 @@ def command_get(client: ftplib.FTP, args: argparse.Namespace) -> None:
 
 def make_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--credentials-file", type=Path, default=DEFAULT_CREDENTIALS,
+                        help="Private netrc file; missing file falls back to a hidden prompt")
     subparsers = parser.add_subparsers(dest="command", required=True)
+
+    configure = subparsers.add_parser("configure", help="Save the password through a hidden prompt; no network access")
+    configure.add_argument("--overwrite", action="store_true", help="Replace an existing credential file")
 
     list_parser = subparsers.add_parser("list", help="list files in /PUBLIC/transf")
     list_parser.set_defaults(handler=command_list)
@@ -154,7 +227,10 @@ def main() -> int:
     args = make_parser().parse_args()
     client: ftplib.FTP | None = None
     try:
-        client = connect()
+        if args.command == "configure":
+            configure_credentials(args)
+            return 0
+        client = connect(args.credentials_file.expanduser())
         args.handler(client, args)
         return 0
     except (OSError, ValueError) as exc:

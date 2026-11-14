@@ -23,7 +23,21 @@ Use this skill when moving experiment packages or results through the shared tra
 
 ## Security and routing
 
-- The helper prompts for the FTP password with input hidden. Never put the password in this skill, a script, a config, a command-line argument, or a log.
+- The helper first reads `~/.config/chilo/ftp.netrc`, a dedicated, untracked
+  local credential file. On POSIX it requires a regular file owned by the current
+  user with exact mode `0600`; unsafe or malformed existing files fail closed.
+  An absent file falls back to the hidden password prompt. A machine-specific
+  `machine 10.0.0.6` entry with `login ftp` is required; default netrc entries are
+  not used. `--credentials-file PATH` before the subcommand selects another file.
+- The user can create this plaintext, permission-protected file with
+  `python3 skills/chilo-ftp-transfer/scripts/ftp_transfer.py configure`.
+  Configuration uses a hidden prompt, performs no FTP connection, and refuses
+  to replace an existing file unless `configure --overwrite` is explicit.
+  Keep the password inside that private credential file and helper process;
+  never put it in this skill, memory, repo files, command arguments or logs.
+  Do not read/display the credential file to obtain its value in model context.
+  No password guessing or blank-password retries when credentials are absent;
+  use the hidden prompt or let the user configure the file locally.
 - This is plain FTP, so credentials and file contents are not encrypted on the network. Use it only on the expected trusted LAN; do not use it over an untrusted network.
 - `10.0.0.6` is a private LAN address. Do not assume the cloud server can reach it. The normal route is workstation ↔ FTP/WebDAV staging folder ↔ cloud server, using the operator's mapped WebDAV drive and SSH/SCP as appropriate. Verify direct routing before attempting to use FTP from the cloud host.
 - On the cloud, stage incoming and outgoing tar archives under `/tmp`. Extract run packages into a permanent directory under `/home/ubuntu`, not into `/tmp`; running jobs and evidence must survive temporary-file cleanup. Report cloud commands with `/tmp/archive.tgz` as the archive path, rather than assuming the archive was copied into the home or package directory.
@@ -31,7 +45,13 @@ Use this skill when moving experiment packages or results through the shared tra
 
 ## Commands
 
-From the repository root:
+One-time credential setup, from the repository root (the password is hidden):
+
+```sh
+python3 skills/chilo-ftp-transfer/scripts/ftp_transfer.py configure
+```
+
+Normal transfers then read the credential internally:
 
 ```sh
 python3 skills/chilo-ftp-transfer/scripts/ftp_transfer.py list
