@@ -1,0 +1,202 @@
+{
+  "schema": "chilo.nmp_parameter_qualification.v1",
+  "test_source_commit": "1e9efa927a169d4697ffec49f663a205cd041127",
+  "scope": "existing gated_dynamic formula; three tunable integers; fixed floor/divisors; timed engines only",
+  "preparation": {
+    "purpose": "disposable qualification only; prepare a fresh persistent directory before an actual match",
+    "receipt_path": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/preparation.json",
+    "receipt_sha256": "c732817d548a3b0f3bb630fa3efccecfdb0a2ad7d7af2fe63ff77dd412724752",
+    "source_commit": "5b89638e98e22df0ba532f3da5c91f3101d51f15",
+    "resolved_nmp": [
+      {
+        "eval_depth_multiplier": 5,
+        "eval_offset": -51,
+        "min_beta": -2000,
+        "reduction_base": 4,
+        "reduction_depth_divisor": 4,
+        "reduction_eval_divisor": 512,
+        "scheme": "gated_dynamic"
+      },
+      {
+        "scheme": "legacy"
+      }
+    ],
+    "configuration": {
+      "adjudication": {
+        "draw": "movenumber=34 movecount=8 score=20",
+        "maxmoves": 200,
+        "resign": "movecount=3 score=600"
+      },
+      "autosave_interval": 20,
+      "concurrency": 2,
+      "each": {
+        "proto": "uci",
+        "restart": "on",
+        "tc": "6+0.1",
+        "timemargin": 50
+      },
+      "engine_a": {
+        "options": {
+          "option.LMR": "log_quiet",
+          "option.LMRPVPolicy": "exclude",
+          "option.LMRPassedPawnPolicy": "exclude_all"
+        }
+      },
+      "engine_b": {
+        "command": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/engines/891a39c617820d4bbdf5c22d/chilo",
+        "name": "control-search-01-logquiet",
+        "options": {
+          "option.LMR": "log_quiet",
+          "option.LMRPVPolicy": "exclude",
+          "option.LMRPassedPawnPolicy": "exclude_all"
+        },
+        "weights": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/weights.bin"
+      },
+      "fastchess": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/fastchess",
+      "games": 2,
+      "log": {
+        "append": true,
+        "enabled": true,
+        "engine": false,
+        "level": "warn"
+      },
+      "opening": {
+        "file": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/openings.fen",
+        "format": "fen",
+        "order": "random",
+        "seed": 20261115
+      },
+      "output": {
+        "format": "fastchess"
+      },
+      "pgn": {
+        "append": true,
+        "enabled": true,
+        "nodes": true,
+        "notation": "san",
+        "nps": true
+      },
+      "rating_interval": 10,
+      "report": {
+        "penta": true
+      },
+      "rounds": 23535,
+      "sprt_profiles": {
+        "normal": {
+          "alpha": 0.05,
+          "beta": 0.05,
+          "elo0": 0,
+          "elo1": 2,
+          "model": "normalized"
+        }
+      }
+    },
+    "profiles": {
+      "candidate.json": "106af2f5de621ab347ecf8d92578fa7458c4949de87d003983bf9fbe742a4fba",
+      "control.json": "e69b7a11150b6679b9de8204b4be2b94f505c9c6a674c10a23e6ec950e29a205"
+    },
+    "engines": [
+      {
+        "build_identity": {
+          "avx2": true,
+          "compiler": {
+            "path": "/usr/bin/x86_64-linux-gnu-g++-13",
+            "sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+            "version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+          },
+          "defines": {
+            "CHILO_NMP_EVAL_DEPTH_MULTIPLIER": 5,
+            "CHILO_NMP_EVAL_OFFSET": -51,
+            "CHILO_NMP_GATED_DYNAMIC": 1,
+            "CHILO_NMP_MIN_BETA": -2000,
+            "CHILO_NMP_REDUCTION_BASE": 4,
+            "CHILO_NMP_REDUCTION_DEPTH_DIVISOR": 4,
+            "CHILO_NMP_REDUCTION_EVAL_DIVISOR": 512
+          },
+          "margins": [
+            0,
+            40,
+            158,
+            488,
+            754
+          ],
+          "rfp_enabled": false,
+          "rfp_tt_nonlinear": false,
+          "source": "5b89638e98e22df0ba532f3da5c91f3101d51f15"
+        },
+        "path": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/engines/ec6d8e6911c69e3128a185cf/chilo",
+        "sha256": "a0acc492cf844fec726710c6a11aaf70c5beb4419e072121a7b1fe062a54de76"
+      },
+      {
+        "build_identity": {
+          "avx2": true,
+          "compiler": {
+            "path": "/usr/bin/x86_64-linux-gnu-g++-13",
+            "sha256": "1353e9bdd29a7295c7226bf6c63abccce056d8cac31f112e5cdbecc3f28c2769",
+            "version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0\nCopyright (C) 2023 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+          },
+          "defines": {
+            "CHILO_NMP_GATED_DYNAMIC": 0
+          },
+          "margins": [
+            0,
+            40,
+            158,
+            488,
+            754
+          ],
+          "rfp_enabled": false,
+          "rfp_tt_nonlinear": false,
+          "source": "5b89638e98e22df0ba532f3da5c91f3101d51f15"
+        },
+        "path": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/engines/891a39c617820d4bbdf5c22d/chilo",
+        "sha256": "05931a156503fb8346ca447497585b70f0999ed453b4a5f2ab17e283df7c9caa"
+      }
+    ]
+  },
+  "bo_qualification": {
+    "path": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/qualification-0.txt",
+    "sha256": "19df1d7a15d96610b2c336b01b85b613adc6c3b7e1f09c2417fc6f45e669faaa",
+    "compiled_nmp": "info string NMP gated_dynamic eval_offset -51 eval_depth_multiplier 5 reduction_base 4 min_beta -2000 reduction_depth_divisor 4 reduction_eval_divisor 512",
+    "depth": 5,
+    "nodes": 1831,
+    "null_try": 163,
+    "lmr_reductions": 179
+  },
+  "control_qualification": {
+    "path": "/home/nicu/Sources/chilo/build/prepared/nmp-bo-current-20261114/qualification-1.txt",
+    "sha256": "db7ac021f58f0ce69a49caa072d2cbf48216c34907d690b66b9e49c4eb843942",
+    "compiled_nmp": "info string NMP legacy",
+    "depth": 5,
+    "nodes": 1844,
+    "null_try": 176,
+    "lmr_reductions": 179
+  },
+  "bootstrap_qualification": {
+    "path": "/home/nicu/Sources/chilo/build/nmp-bootstrap-qualification-20261114.txt",
+    "sha256": "799d7119187c6eb25a7bdbd99a09bbf3ec5de0deaa30c09faaf94ba33d9963ba",
+    "compiled_nmp": "info string NMP gated_dynamic eval_offset -100 eval_depth_multiplier 21 reduction_base 4 min_beta -2000 reduction_depth_divisor 4 reduction_eval_divisor 512",
+    "depth": 5,
+    "nodes": 1844,
+    "null_try": 176,
+    "lmr_reductions": 179
+  },
+  "bootstrap_executable_sha256": "150448dba50457f3034d4ff1db7fc4f9759b5da7cca13a402b10ed4ae8d9eec0",
+  "checks": {
+    "python_profile_uci_fastchess_tests": 34,
+    "ordinary_state_regression": "passed",
+    "ordinary_state_log": "/tmp/chilo-nmp-normal-state-tests-20261114.log",
+    "gated_state_regression": "passed with spsa150b compile settings after fixing a default-only test assumption",
+    "gated_state_log": "/home/nicu/Sources/chilo/build/nmp-gated-state-validation-20261114-corrected.log",
+    "perft": "covered by both full engine suites, including mirrored depth-4 422333-node fixtures",
+    "dry_run": "no output directory or compilation; source status unchanged",
+    "fastchess_command": "frozen wrapper dry-run passed; no tournament process launched",
+    "unchanged_frozen_inputs": "verified after subsequent test-only commit",
+    "mutated_frozen_inputs": "9 types rejected before start AND resume; no run directory created",
+    "cloud_gated_nmp": "rejected explicitly by configuration/build validation tests",
+    "insufficient_openings": "26000 pairs rejected against 23535 unique entries; proposed cap adjusted explicitly"
+  },
+  "matches_started": false,
+  "baseline_adopted": false,
+  "historical_run_modified": false
+}

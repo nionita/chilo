@@ -90,3 +90,32 @@ Code availability and historical evidence do not authorize profile adoption.
 Any later adoption needs an explicit decision, a new profile ID/checkpoint and
 an update to the working-baseline notes. Preserve the two initial baseline tags,
 historical branches and both ongoing cloud/local test contracts.
+
+## Verification and preparation handoff
+
+[Qualification receipt](evidence/nmp-parameter-qualification-20261114.json)
+records the committed sources, build identities, artifact hashes and short
+qualification statistics. Both known tuples were built and qualified with their
+exact compiled constants and nonzero NMP attempts. The BO tuple and legacy
+control were materialized together from source `5b89638` with the settings above;
+their frozen fastchess command passed wrapper dry-run.
+
+All 34 profile/UCI/fastchess-wrapper tests passed. Full engine regression suites,
+including perft and expensive state-restoration validation, passed for both the
+ordinary build and the gated BO build with spsa150b margins. The latter exposed a
+test assertion that assumed ordinary futility defaults; it now checks explicit
+compile settings while retaining literal default-regression checks in ordinary
+builds. No search algorithm was changed to make the tests pass.
+
+Unchanged frozen inputs verified after later test-source changes. Nine classes
+of mutation (profiles, config, net, book, either engine, wrapper and fastchess)
+were refused before both start and resume, without creating a run directory.
+Dry-run created no output directory or compiled artifacts.
+
+The disposable preparation is
+`build/prepared/nmp-bo-current-20261114/`; its `COMMANDS.txt`, receipt and
+qualification logs are available for review. It is a verification artifact under
+the build tree, subject to `make clean`. **Before playing games, prepare a fresh
+directory outside `build/`**, for example under `~/Tune/nmp/`, with the supported
+preparation command and a reviewed contract. Absolute frozen paths prohibit
+simply moving this directory. No new match was started, uploaded or scheduled.
