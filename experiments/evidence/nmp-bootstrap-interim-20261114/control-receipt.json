@@ -1,0 +1,28 @@
+{
+  "schema": "chilo.nmp_control.v1",
+  "source_commit": "c32409a4f01e3dc9e0e1cb81989b6e5a63c91e6a",
+  "source_clean": true,
+  "identity": "0.7.6-nmpctl-c07-r100d6 avx2",
+  "engine": "/home/nicu/Tune/Engines/chilo-0.7.6-nmpctl-c07-r100d6-avx2",
+  "engine_sha256": "e8fd64e33196a495cf0d2d77decf939a51f5827d284e5ccd097ec7493fec14be",
+  "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+  "weights_sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+  "weights_source": "/home/nicu/NNUE/Nets/chilo-g4t4-64x8.bin",
+  "futility_margins": [
+    19,
+    68,
+    134,
+    204,
+    249
+  ],
+  "rfp": {
+    "enabled": true,
+    "margin_model": "linear",
+    "margin_per_depth": 100,
+    "max_depth": 6
+  },
+  "nmp": "legacy: no static-eval gate; child depth d-1-(d>10?4:3)",
+  "build_command": "make BUILD_DIR=build/nmp-frozen-control EXTRA_CPPFLAGS='-DCHILO_VERSION_OVERRIDE=0.7.6-nmpctl-c07-r100d6 -DCHILO_FUTILITY_MAX_DEPTH=5 -DCHILO_FUTILITY_MARGINS=0,19,68,134,204,249,0,0 -DCHILO_RFP_ENABLED=1 -DCHILO_RFP_MAX_DEPTH=6 -DCHILO_RFP_MARGIN_PER_DEPTH=100' build/nmp-frozen-control/release-avx2/chilo",
+  "verification": "identity/hash only; no search or match launched",
+  "status": "frozen experimental control; not a newly SPRT-accepted best"
+}

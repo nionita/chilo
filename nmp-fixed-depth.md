@@ -1,9 +1,13 @@
 # NMP fixed-depth node-efficiency experiment
 
-Current status (2026-10-31): the 100-root calibration pilot and the first
-2k-root, depth-12 BO run are complete. BO point 43 `[-51,5,4]` is the current
-measured node-sum leader, not a validated strength improvement. Held-out,
-deeper and matched-control checks remain pending; no default is promoted.
+Current status (2026-11-14): the calibration pilot, first 2k-root/depth-12 BO
+and held-out comparison are complete. The bootstrap `[-100,21,4]` timed SPRT
+is still active; a captured 30,280-game snapshot shows +3.20 +/- 2.93 ordinary
+Elo, normalized LLR 1.64 against +/-2.94, not H1 acceptance. The operator
+confirmed the run remains active. No default or working profile is promoted.
+BO point 43 `[-51,5,4]` remains the other parameter candidate. See
+`experiments/nmp-parameter-followup.md` for evidence, final-result handoff and
+fresh timed preparation on the current framework. No new NMP shapes are planned.
 
 ## Shared search workflow — 2026-11-14
 

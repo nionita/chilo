@@ -79,8 +79,10 @@ in place or change an already fingerprinted run.
 Commit all source/tool changes before preparation. Both players use the current
 clean committed checkout, with each profile's minimum implementation commit
 verified as an ancestor. `source_ref` records baseline provenance; it does not
-check out old code. v1 supports explicit depth-one-first futility arrays,
+check out old code. Preparation supports explicit depth-one-first futility arrays,
 legacy/logarithmic LMR, RFP off and legacy NMP, with an exact network hash.
+Timed preparation additionally supports the existing three-parameter
+gated/dynamic NMP formula described below.
 Both presets accept plain four/six-field FEN books, ignoring blank/comment
 lines. They require unique entries and enough entries for the requested pair
 cap; they never repeat a short book to reach a cap.
@@ -158,6 +160,66 @@ check integrity, not authenticity. Do not bypass the launcher or hand-edit a
 receipt to continue a changed contract. Use a new preparation for changed inputs.
 Preparation never starts games, uploads packages, modifies old runs or changes
 immutable baseline tags.
+
+## Existing NMP formula: parameters and timed follow-ups
+
+`search.nmp_scheme` may be `legacy` or, for `local-timed`, `gated_dynamic`.
+The latter requires exactly these integer `search.nmp_parameters`:
+
+```json
+{"eval_offset": -51, "eval_depth_multiplier": 5, "reduction_base": 4}
+```
+
+`required_compile_defines` must contain only `CHILO_NMP_GATED_DYNAMIC`, set
+to 0 for legacy or 1 for gated/dynamic. Arbitrary compile overrides are refused.
+The materializer emits all effective NMP defines explicitly. Supported ranges
+match the implementation: offset -1,000,000..1,000,000, depth multiplier
+0..1,000,000, reduction base 1..64. These are validation limits, not a tuning plan.
+The existing shape and fixed constants remain:
+
+- Original eligibility: non-PV, not in check, depth at least 2, null allowed,
+  and non-pawn material for the side to move.
+- Additional gate: `beta >= -2000` and
+  `staticEval >= beta - eval_depth_multiplier * depth + eval_offset`.
+- Total reduction including the null ply:
+  `R = reduction_base + depth/4 + max((staticEval-beta)/512, 0)` using integer
+  division; child depth is `depth-R`. There is no additional null-ply subtraction.
+
+No alternate NMP shapes or configurable fixed divisors/beta floor are added.
+Profiles `exp-nmp-bootstrap.json` (`[-100,21,4]`) and `exp-nmp-bo.json`
+(`[-51,5,4]`) differ from `search-01-logquiet` only in NMP. Neither is adopted.
+Their historical node measurements and the active bootstrap timed SPRT use a
+different c07/RFP-enabled/legacy-LMR framework; preserve that evidence on its
+original basis. See `experiments/nmp-parameter-followup.md` for the current handoff.
+
+Timed preparation builds a distinct executable for each compile-time tuple,
+records effective defines in build identities and `resolved_nmp` in the receipt,
+and verifies the compiled scheme/parameters reported by UCI plus nonzero NMP
+attempts in a short qualification search. LMR-only changes can still share a
+binary. There is no UCI NMP setter; these parameters are compiled into each engine.
+Both players receive explicit LMR options as usual.
+
+For a fresh BO-tuple comparison on the current working baseline:
+
+```bash
+python3 scripts/prepare_search_match.py \
+  --candidate experiments/profiles/exp-nmp-bo.json \
+  --control experiments/profiles/search-01-logquiet.json \
+  --preset local-timed --tc 6+0.1 --pairs 26000 \
+  --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
+  --book ~/Tune/open-moves/open-moves-unique.fen \
+  --opening-seed 20261115 --output /tmp/nmp-bo-timed-review --dry-run
+```
+
+Remove `--dry-run` to prepare after reviewing the settings. Builds use one
+compiler job; use `nice -n 19` for preparation alongside an active local match.
+This is a new normalized [0,2] comparison, not continuation of the historical
+NMP SPRT. Inspect the frozen receipt and launcher commands before any authorized
+start. Use a fresh directory for different parameters or a different opponent.
+
+Cloud fixed-node preparation refuses gated/dynamic NMP, even when both profiles
+request it: the shared selfplay binary has no per-player NMP configuration or
+contract field. Separate per-player runtime NMP remains outside this change.
 
 UCI `setoption name LMR value legacy` / `log_quiet` persists across searches,
 positions and `ucinewgame`. An actual scheme change stops and joins the worker,

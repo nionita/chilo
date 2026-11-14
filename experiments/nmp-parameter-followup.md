@@ -1,0 +1,89 @@
+# NMP parameter follow-up — 2026-11-14
+
+Status: historical bootstrap SPRT active; interim evidence retained; current
+framework parameter support implemented. No candidate is adopted and no new
+match is launched by this work.
+
+## Scope and hypothesis
+
+Retain the existing gated/dynamic NMP formula in `search_nmp.h`, with the three
+parameters `[eval_offset, eval_depth_multiplier, reduction_base]`. The fixed
+beta floor is -2000 and the reduction divisors are 4 and 512. No alternate
+shapes, runtime NMP options or per-player selfplay NMP are introduced.
+
+The historical bootstrap candidate is `[-100,21,4]`; the remaining BO candidate
+is `[-51,5,4]`. Their development/held-out node-efficiency results and reversed
+rankings are in `../nmp-fixed-depth.md`. Those are separate from game strength.
+
+## Active historical test
+
+Canonical run: `~/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4`.
+Console: `~/fastchess/logs/nmpboot-g4t4.log`. Recovery config/launcher:
+`~/Tune/nmp/configs/sprt-nmpboot.json` and `start-sprt-nmpboot.sh`.
+The operator confirmed that the SPRT is active; do not start a duplicate.
+
+Both sides use c07 futility `[19,68,134,204,249]`, linear RFP 100/6,
+legacy LMR and g4t4, at 6+0.1 with concurrency 2. Only NMP differs.
+Normalized SPRT [0,2], alpha/beta .05, maximum 52,000 games.
+
+[Interim snapshot](evidence/nmp-bootstrap-interim-20261114/summary.json)
+retains copied autosave, wrapper metadata, config, control receipt and the console
+report, with hashes and verification limits. At 30,280 games / 15,140 pairs:
+
+| Statistic | Interim value |
+|---|---:|
+| Wins / losses / draws | 9,317 / 9,038 / 11,925 |
+| Ordinary Elo (fastchess reported interval) | +3.20 +/- 2.93 |
+| Normalized Elo | +4.27 +/- 3.91 |
+| LLR / boundaries | 1.64 / [-2.94, 2.94] |
+| Pentanomial bins | [1206, 3468, 5590, 3593, 1283] |
+
+The copied state is internally consistent and matches this console report.
+Control and network hashes match the historical control receipt. The candidate's
+current executable hash is retained; the snapshot does not reconstruct its build
+or replay the full live PGN. Original journals, executables and recovery files
+are untouched. This snapshot is neither a final result nor H1 acceptance.
+
+When the run ends, use the search-experiment lifecycle skill to retain a **new**
+final evidence record; preserve this interim record. Confirm final stopping
+reason (H0, H1, game cap, or interruption), complete paired counts, bounds/LLR,
+score/Elo scale and uncertainty, and any crashes or unfinished games. Reconcile
+the final state, console and PGN; retain the original artifacts and recovery
+path. Update this note and `nmp-fixed-depth.md` with the final conclusion on its
+historical basis. A cap without boundary acceptance remains inconclusive.
+
+## Current-framework comparison
+
+The working baseline stays `search-01-logquiet`: conservative log quiet LMR,
+spsa150b `[0,40,158,488,754]`, legacy NMP, RFP off and the same frozen g4t4.
+The historical +3 Elo does not establish an NMP gain on this newer basis.
+
+Profiles `profiles/exp-nmp-bootstrap.json` and `profiles/exp-nmp-bo.json` each
+change only NMP relative to that baseline. They carry the historical tuple names,
+but are **fresh current-framework experiments**, not relabeled historical tests.
+`source_ref` records baseline provenance; preparation builds both sides from
+the current clean committed checkout. Receipts freeze actual profile hashes,
+source/build identities and all effective NMP constants.
+
+The next independently scoped parameter candidate is BO `[-51,5,4]` against
+legacy NMP on this basis. The bootstrap profile is also available for a matched
+current-framework retest if selected. Comparing BO directly against bootstrap
+would answer a different question and requires an explicit opponent choice.
+Do not combine the NMP change with PV-before or passed-pawn changes in this test.
+
+`../search-experiments.md` documents timed preparation, verification, start and
+resume. A proposed comparable test uses 6+0.1, concurrency 2, normalized [0,2],
+alpha/beta .05, a fresh explicit opening seed and 26,000-pair cap. These settings
+can be reviewed independently of the profile; no test is implicitly scheduled.
+
+Preparation now validates all three integers, rejects arbitrary overrides and
+alternate shapes, compiles distinct tuple binaries, checks their reported NMP
+constants and nonzero NMP attempts, and freezes runnable configs/receipts. Cloud
+fixed-node requests fail explicitly because selfplay lacks per-player NMP.
+Existing fixed-depth tooling can compare these separately compiled UCI engines
+without any new measurement being required here.
+
+Code availability and historical evidence do not authorize profile adoption.
+Any later adoption needs an explicit decision, a new profile ID/checkpoint and
+an update to the working-baseline notes. Preserve the two initial baseline tags,
+historical branches and both ongoing cloud/local test contracts.

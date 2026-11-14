@@ -58,6 +58,14 @@
   dry runs never authorize matches. See `search-experiments.md` for commands.
   Initial tagged profile files retain their historical pending-support notes;
   current workflow notes describe the implemented support.
+- Timed profile preparation supports the existing gated/dynamic NMP shape with
+  explicit `nmp_parameters`: `eval_offset`, `eval_depth_multiplier`, and
+  `reduction_base`. The beta floor -2000 and divisors 4/512 are fixed; no new
+  shapes are supported. Distinct tuples build separate engines, qualified through
+  compiled UCI diagnostics and NMP counters. Cloud selfplay preparation rejects
+  gated NMP because it has no per-player NMP selection. See
+  `experiments/nmp-parameter-followup.md`; the active historical SPRT remains
+  untouched, and interim gains do not adopt a new baseline.
 - Logarithmic LMR has independent `lmr_passed_pawn_policy` (`exclude_all` /
   `exclude_rank_6_7`) and `lmr_pv_policy` (`exclude` / `subtract_one_before_clip` /
   `subtract_one_after_clip`). Omission preserves the initial profile. The first

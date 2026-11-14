@@ -1,0 +1,97 @@
+{
+  "schema": "chilo.search_evidence_snapshot.v1",
+  "captured_at_utc": "2026-11-14T13:26:51.391730+00:00",
+  "status": "interim; operator confirms SPRT active; no stopping decision",
+  "run_directory": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4",
+  "console_log": "/home/nicu/fastchess/logs/nmpboot-g4t4.log",
+  "state_games": 30280,
+  "state_pairs": 15140,
+  "state_stats": {
+    "wins": 9317,
+    "losses": 9038,
+    "draws": 11925,
+    "penta_WW": 1283,
+    "penta_WD": 3593,
+    "penta_WL": 3158,
+    "penta_DD": 2432,
+    "penta_LD": 3468,
+    "penta_LL": 1206
+  },
+  "seed": 1466957815562831498,
+  "sprt": {
+    "alpha": 0.05,
+    "beta": 0.05,
+    "elo0": 0.0,
+    "elo1": 2.0,
+    "model": "normalized",
+    "enabled": true
+  },
+  "time_control": "6+0.1",
+  "concurrency": 2,
+  "candidate_tuple": [
+    -100,
+    21,
+    4
+  ],
+  "control_nmp": "legacy",
+  "context": {
+    "lmr": "legacy",
+    "futility_margins": [
+      19,
+      68,
+      134,
+      204,
+      249
+    ],
+    "rfp": "linear 100 cp/ply through depth 6",
+    "network": "g4t4"
+  },
+  "console_report_games": 30280,
+  "snapshot_files": {
+    "fastchess_state.json": {
+      "source": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/fastchess_state.json",
+      "sha256": "5dca7c39d47a80565cf96d11e41b92b1bb52ca5031370dac2152f6b49b8c03bf"
+    },
+    "fastchess_command.json": {
+      "source": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/fastchess_command.json",
+      "sha256": "d8ef7ce0a70522774b10459247414195199c1b31db78dd59c47b4ed7cd67d250"
+    },
+    "match-config.json": {
+      "source": "/home/nicu/Tune/nmp/configs/sprt-nmpboot.json",
+      "sha256": "e9ddf9531c6470c1278fd664fb6212d2dc3954e50a16cd28cf388916a4271ac0"
+    },
+    "control-receipt.json": {
+      "source": "/home/nicu/Tune/nmp/artifacts/control.json",
+      "sha256": "cd5980165fef1f9b67fda8e022b2e6364f75ce58369564d73ea5748c9699afd4"
+    },
+    "latest-console-report.txt": {
+      "source": "/home/nicu/fastchess/logs/nmpboot-g4t4.log",
+      "sha256": "8379978d8021fb3840a599ff79a6c402b189e15bbc662a55e99653e17dcafa39"
+    }
+  },
+  "verified_current_artifacts": {
+    "candidate": {
+      "path": "/home/nicu/Tune/Engines/chilo-0.7.6-nmpboot-avx2",
+      "sha256": "1553c334becfe9d35a111bf7157f80edc4fc8e9afeb791ae612d0048458ac499"
+    },
+    "control": {
+      "path": "/home/nicu/Tune/Engines/chilo-0.7.6-nmpctl-c07-r100d6-avx2",
+      "sha256": "e8fd64e33196a495cf0d2d77decf939a51f5827d284e5ccd097ec7493fec14be"
+    },
+    "network": {
+      "path": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+      "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e"
+    },
+    "opening_epd": {
+      "path": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/openings.epd",
+      "sha256": "772e0681ce5696a2924c9580b8132efd5e12c4949b747039b87ee1a15dbcb72c"
+    }
+  },
+  "verification_limits": [
+    "Snapshot statistics are internally consistent; full live PGN not replayed.",
+    "Console report and autosave can describe different adjacent game counts; both counts retained.",
+    "Control and network hashes match historical control receipt; candidate hash is a current read, not a reconstructed build qualification.",
+    "Canonical PGN and logs are live and remain at their original paths; not copied or modified."
+  ],
+  "adoption": "none; result does not establish strength on search-01-logquiet"
+}

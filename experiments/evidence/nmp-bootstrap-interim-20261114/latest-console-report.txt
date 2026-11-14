@@ -1,0 +1,6 @@
+Results of nmpboot-g4t4 vs nmpctl-c07-r100d6-g4t4 (6+0.1, NULL, NULL, openings.epd):
+Elo: 3.20 +/- 2.93, nElo: 4.27 +/- 3.91
+LOS: 98.38 %, DrawRatio: 36.92 %, PairsRatio: 1.04
+Games: 30280, Wins: 9317, Losses: 9038, Draws: 11925, Points: 15279.5 (50.46 %)
+Ptnml(0-2): [1206, 3468, 5590, 3593, 1283], WL/DD Ratio: 1.30
+LLR: 1.64 (55.7%) (-2.94, 2.94) [0.00, 2.00]

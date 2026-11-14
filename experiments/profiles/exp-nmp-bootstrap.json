@@ -1,0 +1,43 @@
+{
+  "schema": "chilo.search_profile_spec.v1",
+  "id": "exp-nmp-bootstrap",
+  "kind": "selectable experiment; current-framework comparison",
+  "source_ref": "baseline/search-01-logquiet",
+  "implementation_minimum_commit": "0fb3ee4d6445b3a23ed5b1306f10ae8ecc77990c",
+  "status": "not adopted; timed current-baseline comparison pending",
+  "search": {
+    "lmr_scheme": "log_quiet",
+    "futility_margins": [
+      0,
+      40,
+      158,
+      488,
+      754
+    ],
+    "futility_margins_indexing": "depth_1_first",
+    "reverse_futility_enabled": false,
+    "nmp_scheme": "gated_dynamic",
+    "nmp_parameters": {
+      "eval_offset": -100,
+      "eval_depth_multiplier": 21,
+      "reduction_base": 4
+    }
+  },
+  "required_compile_defines": {
+    "CHILO_NMP_GATED_DYNAMIC": 1
+  },
+  "network": {
+    "name": "g4t4-64x8",
+    "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "path_hint": "~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin"
+  },
+  "configuration_support": {
+    "local_timed": "separately compiled engines; use prepare_search_match.py",
+    "cloud_fixed_nodes": "unsupported: shared selfplay engine has no per-player NMP selection"
+  },
+  "evidence": {
+    "origin": "nmp-fixed-depth.md; same gated/dynamic formula and fixed constants",
+    "historical_context": "c07 futility, linear RFP 100/6, legacy LMR and frozen g4t4",
+    "current_framework_strength": "unmeasured; historical labels do not transfer to this profile"
+  }
+}
