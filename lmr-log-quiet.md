@@ -2,7 +2,8 @@
 
 Branch: `lmr-log-quiet`, based on the current NMP tools, with legacy NMP
 and RFP off. Legacy LMR remains the default; this experiment changes no
-normal engine defaults. No cloud match has been launched.
+normal engine defaults. The first cloud fixed-node screen accepted H1 on
+2026-11-14; timed strength validation remains pending.
 
 ## Frozen first comparison
 
@@ -73,3 +74,46 @@ context and referee tests passed; all 21 Python match tests passed, including
 per-player LMR selection, invalid settings and changed-scheme resume refusal.
 Validation perft: start position depth 4 = 197281; Kiwipete depth 3 = 97862.
 These short synthetic tests are implementation checks, not strength evidence.
+
+
+## Cloud fixed-node result — 2026-11-14
+
+The first matched screen accepted **H1** for `log_quiet` versus legacy LMR
+at 120,000 nodes per move. It stopped at 6,755 pairs (13,510 games), before
+the packaged 15,000-pair cap. This frozen run retained normalized SPRT
+**[0,2]**, alpha/beta .05. The later policy of [0,5] for new cloud fixed-node
+screens was not applied retroactively; local timed SPRTs retain [0,2].
+
+| Metric | Result |
+|---|---:|
+| Elo +/- 95% error | +11.09 +/- 4.58 |
+| Normalized Elo +/- 95% error | +14.19 +/- 5.86 |
+| LLR / upper boundary | 2.94794 / 2.94444 |
+| Wins / draws / losses | 4,603 / 4,735 / 4,172 |
+| Score / draw rate | 51.595% / 35.048% |
+| Pentanomial | [589,1403,2503,1508,752] |
+| Total nodes | 157,451,059,624 |
+| Summed measured game time | 47.21 hours |
+
+Both sides used spsa150b margins, RFP off, legacy NMP and the identical
+frozen g4t4 network. Source was `0323a35107d983b03e61130e8888ae48ec4dc572`;
+static Linux AVX2 executable SHA-256:
+`3f1061bf1e97b7b48760dc8806092f334857980a93496a8ec8f55a652a3d9f8b`.
+The package configuration, executable/net/book identities and source receipt
+match the frozen local package. Contract and opening-schedule checksums,
+summary arithmetic and terminal log agree; all reported statistical fields
+were recomputed from the reported counts with the frozen implementation.
+
+Result archive `~/Tune/futility/lmr-logquiet-15k-120k-results-20261114T073806Z.tgz`
+was retrieved from FTP and matched the supplied cloud SHA-256:
+`b281cd0aeca30b31cf765d5567dbad08cac0e5919149ec9337e9e4840c69da42`.
+Extracted summaries and verification receipt are retained under
+`~/Tune/futility/validation/evaluations/selfplay/lmr-logquiet-120k-cloud/`.
+This is a lightweight summary verification, not a replay or full evidence
+backup: `run/games.jsonl` remains on the cloud and must be retained. The
+bundle contains no aggregate per-move reduction/re-search diagnostics.
+
+The result supports proceeding to a one-variable timed comparison under the
+same spsa150b/RFP-off/legacy-NMP/g4t4 basis. It establishes an accepted
+fixed-node result, not a timed strength improvement. Legacy LMR remains the
+default; no timed match or follow-up experiment was launched during analysis.
