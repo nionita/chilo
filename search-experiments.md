@@ -51,7 +51,8 @@ points to the original result notes; it is not a timed-strength acceptance tag.
 ## Explicit profiles
 
 `experiments/profiles/search-00-legacy.json` and `search-01-logquiet.json` are
-committed, declarative specifications, not configs accepted by existing runners.
+committed specifications consumed by `scripts/prepare_search_match.py`.
+They are not passed directly to match runners.
 Their search settings differ only in LMR selection. Margin arrays list depths
 1–5: the leading zero in `[0,40,158,488,754]` is intentional, not a depth-zero
 placeholder. The frozen network is selected by SHA-256, not a mutable alias.
@@ -60,17 +61,126 @@ Source defaults still use legacy LMR and ordinary default futility margins.
 Selecting the working profile must explicitly apply all of its parameters.
 `SearchLimits.parameters` and per-player selfplay match JSON already support
 LMR/futility/RFP selection. Gated/dynamic NMP remains compile-time selectable.
-General profile materialization and UCI LMR selection are pending work; do not
-claim these declarations alone configure a normal UCI build. Reuse existing
-variant tools where appropriate rather than inventing parallel build systems.
+UCI now advertises `LMR` with `legacy` and `log_quiet`. The preparation tool
+uses the existing Makefile and futility variant helper to compile the remaining
+settings explicitly. Tagged profile files retain their original pending-support
+metadata as historical specifications; that metadata does not override the
+current implementation.
 
-A future materializer should resolve a profile into actual build flags/runtime
-parameters and a runnable match config, verify artifacts, and record the
-resolved settings and profile hash. It must reject unsupported settings rather
-than silently fall back to source defaults. Profile definitions do not own a
+The materializer resolves supported settings into build flags/runtime
+parameters, qualifies the engines, and freezes runnable configs and artifact
+hashes. It rejects unsupported settings and compile overrides. Profile definitions do not own a
 single time control, opening seed or test budget: each measurement records those
 separately. New baseline choices get new IDs/tags; do not edit a tagged profile
 in place or change an already fingerprinted run.
+
+## Prepare, inspect, start and resume
+
+Commit all source/tool changes before preparation. Both players use the current
+clean committed checkout, with each profile's minimum implementation commit
+verified as an ancestor. `source_ref` records baseline provenance; it does not
+check out old code. v1 supports explicit depth-one-first futility arrays,
+legacy/logarithmic LMR, RFP off and legacy NMP, with an exact network hash.
+Both presets accept plain four/six-field FEN books, ignoring blank/comment
+lines. They require unique entries and enough entries for the requested pair
+cap; they never repeat a short book to reach a cap.
+
+Cloud preparation defaults to 120,000 nodes/move, 15,000 pairs, normalized
+SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner:
+
+```bash
+python3 scripts/prepare_search_match.py \
+  --candidate experiments/profiles/search-01-logquiet.json \
+  --control experiments/profiles/search-00-legacy.json \
+  --preset cloud-fixed-nodes \
+  --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
+  --book ~/Tune/open-moves/open-moves-unique.fen \
+  --opening-seed 20261114 --output /tmp/search-cloud-review --dry-run
+```
+
+Remove `--dry-run` to build and prepare at that fresh path. `--nodes` and
+`--pairs` explicitly override the cloud budgets. Dry runs print resolved
+settings and build commands without creating an output directory, compiling
+or writing local import bytecode. Existing output directories are refused,
+including incomplete failed preparations; inspect retained build logs and
+choose a new path after correcting a failure.
+
+For a timed preparation, replace the preset/output arguments with:
+
+```text
+--preset local-timed --tc 10+0.1 --pairs 15000
+--fastchess /usr/local/bin/fastchess --output /tmp/search-timed-review
+```
+
+Timed preparation requires explicit `--tc` and `--pairs`. It uses concurrency
+2 and normalized SPRT [0,2], alpha/beta .05. Each engine receives its own
+explicit UCI `LMR` option. Both presets retain resign 3 moves/600 cp, draw
+from move 34 for 8 moves/20 cp, and maxmoves 200. A pair cap reached before a
+boundary remains inconclusive.
+
+Build directories are keyed by source, compiler identity and compile settings.
+LMR-only differences share a binary; margins are compiled with a separate
+depth-zero slot, so profile `[0,40,158,488,754]` becomes
+`0,0,40,158,488,754,0,0` in the C++ array. UCI qualification loads the frozen
+network and searches with each requested LMR scheme, checking reduction
+counters. Cloud preparation also validates the complete selfplay configuration,
+book and weights with `--validate-only`, without creating a run. Timed
+preparation saves the wrapper's dry-run fastchess command. The installed
+fastchess has no native dry-run option, so preparation never executes that
+command as a tournament.
+
+Each prepared directory contains `candidate.json`, `control.json`, engines,
+`weights.bin`, `openings.fen`, `match.json`, qualification/build logs,
+`preparation.json`, `launch.py` and `COMMANDS.txt`. Timed preparations also
+copy fastchess and its Python wrapper. The receipt records source/compiler/build
+identities, resolved profiles, frozen-file hashes, budget, adjudication, seed,
+cap and stopping rule. Profile hashes identify the frozen copies, not later
+repository files. These are preparations for the current Linux AVX2 host with
+absolute paths, Python and normal system-library dependencies; moving the
+directory requires a fresh preparation. This is not a remote deployment package.
+
+Inspect the receipt/config and commands, then use the frozen launcher:
+
+```bash
+python3 /tmp/search-cloud-review/launch.py verify
+python3 /tmp/search-cloud-review/launch.py dry-run
+# Only when the operator authorizes playing games:
+python3 /tmp/search-cloud-review/launch.py start
+python3 /tmp/search-cloud-review/launch.py resume
+```
+
+The launcher verifies frozen inputs before either start or resume. Start refuses
+an existing `run` directory; resume uses the existing runner's journal/state
+validation. Changed frozen profiles, config, executables, network, book or runner
+are refused before a runner starts. Later repository changes do not affect an
+unchanged prepared run. Keep `preparation.json` as the trusted receipt; hashes
+check integrity, not authenticity. Do not bypass the launcher or hand-edit a
+receipt to continue a changed contract. Use a new preparation for changed inputs.
+Preparation never starts games, uploads packages, modifies old runs or changes
+immutable baseline tags.
+
+UCI `setoption name LMR value legacy` / `log_quiet` persists across searches,
+positions and `ucinewgame`. An actual scheme change stops and joins the worker,
+clears TT/heuristics and preserves the position and repetition history. Invalid
+values emit an `info string` and leave the selection intact. Search diagnostics
+include the selected scheme, LMR reductions, re-searches and in-check reductions.
+The fastchess wrapper accepts optional `engine_a.options` alongside player B's
+options and `opening.seed` through `-srand`; omitted fields retain old behavior.
+
+Validation commands:
+
+```bash
+make build/release-avx2/chilo build/validate/engine_tests_validate
+python3 -m unittest scripts/test_search_profiles.py scripts/test_fastchess_sprt.py
+./build/validate/engine_tests_validate
+make selfplay-match-tests
+```
+
+Qualification on 2026-11-14 passed all engine/state-restoration tests, 21
+selfplay tests and 27 profile/UCI/wrapper tests. Both presets were prepared
+from clean committed source under `/tmp`, with no matches started. Both
+launch modes refused seven kinds of frozen-input mutation before runner
+startup. Historical result contracts and the existing NMP process were untouched.
 
 ## Daily development and tool flow
 

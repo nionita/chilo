@@ -243,6 +243,7 @@ Supported commands:
 - `uci`
 - `isready`
 - `ucinewgame`
+- `setoption name LMR value legacy` (default) or `log_quiet`
 - `position startpos moves ...`
 - `position fen <fen> moves ...`
 - `go depth N`
@@ -267,7 +268,15 @@ Current engine behavior:
 - PVS, null-move pruning, 3-tier LMR, and configurable futility pruning through depth 7 (the engine default remains depths 1-3 with margins `120,320,550`)
 - repetition-draw detection in main search and 50-move draw detection in main search + QS
 - quiescence search with SEE-filtered captures and MVV-LVA ordering
-- no UCI `setoption` options yet
+- UCI LMR selection persists across searches and new games; switching schemes stops search and clears TT/heuristics while retaining position/repetition history
+
+Prepare frozen profile comparisons with `scripts/prepare_search_match.py`; see
+[preparation/start/resume usage](search-experiments.md#prepare-inspect-start-and-resume).
+Cloud fixed-node screens default to SPRT [0,5], 120k nodes/move and 15k pairs;
+local timed SPRTs use [0,2], concurrency 2 and explicit time control/pair cap.
+Preparation builds and qualifies engines and writes configs/receipts without
+starting matches. Use the prepared launcher to verify frozen inputs on start
+and resume.
 
 ### Self-Play Collection
 

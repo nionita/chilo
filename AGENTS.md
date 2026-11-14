@@ -49,10 +49,15 @@
   new profile ID/tag. The two initial baseline tags intentionally identify the
   same source, with different named profiles. Source defaults remain legacy
   LMR; do not silently equate a normal build with the adopted working profile.
-- Profiles currently describe settings; they are not executable runner configs.
-  Per-player LMR selection exists in the API/selfplay match mode; UCI selection
-  and general profile materialization are pending. Implement those separately
-  before claiming a fastchess binary/config realizes the new profile.
+- `scripts/prepare_search_match.py` materializes supported profiles from the
+  current clean committed checkout into isolated Linux AVX2 engines, frozen
+  inputs/runners, runnable configs and a hash receipt. The profile source ref
+  records provenance; minimum implementation commits must be ancestors. UCI
+  `LMR` selects `legacy` or `log_quiet`; normal defaults remain legacy. Use
+  the prepared `launch.py` for verification, start and resume. Preparation and
+  dry runs never authorize matches. See `search-experiments.md` for commands.
+  Initial tagged profile files retain their historical pending-support notes;
+  current workflow notes describe the implemented support.
 - Combine selectable ideas through explicit profiles. Where interactions matter,
   compare B, B+A, B+C and B+A+C; do not add individual Elo estimates or reuse
   another framework/profile's labels without compatibility checks. Rebuild both
