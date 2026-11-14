@@ -1,3 +1,10 @@
+// Retain source-default regression checks while allowing explicit profile builds.
+#ifndef CHILO_FUTILITY_MAX_DEPTH
+#define CHILO_TEST_DEFAULT_FUTILITY_DEPTH
+#endif
+#ifndef CHILO_FUTILITY_MARGINS
+#define CHILO_TEST_DEFAULT_FUTILITY_MARGINS
+#endif
 #include "chess.h"
 #include "generated/generated_nnue_weights.h"
 #include "search_pruning.h"
@@ -1300,8 +1307,21 @@ int testFixedNodeSearchLimits() {
     }
 
     SearchParameters defaults;
-    if (defaults.futilityMaxDepth != 3 || defaults.futilityMargins[1] != 120 ||
-        defaults.futilityMargins[2] != 320 || defaults.futilityMargins[3] != 550 ||
+    const std::array<int, MAX_FUTILITY_DEPTH + 1> compiledMargins = {CHILO_FUTILITY_MARGINS};
+#ifdef CHILO_TEST_DEFAULT_FUTILITY_DEPTH
+    if (defaults.futilityMaxDepth != 3) {
+        std::cout << "  FAIL (ordinary source futility depth changed)\n";
+        return 1;
+    }
+#endif
+#ifdef CHILO_TEST_DEFAULT_FUTILITY_MARGINS
+    const std::array<int, MAX_FUTILITY_DEPTH + 1> ordinaryMargins = {0,120,320,550,0,0,0,0};
+    if (defaults.futilityMargins != ordinaryMargins) {
+        std::cout << "  FAIL (ordinary source futility margins changed)\n";
+        return 1;
+    }
+#endif
+    if (defaults.futilityMaxDepth != CHILO_FUTILITY_MAX_DEPTH || defaults.futilityMargins != compiledMargins ||
         defaults.reverseFutilityEnabled != (CHILO_RFP_ENABLED != 0) ||
         defaults.reverseFutilityMaxDepth != 3 || defaults.reverseFutilityMarginPerDepth != 150 ||
         defaults.reverseFutilityMarginModel != ReverseFutilityMarginModel::Linear) {
