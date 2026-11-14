@@ -9,8 +9,8 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import hashlib
 import json
+import math
 import os
 import re
 import subprocess
@@ -19,18 +19,12 @@ import time
 from pathlib import Path
 from typing import Any
 
-SCHEMA = "chilo.fixed_depth_node_matrix.v1"
-INFO_RE = re.compile(r"^info depth (\d+) score .* nodes (\d+) time (\d+) nps (\d+)(.*)$")
-BESTMOVE_RE = re.compile(r"^bestmove\s+(\S+)")
-STAT_RE = re.compile(r"\b(cut_tt|cut_cap|cut_killer|cut_quiet|cut_promo|cut_other)\s+(\d+)\b")
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fixed_depth_common import (search, sha256, digest, add_totals, compare_records,
+                                validate_options, SearchError)
 
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
-    return digest.hexdigest()
+SCHEMA = "chilo.fixed_depth_node_matrix.v1"  # Existing config schema remains accepted.
+STATE_SCHEMA = "chilo.fixed_depth_node_matrix_state.v2"
 
 
 def atomic_json(path: Path, value: Any) -> None:
@@ -62,69 +56,101 @@ def load_fens(path: Path) -> list[str]:
     return result
 
 
-def run_one(engine: Path, weights: Path, fen: str, depth: int) -> dict[str, Any]:
-    process = subprocess.Popen(
-        [str(engine), "--weights", str(weights)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, text=True, bufsize=1,
-    )
-    assert process.stdin is not None and process.stdout is not None
-    process.stdin.write(f"uci\nposition fen {fen}\ngo depth {depth}\n")
-    process.stdin.flush()
-    info: dict[str, Any] | None = None
-    bestmove: str | None = None
-    stdout: list[str] = []
-    for raw in process.stdout:
-        line = raw.rstrip("\n")
-        stdout.append(line)
-        match = INFO_RE.match(line)
-        if match and int(match.group(1)) == depth:
-            info = {"nodes": int(match.group(2)), "engine_ms": int(match.group(3)), "nps": int(match.group(4))}
-            info.update({key: int(value) for key, value in STAT_RE.findall(match.group(5))})
-        match = BESTMOVE_RE.match(line)
-        if match:
-            bestmove = match.group(1)
-            break
-    process.stdin.write("quit\n")
-    process.stdin.flush()
-    _, stderr = process.communicate(timeout=10)
-    if process.returncode != 0 or info is None or bestmove is None:
-        raise RuntimeError(f"engine failure for {engine}: stdout={' | '.join(stdout)} stderr={stderr.strip()}")
-    info["bestmove"] = bestmove
-    return info
+def run_one(engine, weights, fen, depth, options=None, timeout=60):
+    return search([str(engine), '--weights', str(weights)], 'position fen ' + fen,
+                  depth, options, timeout)
 
 
-def recover_records(records_path: Path) -> tuple[int, dict[str, int]]:
-    """Return the contiguous completed prefix and totals from durable records."""
+def recover_records(records_path, expected_depth=None, count=None):
+    """Recover a checksummed contiguous prefix; only a torn final line is repairable."""
     if not records_path.exists():
         return 0, {}
-    by_index: dict[int, dict[str, Any]] = {}
-    for line_number, line in enumerate(records_path.read_text().splitlines(), start=1):
-        if not line.strip():
-            continue
-        record = json.loads(line)
-        index = record.get("index")
-        if not isinstance(index, int) or index < 0 or index in by_index:
-            raise ValueError(f"{records_path}:{line_number}: invalid or duplicate record index")
-        by_index[index] = record
-    totals: dict[str, int] = {}
-    index = 0
-    while index in by_index:
-        for key, value in by_index[index].items():
-            if key not in ("index", "bestmove"):
-                totals[key] = totals.get(key, 0) + int(value)
-        index += 1
-    if len(by_index) != index:
-        raise ValueError(f"{records_path}: records do not form a contiguous prefix")
-    return index, totals
+    totals = {}
+    size = 0
+    start = 0
+    with records_path.open('rb') as stream:
+        for line in stream:
+            if not line.endswith(b'\n'):
+                break
+            record = json.loads(line)
+            checksum = record.pop('sha256', None)
+            if checksum != digest(record) or record.get('index') != start:
+                raise ValueError('journal checksum/index mismatch')
+            if expected_depth is not None and record.get('depth') != expected_depth:
+                raise ValueError('journal contains incomplete/wrong depth')
+            add_totals(totals, record)
+            size += len(line)
+            start += 1
+    if count is not None and start > count:
+        raise ValueError('journal exceeds frozen position count')
+    if records_path.stat().st_size != size:
+        with records_path.open('r+b') as stream:
+            stream.truncate(size)
+    return start, totals
 
 
-def configured_candidates(config: dict[str, Any]) -> list[dict[str, str]]:
+def contract(candidate, root, fens, depth):
+    engine = (root / candidate['engine']).resolve()
+    weights = (root / candidate['weights']).resolve()
+    return {'schema': STATE_SCHEMA, 'candidate': candidate['id'], 'depth': depth,
+            'engine': str(engine), 'engine_sha256': sha256(engine),
+            'weights': str(weights), 'weights_sha256': sha256(weights),
+            'options': validate_options(candidate.get('options', {})),
+            'ordered_fens_sha256': digest(fens), 'positions': len(fens),
+            'timeout': candidate.get('timeout', 60),
+            'runner_sha256': digest([sha256(Path(__file__)),
+                                     sha256(Path(__file__).with_name('fixed_depth_common.py'))])}
+
+
+def preflight(candidate, root, fens, depth, resume):
+    identity = contract(candidate, root, fens, depth)
+    directory = root / 'run' / candidate['id']
+    manifest = directory / 'contract.json'
+    if directory.exists():
+        if not resume:
+            raise ValueError(f'{directory} already exists; use --resume')
+        if not manifest.exists():
+            raise ValueError('unverified legacy checkpoint: recover with its original frozen runner')
+        if json.loads(manifest.read_text()) != identity:
+            raise ValueError('fixed-depth recovery contract mismatch')
+    elif resume:
+        raise ValueError(f'cannot resume missing candidate directory: {directory}')
+    return identity
+
+
+class RunLock:
+    """OS-owned lock survives crashes without requiring stale-lock deletion."""
+    def __init__(self, path):
+        self.path = path
+    def __enter__(self):
+        self.stream = self.path.open('a+b')
+        self.stream.seek(0)
+        try:
+            if os.name == 'nt':
+                import msvcrt
+                if self.path.stat().st_size == 0:
+                    self.stream.write(b'0')
+                    self.stream.flush()
+                self.stream.seek(0)
+                msvcrt.locking(self.stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self.stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self.stream.close()
+            raise ValueError('another matrix runner owns this run') from None
+        return self
+    def __exit__(self, *args):
+        self.stream.close()
+
+
+def configured_candidates(config: dict[str, Any]) -> list[dict[str, Any]]:
     raw_candidates = config.get("candidates")
     if not isinstance(raw_candidates, list) or len(raw_candidates) < 2:
         raise ValueError("config must contain at least two candidates")
 
-    candidates: list[dict[str, str]] = []
-    candidates_by_id: dict[str, dict[str, str]] = {}
+    candidates: list[dict[str, Any]] = []
+    candidates_by_id: dict[str, dict[str, Any]] = {}
     for index, item in enumerate(raw_candidates):
         if not isinstance(item, dict):
             raise ValueError(f"candidate {index}: expected an object")
@@ -132,6 +158,9 @@ def configured_candidates(config: dict[str, Any]) -> list[dict[str, str]]:
             if not isinstance(item.get(key), str) or not item[key]:
                 raise ValueError(f"candidate {index}: {key} must be a non-empty string")
         candidate = {key: item[key] for key in ("id", "engine", "weights")}
+        if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', candidate['id']):
+            raise ValueError('candidate id must be filename-safe')
+        candidate['options'] = validate_options(item.get('options', {}))
         if candidate["id"] in candidates_by_id:
             raise ValueError(f"duplicate candidate id: {candidate['id']}")
         candidates.append(candidate)
@@ -157,7 +186,7 @@ def configured_candidates(config: dict[str, Any]) -> list[dict[str, str]]:
     return [candidates_by_id[candidate_id] for candidate_id in flattened]
 
 
-def validate_candidate_artifacts(candidates: list[dict[str, str]], root: Path) -> None:
+def validate_candidate_artifacts(candidates: list[dict[str, Any]], root: Path) -> None:
     for candidate in candidates:
         candidate_id = candidate["id"]
         engine = root / candidate["engine"]
@@ -168,55 +197,56 @@ def validate_candidate_artifacts(candidates: list[dict[str, str]], root: Path) -
             raise ValueError(f"{candidate_id}: missing weights {weights}")
 
 
-def run_candidate(candidate: dict[str, str], root: Path, fens: list[str], depth: int, resume: bool) -> dict[str, Any]:
-    candidate_id = candidate["id"]
-    engine = root / candidate["engine"]
-    weights = root / candidate["weights"]
-    directory = root / "run" / candidate_id
-    state_path = directory / "state.json"
-    records_path = directory / "records.jsonl"
-    if not engine.is_file() or not weights.is_file():
-        raise ValueError(f"{candidate_id}: missing engine or weights")
-    if directory.exists() and not resume:
-        raise ValueError(f"{candidate_id}: {directory} already exists; use the resume launcher")
+def run_candidate(candidate, root, fens, depth, resume):
+    identity = preflight(candidate, root, fens, depth, resume)
+    candidate_id = candidate['id']
+    directory = root / 'run' / candidate_id
     directory.mkdir(parents=True, exist_ok=True)
-    state = {"schema": SCHEMA, "candidate": candidate_id, "depth": depth, "next_index": 0, "totals": {}}
-    if resume and state_path.exists():
-        state = json.loads(state_path.read_text())
-        if state.get("schema") != SCHEMA or state.get("candidate") != candidate_id or state.get("depth") != depth:
-            raise ValueError(f"{candidate_id}: state does not match this run")
-    if resume:
-        start, totals = recover_records(records_path)
-        # Records are written before the checkpoint.  Rebuild a stale/missing
-        # state from those records, including the entry that survived a failed
-        # Windows rename.
-        state = {"schema": SCHEMA, "candidate": candidate_id, "depth": depth, "next_index": start, "totals": totals}
-        atomic_json(state_path, state)
-    else:
-        start = 0
-        totals: dict[str, int] = {}
-    with records_path.open("a") as records:
+    # A per-candidate lock also protects direct library callers.
+    with RunLock(directory / 'owner.lock'):
+        return run_candidate_locked(candidate, root, fens, depth, resume, identity, directory)
+
+
+def run_candidate_locked(candidate, root, fens, depth, resume, identity, directory):
+    candidate_id = candidate['id']
+    state_path = directory / 'state.json'
+    records_path = directory / 'records.jsonl'
+    if not resume:
+        atomic_json(directory / 'contract.json', identity)
+    start, totals = recover_records(records_path, depth, len(fens)) if resume else (0, {})
+    state = {'schema': STATE_SCHEMA, 'contract_sha256': digest(identity), 'candidate': candidate_id,
+             'depth': depth, 'next_index': start, 'totals': totals}
+    atomic_json(state_path, state)
+    engine = root / candidate['engine']
+    weights = root / candidate['weights']
+    with records_path.open('a') as records:
         for index in range(start, len(fens)):
-            result = run_one(engine, weights, fens[index], depth)
-            records.write(json.dumps({"index": index, **result}) + "\n")
-            records.flush()
-            # The checkpoint must never claim a record that is still only in a
-            # buffered user-space write.
-            os.fsync(records.fileno())
-            for key, value in result.items():
-                if key != "bestmove":
-                    totals[key] = totals.get(key, 0) + int(value)
-            state = {"schema": SCHEMA, "candidate": candidate_id, "depth": depth, "next_index": index + 1, "totals": totals}
-            atomic_json(state_path, state)
-            if index == start or (index + 1) % 100 == 0 or index + 1 == len(fens):
-                print(f"{candidate_id}: {index + 1}/{len(fens)} nodes={totals.get('nodes', 0)}", flush=True)
-    summary = {**state, "complete": True, "positions": len(fens), "engine_sha256": sha256(engine), "weights_sha256": sha256(weights)}
-    atomic_json(directory / "summary.json", summary)
+            try:
+                if contract(candidate, root, fens, depth) != identity:
+                    raise ValueError('frozen inputs changed during run')
+                result = run_one(engine, weights, fens[index], depth,
+                                 candidate.get('options', {}), candidate.get('timeout', 60))
+                record = {'index': index, **result}
+                records.write(json.dumps({**record, 'sha256': digest(record)}) + '\n')
+                records.flush()
+                os.fsync(records.fileno())
+                add_totals(totals, result)
+                state.update(next_index=index + 1, totals=totals)
+                atomic_json(state_path, state)
+                print(f'{candidate_id}: {index + 1}/{len(fens)} nodes={totals.get("nodes", 0)}', flush=True)
+            except Exception as error:
+                atomic_json(directory / 'failure.json', {'index': index, 'error': str(error),
+                            'evidence': error.evidence if isinstance(error, SearchError) else None})
+                raise
+    if contract(candidate, root, fens, depth) != identity:
+        raise ValueError('frozen inputs changed during run')
+    summary = {**state, 'complete': True, 'positions': len(fens), 'identity': identity}
+    atomic_json(directory / 'summary.json', summary)
     return summary
 
 
 def run_candidate_matrix(
-    candidates: list[dict[str, str]],
+    candidates: list[dict[str, Any]],
     root: Path,
     fens: list[str],
     depth: int,
@@ -253,9 +283,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", required=True)
     parser.add_argument("--depth", required=True, type=int)
-    parser.add_argument("--workers", required=True, type=int, choices=(2, 3, 4))
+    parser.add_argument("--workers", required=True, type=int, choices=(1, 2, 3, 4))
+    parser.add_argument("--timeout", type=float, default=60)
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args(argv)
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be positive")
     if args.depth < 1:
         parser.error("--depth must be positive")
     config_path = Path(args.config).resolve()
@@ -265,21 +298,29 @@ def main(argv: list[str] | None = None) -> int:
         raise ValueError("unsupported config schema")
     fens = load_fens(root / config["fen_file"])
     candidates = configured_candidates(config)
+    for candidate in candidates:
+        candidate["timeout"] = args.timeout
     validate_candidate_artifacts(candidates, root)
     (root / "run").mkdir(parents=True, exist_ok=True)
-    matrix, failures = run_candidate_matrix(candidates, root, fens, args.depth, args.resume, args.workers)
-    atomic_json(
-        root / "run" / "matrix-summary.json",
-        {
-            "schema": SCHEMA,
-            "depth": args.depth,
-            "workers": args.workers,
-            "positions": len(fens),
-            "complete": not failures,
-            "candidates": matrix,
-            "failures": failures,
-        },
-    )
+    with RunLock(root / 'run' / 'owner.lock'):
+        # Check every candidate before any worker may start an engine.
+        for candidate in candidates:
+            preflight(candidate, root, fens, args.depth, args.resume)
+        matrix, failures = run_candidate_matrix(candidates, root, fens, args.depth, args.resume, args.workers)
+        comparisons = {}
+        if not failures:
+            records = {}
+            for candidate in candidates:
+                records[candidate['id']] = [json.loads(line) for line in
+                    (root / 'run' / candidate['id'] / 'records.jsonl').read_text().splitlines()]
+            baseline = candidates[0]['id']
+            comparisons = {candidate['id']: compare_records(records[baseline], records[candidate['id']])
+                           for candidate in candidates[1:]}
+        atomic_json(root / 'run' / 'matrix-summary.json', {
+            'schema': STATE_SCHEMA, 'depth': args.depth, 'workers': args.workers,
+            'positions': len(fens), 'complete': not failures, 'candidates': matrix,
+            'failures': failures, 'baseline': candidates[0]['id'], 'comparisons': comparisons})
+
     if failures:
         detail = "; ".join(f"{failure['candidate']}: {failure['error']}" for failure in failures)
         raise RuntimeError(f"candidate failures: {detail}")

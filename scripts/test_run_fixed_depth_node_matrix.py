@@ -43,8 +43,8 @@ class CandidateConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "every candidate exactly once"):
             MODULE.configured_candidates({"candidates": candidates(3), "groups": [["candidate-0", "candidate-1"]]})
 
-    def test_workers_are_restricted_to_two_through_four(self):
-        for workers in (1, 5):
+    def test_workers_are_restricted_to_one_through_four(self):
+        for workers in (0, 5):
             with self.subTest(workers=workers), self.assertRaises(SystemExit):
                 MODULE.main(["--config", "unused.json", "--depth", "8", "--workers", str(workers)])
 
@@ -110,6 +110,16 @@ class CandidateSchedulingTests(unittest.TestCase):
 
 
 class ResumeTests(unittest.TestCase):
+    def test_legacy_checkpoint_requires_original_runner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'engine.exe').touch()
+            (root / 'weights.bin').touch()
+            (root / 'run/base').mkdir(parents=True)
+            candidate = {'id':'base','engine':'engine.exe','weights':'weights.bin'}
+            with self.assertRaisesRegex(ValueError, 'original frozen runner'):
+                MODULE.run_candidate(candidate, root, ['fen'], 4, True)
+
     def test_resume_continues_after_durable_record(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -117,17 +127,21 @@ class ResumeTests(unittest.TestCase):
             (root / "weights.bin").touch()
             run_dir = root / "run" / "candidate"
             run_dir.mkdir(parents=True)
+            record = {"index": 0, "depth": 8, "nodes": 7, "engine_ms": 2, "nps": 3500,
+                      "cut_tt": 1, "bestmove": "a2a3", "score_kind": "cp", "score": 0}
             (run_dir / "records.jsonl").write_text(
                 json.dumps(
-                    {"index": 0, "nodes": 7, "engine_ms": 2, "nps": 3500, "cut_tt": 1, "bestmove": "a2a3"}
+                    {**record, "sha256": MODULE.digest(record)}
                 )
                 + "\n"
             )
             candidate = {"id": "candidate", "engine": "engine.exe", "weights": "weights.bin"}
+            (run_dir / 'contract.json').write_text(json.dumps(
+                MODULE.contract(candidate, root, ['fen-0','fen-1','fen-2'], 8)))
             results = iter(
                 [
-                    {"nodes": 11, "engine_ms": 3, "nps": 3666, "cut_tt": 2, "bestmove": "b2b3"},
-                    {"nodes": 13, "engine_ms": 4, "nps": 3250, "cut_tt": 3, "bestmove": "c2c3"},
+                    {"depth": 8, "nodes": 11, "engine_ms": 3, "nps": 3666, "cut_tt": 2, "bestmove": "b2b3"},
+                    {"depth": 8, "nodes": 13, "engine_ms": 4, "nps": 3250, "cut_tt": 3, "bestmove": "c2c3"},
                 ]
             )
 

@@ -2,13 +2,16 @@
 
 import argparse
 import json
+import math
 import random
-import re
 import statistics
-import subprocess
 import sys
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from fixed_depth_common import (search, option_mapping, sha256, digest, LMR_COUNTERS,
+                                SearchError, compare_records)
 
 DEFAULT_POSITIONS = [
     ("startpos", "position startpos"),
@@ -16,15 +19,8 @@ DEFAULT_POSITIONS = [
     ("tactical", "position fen rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8"),
 ]
 
-INFO_RE = re.compile(r"^info depth (\d+) score .* nodes (\d+) time (\d+) nps (\d+)(.*)$")
-BESTMOVE_RE = re.compile(r"^bestmove\s+(\S+)")
-EXTRA_INFO_RE = re.compile(
-    r"\b(qnodes|qcheck|qnormal|qgen|qsee_skip|qdelta_skip|qsearched|qstandpat_cut|"
-    r"qcut1|qcut2|qcut3|qcut4p|cut1|cut2|cut3|cut4p|cut_tt|cut_cap|cut_killer|"
-    r"cut_quiet|cut_promo|cut_other|null_try|null_cut|null_try_d2|null_cut_d2|"
-    r"null_try_d3|null_cut_d3|null_try_d4p|null_cut_d4p)\s+(\d+)\b"
-)
 SEARCH_STAT_KEYS = (
+    *LMR_COUNTERS,
     "qnodes",
     "qcheck",
     "qnormal",
@@ -127,80 +123,8 @@ def build_engine_argv(binary, weights):
     return argv
 
 
-def run_once(engine_argv, position_cmd, depth):
-    search_cmd = f"uci\n{position_cmd}\ngo depth {depth}\n"
-    start = time.perf_counter()
-    proc = subprocess.Popen(
-        engine_argv,
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-        bufsize=1,
-    )
-    stdout_lines = []
-    last_info = None
-    bestmove = None
-    try:
-        proc.stdin.write(search_cmd)
-        proc.stdin.flush()
-
-        assert proc.stdout is not None
-        for raw_line in proc.stdout:
-            line = raw_line.rstrip("\n")
-            stdout_lines.append(line)
-            match = INFO_RE.match(line)
-            if match and int(match.group(1)) == depth:
-                extra_info = {key: int(value) for key, value in EXTRA_INFO_RE.findall(match.group(5))}
-                last_info = {
-                    "nodes": int(match.group(2)),
-                    "engine_ms": int(match.group(3)),
-                    "nps": int(match.group(4)),
-                    "line": line,
-                }
-                for key in SEARCH_STAT_KEYS:
-                    if key in extra_info:
-                        last_info[key] = extra_info[key]
-            bestmove_match = BESTMOVE_RE.match(line)
-            if bestmove_match:
-                bestmove = bestmove_match.group(1)
-                break
-
-        wall_ms = (time.perf_counter() - start) * 1000.0
-        if proc.stdin is not None:
-            try:
-                proc.stdin.write("quit\n")
-                proc.stdin.flush()
-            except BrokenPipeError:
-                pass
-        try:
-            remaining_stdout, stderr = proc.communicate(timeout=5)
-        except subprocess.TimeoutExpired:
-            proc.kill()
-            remaining_stdout, stderr = proc.communicate()
-            raise RuntimeError(f"engine did not exit after bestmove: {' '.join(engine_argv)}")
-        stdout_lines.extend(remaining_stdout.splitlines())
-    except Exception:
-        proc.kill()
-        proc.communicate()
-        raise
-
-    stdout_text = "\n".join(stdout_lines)
-    if proc.returncode != 0:
-        raise RuntimeError(
-            f"engine command failed with exit code {proc.returncode}: {' '.join(engine_argv)}\n"
-            f"STDOUT:\n{stdout_text}\nSTDERR:\n{stderr}"
-        )
-
-    if last_info is None:
-        raise RuntimeError(
-            f"no depth {depth} info line for {' '.join(engine_argv)} / {position_cmd}\n"
-            f"STDOUT:\n{stdout_text}\nSTDERR:\n{stderr}"
-        )
-
-    last_info["wall_ms"] = wall_ms
-    last_info["bestmove"] = bestmove
-    return last_info
+def run_once(engine_argv, position_cmd, depth, options=None, timeout=60):
+    return search(engine_argv, position_cmd, depth, options, timeout)
 
 
 def summarize_variant(runs):
@@ -264,12 +188,13 @@ def summarize_totals(positions):
 
 def format_search_stats(values):
     if "qnodes" not in values:
-        return ""
+        return " ".join(f"{key}={values[key]}" for key in LMR_COUNTERS if key in values)
     cut_values = [values.get(key, 0) for key in ("cut1", "cut2", "cut3", "cut4p")]
     cut_total = sum(cut_values)
     cut1_pct = round(cut_values[0] * 100.0 / cut_total, 2) if cut_total else 0.0
     qnode_pct = round(values["qnodes"] * 100.0 / values["nodes"], 2) if values["nodes"] else 0.0
-    parts = [
+    lmr_text = " ".join(f"{key}={format_number(values[key])}" for key in LMR_COUNTERS if key in values)
+    parts = [lmr_text,
         f" qnodes={format_number(values['qnodes'])} qnodes_pct={qnode_pct}% "
         f"cuts={format_number(cut_total)} cut1={format_number(cut_values[0])} "
         f"cut2={format_number(cut_values[1])} cut3={format_number(cut_values[2])} "
@@ -360,6 +285,9 @@ def main():
     parser = argparse.ArgumentParser(description="Compare two UCI binaries at a fixed search depth.")
     parser.add_argument("--baseline", required=True, help="Path to the baseline UCI binary")
     parser.add_argument("--candidate", required=True, help="Path to the candidate UCI binary")
+    parser.add_argument("--baseline-option", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument("--candidate-option", action="append", default=[], metavar="NAME=VALUE")
+    parser.add_argument("--timeout", type=float, default=60, help="Per-search watchdog seconds")
     parser.add_argument("--depth", type=int, default=6, help="Fixed search depth")
     parser.add_argument("--runs", type=int, default=5, help="Measured runs per position and binary")
     parser.add_argument("--warmups", type=int, default=1, help="Warm-up runs per position and binary")
@@ -392,8 +320,15 @@ def main():
     if args.offset < 0:
         parser.error("--offset must be non-negative")
 
-    baseline = Path(args.baseline)
-    candidate = Path(args.candidate)
+    if not math.isfinite(args.timeout) or args.timeout <= 0:
+        parser.error("--timeout must be positive")
+    try:
+        variant_options = {name: option_mapping(getattr(args, name + '_option'))
+                           for name in ('baseline', 'candidate')}
+    except ValueError as error:
+        parser.error(str(error))
+    baseline = Path(args.baseline).resolve()
+    candidate = Path(args.candidate).resolve()
     baseline_weights = args.baseline_weights or args.weights
     candidate_weights = args.candidate_weights or args.weights
 
@@ -428,6 +363,35 @@ def main():
         "candidate": build_engine_argv(candidate, candidate_weights),
     }
 
+    results['options'] = variant_options
+    results['timeout'] = args.timeout
+    results['runner_sha256'] = digest([sha256(Path(__file__)), sha256(Path(__file__).with_name('fixed_depth_common.py'))])
+    results['ordered_positions_sha256'] = digest([p['cmd'] for p in positions])
+    results['artifacts'] = {}
+    for name, binary, net in [('baseline', baseline, baseline_weights), ('candidate', candidate, candidate_weights)]:
+        effective_net = Path(net).resolve() if net else binary.with_suffix('.bin')
+        if net and not effective_net.is_file():
+            raise ValueError(f'missing explicit network: {effective_net}')
+        results['artifacts'][name] = {'engine': str(binary), 'engine_sha256': sha256(binary),
+            'weights': str(effective_net) if effective_net.exists() else 'built-in',
+            'weights_sha256': sha256(effective_net) if effective_net.exists() else None}
+    if args.output_dir and Path(args.output_dir).exists():
+        parser.error('output directory already exists')
+    if args.output_dir:
+        Path(args.output_dir).mkdir(parents=True)
+        (Path(args.output_dir) / 'contract.json').write_text(json.dumps(results, indent=2) + '\n')
+    def measure(name, position):
+        try:
+            identity = results['artifacts'][name]
+            if sha256(identity['engine']) != identity['engine_sha256'] or (identity['weights_sha256'] is not None and
+                    sha256(identity['weights']) != identity['weights_sha256']):
+                raise SearchError('artifact changed during benchmark', {'artifacts': identity})
+            return run_once(engine_argvs[name], position['cmd'], args.depth, variant_options[name], args.timeout)
+        except SearchError as error:
+            if args.output_dir:
+                (Path(args.output_dir) / 'failure.json').write_text(json.dumps(error.evidence, indent=2) + '\n')
+            raise
+
     total_positions = len(positions)
     report_every = progress_interval(total_positions)
     progress_start = time.perf_counter()
@@ -445,9 +409,9 @@ def main():
 
         for variant_name in ("baseline", "candidate"):
             for _ in range(args.warmups):
-                run_once(engine_argvs[variant_name], position["cmd"], args.depth)
+                measure(variant_name, position)
             measured_runs = [
-                run_once(engine_argvs[variant_name], position["cmd"], args.depth)
+                measure(variant_name, position)
                 for _ in range(args.runs)
             ]
             position_result["variants"][variant_name] = summarize_variant(measured_runs)
@@ -461,6 +425,9 @@ def main():
             "nps_pct": pct_delta(cand["median_nps"], base["median_nps"]),
         }
         results["positions"].append(position_result)
+        if args.output_dir:
+            with (Path(args.output_dir) / 'positions.jsonl').open('a') as journal:
+                journal.write(json.dumps(position_result) + '\n')
 
         if not args.no_progress and (
             position_index == 1 or position_index == total_positions or position_index % report_every == 0
@@ -477,6 +444,9 @@ def main():
             )
 
     results["aggregate"] = summarize_totals(results["positions"])
+    results['comparison'] = compare_records(
+        [{**p['variants']['baseline']['runs'][0], 'nodes': p['variants']['baseline']['nodes']} for p in results['positions']],
+        [{**p['variants']['candidate']['runs'][0], 'nodes': p['variants']['candidate']['nodes']} for p in results['positions']])
 
     lines = []
     lines.append(
@@ -526,6 +496,10 @@ def main():
         f"total_engine_ms={delta['total_engine_ms_pct']}% weighted_nps={delta['weighted_nps_pct']}%"
     )
 
+    lines.append(f"  score_changes={results['comparison']['score_changes']} "
+                 f"bestmove_changes={results['comparison']['bestmove_changes']} "
+                 f"total_nodes_ratio={results['comparison']['total_nodes_ratio']}")
+    lines.append("  largest node increases: " + json.dumps(results['comparison']['largest_node_increases']))
     summary = "\n".join(lines)
     print(summary)
 
@@ -537,4 +511,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SearchError as error:
+        print(json.dumps(error.evidence, indent=2), file=sys.stderr)
+        raise SystemExit(1)
