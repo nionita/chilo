@@ -73,7 +73,10 @@ Do not combine the NMP change with PV-before or passed-pawn changes in this test
 
 `../search-experiments.md` documents timed preparation, verification, start and
 resume. A proposed comparable test uses 6+0.1, concurrency 2, normalized [0,2],
-alpha/beta .05, a fresh explicit opening seed and 26,000-pair cap. These settings
+alpha/beta .05, fresh opening seed 20261115 and a 23,535-pair cap (47,070 games).
+The existing unique book contains 23,535 entries; preparation refuses the old
+26,000-pair cap rather than repeating entries. This changes only the proposed
+fresh test, not the active historical test. These settings
 can be reviewed independently of the profile; no test is implicitly scheduled.
 
 Preparation now validates all three integers, rejects arbitrary overrides and

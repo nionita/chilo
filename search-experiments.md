@@ -205,7 +205,7 @@ For a fresh BO-tuple comparison on the current working baseline:
 python3 scripts/prepare_search_match.py \
   --candidate experiments/profiles/exp-nmp-bo.json \
   --control experiments/profiles/search-01-logquiet.json \
-  --preset local-timed --tc 6+0.1 --pairs 26000 \
+  --preset local-timed --tc 6+0.1 --pairs 23535 \
   --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
   --book ~/Tune/open-moves/open-moves-unique.fen \
   --opening-seed 20261115 --output /tmp/nmp-bo-timed-review --dry-run
@@ -214,7 +214,9 @@ python3 scripts/prepare_search_match.py \
 Remove `--dry-run` to prepare after reviewing the settings. Builds use one
 compiler job; use `nice -n 19` for preparation alongside an active local match.
 This is a new normalized [0,2] comparison, not continuation of the historical
-NMP SPRT. Inspect the frozen receipt and launcher commands before any authorized
+NMP SPRT. The current unique book has 23,535 entries, limiting this preparation
+to 47,070 games without repeating openings (the old run's cap remains 52,000).
+Inspect the frozen receipt and launcher commands before any authorized
 start. Use a fresh directory for different parameters or a different opponent.
 
 Cloud fixed-node preparation refuses gated/dynamic NMP, even when both profiles
