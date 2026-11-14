@@ -54,6 +54,26 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.load()
 
+    def test_policy_combinations_propagate_to_both_presets(self):
+        for pawn in ('exclude_all', 'exclude_rank_6_7'):
+            for pv in ('exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
+                self.profile['search'].update(lmr_passed_pawn_policy=pawn, lmr_pv_policy=pv)
+                profile = self.load()
+                for preset in ('cloud-fixed-nodes', 'local-timed'):
+                    args = self.args(preset)
+                    builds = [prep.build_plan(profile, 'abc', {'path':'/usr/bin/g++'}, args.output, True)] * 2
+                    config, commands = prep.configurations(args, [profile,profile], builds)
+                    if preset == 'cloud-fixed-nodes':
+                        self.assertEqual(config['players'][0]['parameters']['lmr_pv_policy'], pv)
+                        self.assertEqual(config['players'][0]['parameters']['lmr_passed_pawn_policy'], pawn)
+                    else:
+                        for side in ('engine_a','engine_b'):
+                            self.assertEqual(config[side]['options']['option.LMRPVPolicy'], pv)
+                            self.assertEqual(config[side]['options']['option.LMRPassedPawnPolicy'], pawn)
+        self.profile['search']['lmr_pv_policy'] = 'bad'
+        with self.assertRaisesRegex(ValueError, 'LMR policy'):
+            self.load()
+
     def test_wrong_network_and_minimum_commit(self):
         self.path.write_text(json.dumps(self.profile))
         with self.assertRaisesRegex(ValueError, 'network hash'):
@@ -163,6 +183,41 @@ class UciTests(unittest.TestCase):
         self.assertIn('invalid LMR value', result.stdout)
         self.assertEqual(result.stdout.count('bestmove '), 4)
         self.assertRegex(result.stdout, r'lmr_reductions [1-9][0-9]*')
+
+    def test_policy_options_persistence_invalid_and_async_switching(self):
+        binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
+        if not binary.exists():
+            self.skipTest('build AVX2 chilo first')
+        for mode in ('--sync-search', '--async-search'):
+            depth = 5 if mode == '--sync-search' else 60
+            text = ('uci\nsetoption name LMR value log_quiet\n'
+                    'setoption name LMRPVPolicy value subtract_one_after_clip\n'
+                    f'go depth {depth}\n'
+                    'setoption name LMRPassedPawnPolicy value exclude_rank_6_7\n'
+                    'ucinewgame\nposition startpos\n'
+                    'setoption name LMRPVPolicy value invalid\n'
+                    f'go depth {depth}\nquit\n')
+            result = subprocess.run([str(binary), mode], input=text, text=True, capture_output=True, timeout=10, check=True)
+            self.assertIn('option name LMRPassedPawnPolicy type combo', result.stdout)
+            self.assertIn('option name LMRPVPolicy type combo', result.stdout)
+            self.assertEqual(result.stdout.count('pv_policy subtract_one_after_clip'), 2)
+            self.assertIn('passed_pawn_policy exclude_rank_6_7', result.stdout)
+            self.assertIn('invalid LMRPVPolicy', result.stdout)
+            self.assertEqual(result.stdout.count('bestmove '), 2)
+
+    def test_all_policy_combinations_search_on_targeted_position(self):
+        from fixed_depth_common import search
+        binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
+        if not binary.exists():
+            self.skipTest('build AVX2 chilo first')
+        for pawn in ('exclude_all', 'exclude_rank_6_7'):
+            for pv in ('exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
+                result = search([binary], 'position fen r3k2r/8/8/8/1P1P1P2/8/8/RNBQKBNR w KQkq - 0 1', 6,
+                                {'LMR':'log_quiet','LMRPassedPawnPolicy':pawn,'LMRPVPolicy':pv}, timeout=10)
+                self.assertEqual(result['lmr_pv_reductions'] > 0, pv != 'exclude')
+                self.assertEqual(result['lmr_passed_pawn_reductions'] > 0, pawn != 'exclude_all')
+                self.assertLessEqual(result['lmr_pv_researches'], result['lmr_pv_reductions'])
+                self.assertLessEqual(result['lmr_passed_pawn_researches'], result['lmr_passed_pawn_reductions'])
 
     def test_async_immediate_switch_stops_and_joins(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))

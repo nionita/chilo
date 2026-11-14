@@ -37,12 +37,13 @@ def load_profile(path, weights_hash, source):
     search = profile['search']
     expected = {'lmr_scheme', 'futility_margins', 'futility_margins_indexing',
                 'reverse_futility_enabled', 'nmp_scheme'}
-    if set(search) != expected:
+    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy'}:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] not in ('legacy', 'log_quiet') or
         search['futility_margins_indexing'] != 'depth_1_first' or
         search['reverse_futility_enabled'] is not False or search['nmp_scheme'] != 'legacy'):
         raise ValueError('unsupported search settings')
+    policy_values(profile)
     margins = require_margins(search['futility_margins'], 'futility_margins')
     if max(margins) > 1000000:
         raise ValueError('futility margin exceeds 1000000')
@@ -110,9 +111,26 @@ def build_plan(profile, source, compiler, output, cloud):
             'collector': str(output / 'engines' / key / 'selfplay_collect')}
 
 
+def policy_values(profile):
+    search = profile['search']
+    pawn = search.get('lmr_passed_pawn_policy', 'exclude_all')
+    pv = search.get('lmr_pv_policy', 'exclude')
+    if pawn not in ('exclude_all', 'exclude_rank_6_7') or pv not in (
+            'exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
+        raise ValueError('unsupported LMR policy')
+    return {'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
+
+
+def uci_options(profile):
+    policy = policy_values(profile)
+    return {'option.LMR': profile['search']['lmr_scheme'],
+            'option.LMRPassedPawnPolicy': policy['lmr_passed_pawn_policy'],
+            'option.LMRPVPolicy': policy['lmr_pv_policy']}
+
+
 def parameters(profile):
-    return {key: profile['search'][key] for key in
-            ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')}
+    return {**{key: profile['search'][key] for key in
+            ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')}, **policy_values(profile)}
 
 
 def configurations(args, profiles, builds):
@@ -133,9 +151,9 @@ def configurations(args, profiles, builds):
     else:
         config = {'fastchess': str(output / 'fastchess'), 'concurrency': 2, 'rounds': args.pairs, 'games': 2,
                   'opening': {'file': str(output / 'openings.fen'), 'format': 'fen', 'order': 'random', 'seed': args.opening_seed},
-                  'engine_a': {'options': {'option.LMR': profiles[0]['search']['lmr_scheme']}},
+                  'engine_a': {'options': uci_options(profiles[0])},
                   'engine_b': {'name': names[1], 'command': builds[1]['binary'], 'weights': str(output / 'weights.bin'),
-                               'options': {'option.LMR': profiles[1]['search']['lmr_scheme']}},
+                               'options': uci_options(profiles[1])},
                   'each': {'tc': args.tc, 'timemargin': 50, 'restart': 'on', 'proto': 'uci'},
                   'adjudication': {'resign': 'movecount=3 score=600', 'draw': 'movenumber=34 movecount=8 score=20', 'maxmoves': 200},
                   'sprt_profiles': {'normal': sprt}, 'autosave_interval': 20, 'rating_interval': 10,
@@ -149,11 +167,17 @@ def configurations(args, profiles, builds):
     return config, commands
 
 
-def qualify(binary, weights, scheme):
-    script = f'uci\nsetoption name LMR value {scheme}\nposition startpos\ngo depth 5\nquit\n'
+def qualify(binary, weights, profile):
+    scheme = profile['search']['lmr_scheme']
+    script = 'uci\n' + ''.join(f'setoption name {key[7:]} value {value}\n'
+                              for key, value in uci_options(profile).items())
+    script += 'position startpos\ngo depth 5\nquit\n'
     result = subprocess.run([binary, '--weights', str(weights), '--sync-search'], input=script,
                             text=True, capture_output=True, check=True, timeout=60)
     if ('option name LMR type combo' not in result.stdout or f'info string LMR {scheme}' not in result.stdout or
+        'invalid ' in result.stdout or
+        f"passed_pawn_policy {policy_values(profile)['lmr_passed_pawn_policy']}" not in result.stdout or
+        f"pv_policy {policy_values(profile)['lmr_pv_policy']}" not in result.stdout or
         'bestmove ' not in result.stdout or not re.search(r'lmr_reductions [1-9][0-9]*', result.stdout)):
         raise ValueError(f'UCI qualification failed: {binary}')
     return result.stdout
@@ -183,7 +207,8 @@ def prepare(args):
     config, commands = configurations(args, profiles, builds)
     receipt = {'schema': 'chilo.search_preparation.v1', 'source_commit': source, 'source_dirty': False,
                'preset': args.preset, 'concurrency': 1 if cloud else 2, 'input_book_sha256': book_hash, 'weights_sha256': weights_hash, 'compiler': compiler, 'builds': builds, 'resolved_profiles': profiles,
-               'profile_files': ['candidate.json', 'control.json'], 'opening_entries': entries,
+               'profile_files': ['candidate.json', 'control.json'],
+               'resolved_parameters': [parameters(p) for p in profiles], 'opening_entries': entries,
                'configuration': config, 'commands': commands}
     if args.dry_run:
         print(json.dumps(receipt, indent=2))
@@ -221,7 +246,7 @@ def prepare(args):
     read_book(args.output / 'openings.fen', args.pairs)
     for index, (profile, build) in enumerate(zip(profiles, builds)):
         (args.output / f'qualification-{index}.txt').write_text(
-            qualify(build['binary'], args.output / 'weights.bin', profile['search']['lmr_scheme']))
+            qualify(build['binary'], args.output / 'weights.bin', profile))
     write_json(args.output / 'match.json', config)
     shutil.copy2(REPO / 'scripts' / 'launch_search_match.py', args.output / 'launch.py')
     if not cloud:

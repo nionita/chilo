@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "search_lmr.h"
 #include "selfplay_match.h"
 #include "match_statistics.h"
 #include "third_party/picosha2.h"
@@ -162,11 +163,17 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"lmr_scheme","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
         const auto lmr=parameters.value("lmr_scheme",json("legacy"));
         require(lmr.is_string() && (lmr=="legacy" || lmr=="log_quiet"),
                 "lmr_scheme must be legacy or log_quiet");
         s.players[i].parameters.lmrScheme=lmr=="log_quiet" ? LmrScheme::LogQuiet : LmrScheme::Legacy;
+        const auto pawnPolicy=parameters.value("lmr_passed_pawn_policy",json("exclude_all"));
+        const auto pvPolicy=parameters.value("lmr_pv_policy",json("exclude"));
+        require(pawnPolicy.is_string() && chilo_search_detail::parseLmrPassedPawnPolicy(
+            pawnPolicy.get<std::string>(),s.players[i].parameters.lmrPassedPawnPolicy),"invalid lmr_passed_pawn_policy");
+        require(pvPolicy.is_string() && chilo_search_detail::parseLmrPvPolicy(
+            pvPolicy.get<std::string>(),s.players[i].parameters.lmrPvPolicy),"invalid lmr_pv_policy");
         const auto model=parameters.value("reverse_futility_margin_model",json("linear"));
         require(model.is_string() && (model=="linear" || model=="tt_nonlinear"),
                 "reverse_futility_margin_model must be linear or tt_nonlinear");
@@ -190,6 +197,8 @@ Settings settings(const fs::path& path) {
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
         effectivePlayers.back()["parameters"]["lmr_scheme"]=lmr;
+        effectivePlayers.back()["parameters"]["lmr_passed_pawn_policy"]=pawnPolicy;
+        effectivePlayers.back()["parameters"]["lmr_pv_policy"]=pvPolicy;
         effectivePlayers.back()["parameters"]["reverse_futility_enabled"]=s.players[i].parameters.reverseFutilityEnabled;
         effectivePlayers.back()["parameters"]["reverse_futility_margin_model"]=model;
         effectivePlayers.back()["parameters"]["reverse_futility_max_depth"]=s.players[i].parameters.reverseFutilityMaxDepth;
@@ -370,7 +379,12 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
             {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs},
             {"rfp_tt_hits",result.stats.reverseFutilityTTHits},
             {"lmr_reductions",result.stats.lmrReductions},{"lmr_researches",result.stats.lmrResearches},
-            {"lmr_in_check_reductions",result.stats.lmrInCheckReductions}});
+            {"lmr_in_check_reductions",result.stats.lmrInCheckReductions},
+            {"lmr_pv_reductions",result.stats.lmrPvReductions},
+            {"lmr_pv_researches",result.stats.lmrPvResearches},
+            {"lmr_passed_pawn_reductions",result.stats.lmrPassedPawnReductions},
+            {"lmr_passed_pawn_researches",result.stats.lmrPassedPawnResearches},
+            {"lmr_pv_clip_limited",result.stats.lmrPvClipLimitedMoves}});
         Position before=pos; UndoState undo; doMove(pos,chosen,undo);
         for(auto& context:contexts) recordRealMoveForDrawHistory(context,before,chosen,pos);
         referee.played(before.sideToMove,result.score,pos);

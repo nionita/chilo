@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cassert>
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
@@ -650,6 +651,11 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
     target.lmrReductions += source.lmrReductions;
     target.lmrResearches += source.lmrResearches;
     target.lmrInCheckReductions += source.lmrInCheckReductions;
+    target.lmrPvReductions += source.lmrPvReductions;
+    target.lmrPvResearches += source.lmrPvResearches;
+    target.lmrPassedPawnReductions += source.lmrPassedPawnReductions;
+    target.lmrPassedPawnResearches += source.lmrPassedPawnResearches;
+    target.lmrPvClipLimitedMoves += source.lmrPvClipLimitedMoves;
     target.qnodes += source.qnodes;
     target.qcheckNodes += source.qcheckNodes;
     target.qnormalNodes += source.qnormalNodes;
@@ -1023,8 +1029,14 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
 
         if (logQuietLmr) {
             if (chilo_search_detail::logQuietLmrEligible(depth, ply, isPv,
-                    lmrQuiet, passedPawnMove, givesCheck, i)) {
-                searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex);
+                    lmrQuiet, passedPawnMove, givesCheck, i,
+                    activeSearch->searchParameters.lmrPvPolicy,
+                    activeSearch->searchParameters.lmrPassedPawnPolicy,
+                    chilo_search_detail::relativeDestinationRank(static_cast<Color>(pos.sideToMove ^ 1), move))) {
+                if (isPv && chilo_search_detail::logQuietReductions[quietIndex] > depth - 2)
+                    ++stats.lmrPvClipLimitedMoves;
+                searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex,
+                    isPv, activeSearch->searchParameters.lmrPvPolicy);
                 reduced = searchDepth < fullDepth;
             }
         } else if (!isPv && !inCheckNow && !givesCheck && quiet && depth >= 3 && i >= LMR_LEVEL1_MOVE_INDEX) {
@@ -1037,7 +1049,10 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
             }
         }
 
+        assert(!reduced || i > 0);
         if (reduced) {
+            if (isPv) ++stats.lmrPvReductions;
+            if (passedPawnMove) ++stats.lmrPassedPawnReductions;
             ++stats.lmrReductions;
             if (inCheckNow) ++stats.lmrInCheckReductions;
         }
@@ -1049,6 +1064,8 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
                                false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
             if (score > alpha && reduced) {
                 ++stats.lmrResearches;
+                if (isPv) ++stats.lmrPvResearches;
+                if (passedPawnMove) ++stats.lmrPassedPawnResearches;
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
                                    false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
             }

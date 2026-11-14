@@ -118,6 +118,31 @@ class Matches(unittest.TestCase):
         self.save()
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
+    def test_lmr_policies_per_player_resume_and_validation(self):
+        first = self.config['players'][0]['parameters']
+        first.update(lmr_scheme='log_quiet', lmr_passed_pawn_policy='exclude_rank_6_7',
+                     lmr_pv_policy='subtract_one_after_clip')
+        self.save()
+        self.run_match()
+        manifest = json.loads((self.root / 'run/manifest.json').read_text())
+        players = manifest['contract']['settings']['players']
+        self.assertEqual(players[0]['parameters']['lmr_pv_policy'], 'subtract_one_after_clip')
+        self.assertEqual(players[1]['parameters']['lmr_pv_policy'], 'exclude')
+        for game in self.games():
+            for move in game['moves']:
+                self.assertIn('lmr_pv_reductions', move)
+                if move['player'] == 1:
+                    self.assertEqual(move['lmr_pv_reductions'], 0)
+        self.run_match(resume=True)
+        first['lmr_pv_policy'] = 'subtract_one_before_clip'
+        self.save()
+        self.assertIn('contract mismatch', self.run_match(resume=True, good=False).stderr)
+        for field in ('lmr_pv_policy','lmr_passed_pawn_policy'):
+            first[field] = 'invalid'
+            self.save()
+            self.assertIn('invalid lmr_', self.run_match(good=False).stderr)
+            first[field] = 'exclude' if field == 'lmr_pv_policy' else 'exclude_all'
+
     def test_lmr_validation(self):
         for value in ("unknown", "", 1, True, None, []):
             with self.subTest(value=value):

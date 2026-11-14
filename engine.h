@@ -244,9 +244,13 @@ static_assert(CHILO_FUTILITY_MAX_DEPTH >= 0 && CHILO_FUTILITY_MAX_DEPTH <= MAX_F
 enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
 enum class LmrScheme { Legacy, LogQuiet };
+enum class LmrPassedPawnPolicy { ExcludeAll, ExcludeRank67 };
+enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
     LmrScheme lmrScheme = LmrScheme::Legacy;
+    LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
+    LmrPvPolicy lmrPvPolicy = LmrPvPolicy::Exclude;
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;
@@ -312,6 +316,11 @@ struct SearchStats {
     uint64_t lmrReductions = 0;
     uint64_t lmrResearches = 0;
     uint64_t lmrInCheckReductions = 0;
+    uint64_t lmrPvReductions = 0;
+    uint64_t lmrPvResearches = 0;
+    uint64_t lmrPassedPawnReductions = 0;
+    uint64_t lmrPassedPawnResearches = 0;
+    uint64_t lmrPvClipLimitedMoves = 0;
     uint64_t qnodes = 0;
     uint64_t qcheckNodes = 0;
     uint64_t qnormalNodes = 0;

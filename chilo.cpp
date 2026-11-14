@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "search_lmr.h"
 
 #include <atomic>
 #include <chrono>
@@ -128,6 +129,11 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " lmr_reductions " << result.stats.lmrReductions
               << " lmr_researches " << result.stats.lmrResearches
               << " lmr_in_check " << result.stats.lmrInCheckReductions
+              << " lmr_pv_reductions " << result.stats.lmrPvReductions
+              << " lmr_pv_researches " << result.stats.lmrPvResearches
+              << " lmr_passed_pawn_reductions " << result.stats.lmrPassedPawnReductions
+              << " lmr_passed_pawn_researches " << result.stats.lmrPassedPawnResearches
+              << " lmr_pv_clip_limited " << result.stats.lmrPvClipLimitedMoves
               << " null_try " << result.stats.nullMoveTries
               << " null_cut " << result.stats.nullMoveCutoffs
               << " null_try_d2 " << result.stats.nullMoveTriesD2
@@ -333,7 +339,7 @@ int main(int argc, char** argv) {
 
     Position currentPos = parseFEN(STARTPOS_FEN);
     resetDrawHistory(currentPos);
-    LmrScheme lmrScheme = LmrScheme::Legacy;
+    SearchParameters uciParameters{};
     std::thread searchThread;
     std::atomic<bool> searchRunning{false};
 
@@ -365,6 +371,8 @@ int main(int argc, char** argv) {
             std::cout << "id name Chilo " << CHILO_VERSION << "\n";
             std::cout << "id author Nicu Ionita, Codex & Kilo\n";
             std::cout << "option name LMR type combo default legacy var legacy var log_quiet\n";
+            std::cout << "option name LMRPassedPawnPolicy type combo default exclude_all var exclude_all var exclude_rank_6_7\n";
+            std::cout << "option name LMRPVPolicy type combo default exclude var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "uciok\n";
             std::cout.flush();
         } else if (command == "isready") {
@@ -373,18 +381,27 @@ int main(int argc, char** argv) {
             std::cout << "readyok\n";
             std::cout.flush();
         } else if (command == "setoption") {
-            if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "LMR") {
-                if (tokens.size() != 5 || tokens[3] != "value" ||
-                    (tokens[4] != "legacy" && tokens[4] != "log_quiet")) {
+            if (tokens.size() >= 3 && tokens[1] == "name" &&
+                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy")) {
+                SearchParameters selected = uciParameters;
+                bool valid = tokens.size() == 5 && tokens[3] == "value";
+                if (valid && tokens[2] == "LMR") {
+                    valid = tokens[4] == "legacy" || tokens[4] == "log_quiet";
+                    if (valid) selected.lmrScheme = tokens[4] == "legacy" ? LmrScheme::Legacy : LmrScheme::LogQuiet;
+                } else if (valid && tokens[2] == "LMRPassedPawnPolicy") {
+                    valid = chilo_search_detail::parseLmrPassedPawnPolicy(tokens[4], selected.lmrPassedPawnPolicy);
+                } else if (valid) {
+                    valid = chilo_search_detail::parseLmrPvPolicy(tokens[4], selected.lmrPvPolicy);
+                }
+                if (!valid) {
                     std::lock_guard<std::mutex> lock(g_uciOutputMutex);
-                    std::cout << "info string invalid LMR value; expected legacy or log_quiet\n" << std::flush;
-                } else {
-                    const LmrScheme selected = tokens[4] == "legacy" ? LmrScheme::Legacy : LmrScheme::LogQuiet;
-                    if (selected != lmrScheme) {
-                        stopAndJoinSearch();
-                        clearSearchCaches();
-                        lmrScheme = selected;
-                    }
+                    std::cout << "info string invalid " << tokens[2] << " value\n" << std::flush;
+                } else if (selected.lmrScheme != uciParameters.lmrScheme ||
+                           selected.lmrPassedPawnPolicy != uciParameters.lmrPassedPawnPolicy ||
+                           selected.lmrPvPolicy != uciParameters.lmrPvPolicy) {
+                    stopAndJoinSearch();
+                    clearSearchCaches();
+                    uciParameters = selected;
                 }
             }
         } else if (command == "ucinewgame") {
@@ -400,10 +417,11 @@ int main(int argc, char** argv) {
         } else if (command == "go") {
             stopAndJoinSearch();
             SearchLimits limits = parseGoCommand(tokens, currentPos);
-            limits.parameters.lmrScheme = lmrScheme;
+            limits.parameters = uciParameters;
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
-                std::cout << "info string LMR " << (lmrScheme == LmrScheme::Legacy ? "legacy" : "log_quiet") << "\n" << std::flush;
+                std::cout << "info string LMR " << (uciParameters.lmrScheme == LmrScheme::Legacy ? "legacy" : "log_quiet") << " passed_pawn_policy " << chilo_search_detail::lmrPassedPawnPolicyName(uciParameters.lmrPassedPawnPolicy)
+                          << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
             }
             Position searchPos = currentPos;
             if (syncSearch) {
