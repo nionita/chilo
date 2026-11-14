@@ -5,6 +5,15 @@ Current status (2026-10-31): the 100-root calibration pilot and the first
 measured node-sum leader, not a validated strength improvement. Held-out,
 deeper and matched-control checks remain pending; no default is promoted.
 
+## Shared search workflow — 2026-11-14
+
+`develop` now retains these tools alongside other selectable search techniques;
+see `search-experiments.md` and `AGENTS.md`. The new shared working profile uses
+logarithmic LMR, spsa150b, legacy NMP, RFP off and g4t4. It does not replace the
+c07/RFP-enabled control or the ongoing NMP SPRT contract described below.
+The historical NMP branch, binaries, measurements and settings stay frozen;
+new NMP ideas on the working profile require fresh matched comparisons.
+
 ## Status and lineage
 
 Branch `nmp-fixed-depth-bo` starts from RFP closure commit `c32409a`, retaining

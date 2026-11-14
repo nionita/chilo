@@ -8,6 +8,15 @@ Small chess engine project with:
 - a self-play training-data collector
 - a Python NNUE training/export pipeline
 
+## Search development
+
+Use [search-experiments.md](search-experiments.md) for the shared `develop`
+branch, short-lived `exp/*` topics, immutable baseline tags and explicit search
+profiles. The operator-adopted working baseline uses logarithmic LMR with
+spsa150b/legacy-NMP/RFP-off/g4t4; it remains provisional for timed strength.
+Available implementations, selected profiles and measured strength are tracked
+separately. Source defaults remain unchanged. Agent rules are in `AGENTS.md`.
+
 ## Files
 
 - `engine.h`: public engine API

@@ -5,6 +5,16 @@ and RFP off. Legacy LMR remains the default; this experiment changes no
 normal engine defaults. The first cloud fixed-node screen accepted H1 on
 2026-11-14; timed strength validation remains pending.
 
+## Adoption as a working baseline — 2026-11-14
+
+The operator adopted this LMR as the provisional starting point for further
+search experiments, without claiming timed or longer-control acceptance.
+The working profile is `search-01-logquiet`; `search-00-legacy` retains the
+preceding reference. See `search-experiments.md`, `AGENTS.md` and the profile
+specifications in `experiments/profiles/` for shared-tool integration,
+combinations, checkpoint validation and immutable source/profile references.
+Source defaults remain legacy LMR; applying the working profile is explicit.
+
 ## Frozen first comparison
 
 Both players: spsa150b futility `[0,40,158,488,754]` at depths 1–5,

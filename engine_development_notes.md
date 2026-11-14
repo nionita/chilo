@@ -2,6 +2,15 @@
 
 This file is a compact current-state note, not a full chronological bug log. For day-to-day usage, start with `README.md`; for agent-specific project rules, use `AGENTS.md`. See `engine-decisions.md` for the durable rationale behind non-obvious choices and rejected experiments.
 
+## Search development baseline
+
+`develop` retains shared tools and selectable search implementations; focused
+ideas use `exp/*` branches. Read `search-experiments.md` and `AGENTS.md` before
+choosing a baseline or merging experiments. `search-01-logquiet` is the adopted
+provisional working profile; `search-00-legacy` preserves the reference. Both
+profiles require explicit configuration and do not change source defaults.
+UCI LMR selection and profile materialization remain pending.
+
 ## Current Engine Shape
 
 - `engine.h` is the public API used by frontends, tests, and tools.

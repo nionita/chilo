@@ -4,6 +4,17 @@ This is the persistent record for futility-margin experiments. The current
 source defaults remain `120,320,550` through depth three. Proxy tuning only
 selects SPRT candidates; it does not establish playing strength.
 
+## Shared search workflow — 2026-11-14
+
+The operator-adopted provisional working profile is now logarithmic LMR with
+spsa150b futility, legacy NMP, RFP off and g4t4. `develop` retains shared tools
+and selectable implementations; `exp/*` branches hold focused ideas. This is
+an experimental starting point, not a new timed-strength acceptance or a
+resumption of futility optimization. See `search-experiments.md` and `AGENTS.md`
+for profiles, combination tests, periodic longer-control checks and frozen-run
+safeguards. New cloud screens use normalized SPRT [0,5]; local timed SPRTs use
+[0,2]. Historical tests retain their original settings and conclusions.
+
 ## RFP Handoff To NMP — 2026-10-29
 
 RFP exploration is parked pending timed strength tests; no RFP configuration

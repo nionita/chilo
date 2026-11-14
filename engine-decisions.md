@@ -31,13 +31,22 @@ Status labels:
 
 ## Search Decisions
 
+- **CURRENT (2026-11-14)**: use `develop` for shared engine/tool integration,
+  `exp/*` for focused ideas and immutable tags plus explicit profiles for
+  baselines. Selectable code can be integrated before strength acceptance.
+  The operator adopted log-quiet LMR as a provisional working baseline on its
+  positive fixed-node result; source defaults remain unchanged. Periodic longer
+  timed comparisons assess accumulated changes. See `search-experiments.md`
+  for the full workflow, evidence levels and frozen-run safeguards.
+
 - **CURRENT**: assess search changes with fixed-depth wall time, node counts,
   PVs, tactical regressions, and SPRT where strength is claimed. NPS alone is
   insufficient because early returns and changed tree shape affect its meaning.
 - **CURRENT**: futility-margin candidate generation is external to the engine.
   The engine exposes bounded search and per-search margins; `futility_probe`
   applies tuples to a corpus with equal node budgets and isolated TT state.
-  Proxy results can screen candidates, but only SPRT establishes strength.
+  Proxy results can screen candidates; timed match evidence is recorded separately
+  by time control, using SPRT or predeclared fixed-length comparisons.
 - **CURRENT**: SEE uses `P/N/B/R/Q = 100/330/330/500/900`. Equal knight and
   bishop values are required for exchange symmetry: unequal values classified
   bishop-for-knight exchanges as SEE-negative and incorrectly filtered them

@@ -22,6 +22,51 @@
   and rejected approaches; current source and current-state notes still win on
   any conflict.
 
+## Search Development Workflow — 2026-11-14
+
+- Read `search-experiments.md` before choosing a branch, baseline or search
+  experiment. `develop` is the shared integration branch for engine code,
+  tooling, diagnostics and selectable search implementations; `main` retains
+  periodically selected release checkpoints. Neither branch name establishes
+  playing strength. Preserve existing experiment branches and frozen artifacts.
+- Use short-lived `exp/<idea>` branches from current `develop`. Keep reusable
+  tooling in focused commits where practical and integrate it into `develop`
+  promptly; merge `develop` into active experiment branches as needed. Do not
+  maintain a separate permanent tools branch or replace whole search files
+  from historical branches. Do not rewrite published or measured history.
+- Correctness-checked implementations may enter `develop` as selectable options
+  before timed acceptance. Code availability, a selected experimental profile,
+  and time-control-specific strength evidence are separate things. Perft and
+  full-state restoration checks remain required for relevant engine changes.
+- The operator adopted `search-01-logquiet` as the provisional working baseline:
+  logarithmic quiet LMR, spsa150b `[0,40,158,488,754]` at depths 1–5, legacy
+  NMP, RFP off, and the frozen g4t4 net. Its fixed-node H1 result does not imply
+  timed or longer-control acceptance. `search-00-legacy` retains the preceding
+  LMR reference. See `experiments/profiles/` for explicit profile specifications.
+- Branches and tags identify source, not all behaviour. Pin the profile and
+  its hash, source commit, build flags, executable/net/book hashes and match
+  settings in each run receipt. Baseline tags are immutable; an update gets a
+  new profile ID/tag. The two initial baseline tags intentionally identify the
+  same source, with different named profiles. Source defaults remain legacy
+  LMR; do not silently equate a normal build with the adopted working profile.
+- Profiles currently describe settings; they are not executable runner configs.
+  Per-player LMR selection exists in the API/selfplay match mode; UCI selection
+  and general profile materialization are pending. Implement those separately
+  before claiming a fastchess binary/config realizes the new profile.
+- Combine selectable ideas through explicit profiles. Where interactions matter,
+  compare B, B+A, B+C and B+A+C; do not add individual Elo estimates or reuse
+  another framework/profile's labels without compatibility checks. Rebuild both
+  sides on the same framework for a fresh comparison; preserve old binaries.
+- New cloud fixed-node screens use normalized SPRT [0,5]; local timed SPRTs use
+  [0,2], alpha/beta .05 unless explicitly changed. Periodically freeze combined
+  checkpoints and assess accumulated progress at longer time controls, using
+  SPRT or a predeclared fixed-length timed match. Report evidence by control
+  and budget; short-control acceptance does not establish long-control safety.
+- Source/tool integration and profile adoption never modify an existing run's
+  fingerprints, settings or artifacts. Check compatibility at safe boundaries;
+  retain exact old executables/runners for recovery. Preparing branches, profiles
+  or packages does not authorize starting matches, cloud work or cron jobs.
+
 ## Current Layout
 
 ```text
@@ -108,7 +153,7 @@
 - The Tiny NNUE stores white/black perspective accumulators and feeds them to dense inference as active/passive (side to move / opponent); raw board pieces are remapped to relative friendly/enemy planes at inference/training time.
 - `eval_fen.cpp` exists mainly for Python-to-C++ NNUE parity checks.
 - Fixed-node search preserves the last fully completed iterative-deepening result. `SearchResult.nodes` and diagnostics include interrupted-iteration work; `completedNodes`, depth, score, best move, and PV do not. `futility_probe.cpp` uses this contract with isolated TT state to emit per-position JSON Lines for external margin-tuple analysis.
-- `scripts/tune_futility.py` expands explicit, linear, and power margin candidates, fingerprints separate anchor/candidate phases for resume, and ranks by mean normalized reference-root score regret (P90, median and tuple break ties). Current anchors use `per_root_v1`: equal node caps per root move and a target depth above the frozen baseline. Never pool these with legacy shared-budget references. Move agreement and depth are diagnostics; only SPRT establishes strength.
+- `scripts/tune_futility.py` expands explicit, linear, and power margin candidates, fingerprints separate anchor/candidate phases for resume, and ranks by mean normalized reference-root score regret (P90, median and tuple break ties). Current anchors use `per_root_v1`: equal node caps per root move and a target depth above the frozen baseline. Never pool these with legacy shared-budget references. Move agreement and depth are diagnostics; timed match evidence is recorded separately by time control.
 - `scripts/run_futility_loop.py` drives resumable, cron-safe development/pooled-validation phases and a manually managed SPRT queue. `search.backend` defaults to `pareto`; `bo` uses the sibling tinibo library to optimize SR4 mean regret, with separate unchanged development/validation selectors. BO requires one worker, compatible measured labels, pinned numerical code/runtime and phase-boundary reconfiguration; it never learns from validation/Elo labels or automatically promotes the base. See `scripts/futility_loop_bo.example.json` and the maintained BO sections in `futility-tuning.md` before preparing a run.
 - Futility data lives under `~/Tune/futility/validation/`; its `README.md` describes the canonical populations and retained evidence. Development is G3-SR4 (22,825 trusted positions); pooled selection is eight shards totaling 141,099 trusted positions. `futility-tuning.md` records the tinibo handover procedure, BO evidence, scaling estimates and refitting compatibility rules. Engine changes can invalidate historical targets even when the margin tuple is unchanged.
 - `scripts/build_futility_variants.py` materializes selected futility tuples as isolated, short-code AVX2 UCI binaries from a `chilo.futility_variants.v1` manifest. It uses compile-time defaults only for those binaries, keeps the normal source defaults unchanged, and does not copy NNUE nets; pass shared test weights through the fastchess wrapper.
