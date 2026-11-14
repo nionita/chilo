@@ -337,7 +337,7 @@ def effective_engine_specs(config: Mapping[str, Any], config_path: Path, args: a
             "name": engine_a_name,
             "command": resolve_engine_or_weights_path(args.engine_a, engine_root, Path.cwd()),
             "weights": resolve_engine_or_weights_path(args.net_a, weights_root, Path.cwd()) if args.net_a else None,
-            "options": {},
+            "options": optional_mapping(optional_mapping(config.get("engine_a"), "engine_a").get("options"), "engine_a.options"),
         },
         "b": {
             "name": engine_b_name,
@@ -420,7 +420,11 @@ def append_opening_args(argv: List[str], opening: Any, config_dir: Path) -> None
         raise SystemExit("Config 'opening' must define at least 'file' and 'format'.")
     items = []
     for key, value in opening.items():
-        if key == "file":
+        if key == "seed":
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= 4294967295:
+                raise SystemExit("opening.seed must be an integer between 0 and 4294967295")
+            argv.extend(["-srand", str(value)])
+        elif key == "file":
             items.append(f"file={resolve_config_file_path(str(value), config_dir)}")
         else:
             items.append(f"{key}={format_value(value)}")

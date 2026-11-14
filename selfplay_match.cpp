@@ -414,11 +414,12 @@ Journal loadJournal(const fs::path& path, const std::vector<std::string>& openin
 
 int runSelfplayMatch(int argc, char** argv) {
     fs::path config,root;
-    bool resume=false;
+    bool resume=false, validateOnly=false;
     try {
         for(int i=1;i<argc;++i) {
             const std::string arg=argv[i];
             if(arg=="--resume") resume=true;
+            else if(arg=="--validate-only") validateOnly=true;
             else if((arg=="--match-config" || arg=="--run-dir") && i+1<argc) {
                 if(arg=="--match-config") config=fs::absolute(argv[++i]); else root=fs::absolute(argv[++i]);
             } else throw std::runtime_error("match usage: selfplay_collect --match-config CONFIG --run-dir DIR [--resume]");
@@ -426,6 +427,13 @@ int runSelfplayMatch(int argc, char** argv) {
         require(!config.empty() && !root.empty(),"--match-config and --run-dir are required");
         const auto s=settings(config);
         const auto openings=loadOpenings(s);
+        if(validateOnly) {
+            require(openings.size()>=s.maxPairs,"insufficient openings for pair cap");
+            std::string error;
+            require(loadNnueWeightsFile(s.weights.string(),error),"cannot load weights: "+error);
+            std::cout << s.effective.dump(2) << "\n";
+            return 0;
+        }
         fs::create_directories(root); RunLock lock(root/"run.lock");
         json contract={{"settings",s.effective},{"weights",identity(s.weights)},{"openings",identity(s.openings)},
             {"executable",identity(executablePath())},{"source_revision",CHILO_MATCH_SOURCE_REV},{"fastchess_reference","072859b"}};

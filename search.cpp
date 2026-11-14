@@ -1414,6 +1414,12 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     return result;
 }
 
+void clearSearchCaches() {
+    activeSearch->tt.clear();
+    activeSearch->ttGeneration = 0;
+    clearSearchHeuristics();
+}
+
 void requestSearchStop() {
     activeSearch->stopRequested.store(true, std::memory_order_relaxed);
 }

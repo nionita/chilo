@@ -1,6 +1,7 @@
 #include "engine.h"
 
 #include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <iostream>
 #include <mutex>
@@ -124,6 +125,9 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " cut_quiet " << result.stats.nonPvQuietCutoffs
               << " cut_promo " << result.stats.nonPvPromotionCutoffs
               << " cut_other " << result.stats.nonPvOtherCutoffs
+              << " lmr_reductions " << result.stats.lmrReductions
+              << " lmr_researches " << result.stats.lmrResearches
+              << " lmr_in_check " << result.stats.lmrInCheckReductions
               << " null_try " << result.stats.nullMoveTries
               << " null_cut " << result.stats.nullMoveCutoffs
               << " null_try_d2 " << result.stats.nullMoveTriesD2
@@ -329,11 +333,16 @@ int main(int argc, char** argv) {
 
     Position currentPos = parseFEN(STARTPOS_FEN);
     resetDrawHistory(currentPos);
+    LmrScheme lmrScheme = LmrScheme::Legacy;
     std::thread searchThread;
     std::atomic<bool> searchRunning{false};
 
     auto stopAndJoinSearch = [&]() {
-        if (searchRunning.load()) requestSearchStop();
+        // Repeat until the worker has passed its startup stop-flag reset.
+        while (searchRunning.load()) {
+            requestSearchStop();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
         if (searchThread.joinable()) searchThread.join();
         searchRunning.store(false);
     };
@@ -355,6 +364,7 @@ int main(int argc, char** argv) {
             std::lock_guard<std::mutex> lock(g_uciOutputMutex);
             std::cout << "id name Chilo " << CHILO_VERSION << "\n";
             std::cout << "id author Nicu Ionita, Codex & Kilo\n";
+            std::cout << "option name LMR type combo default legacy var legacy var log_quiet\n";
             std::cout << "uciok\n";
             std::cout.flush();
         } else if (command == "isready") {
@@ -362,6 +372,21 @@ int main(int argc, char** argv) {
             std::lock_guard<std::mutex> lock(g_uciOutputMutex);
             std::cout << "readyok\n";
             std::cout.flush();
+        } else if (command == "setoption") {
+            if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "LMR") {
+                if (tokens.size() != 5 || tokens[3] != "value" ||
+                    (tokens[4] != "legacy" && tokens[4] != "log_quiet")) {
+                    std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                    std::cout << "info string invalid LMR value; expected legacy or log_quiet\n" << std::flush;
+                } else {
+                    const LmrScheme selected = tokens[4] == "legacy" ? LmrScheme::Legacy : LmrScheme::LogQuiet;
+                    if (selected != lmrScheme) {
+                        stopAndJoinSearch();
+                        clearSearchCaches();
+                        lmrScheme = selected;
+                    }
+                }
+            }
         } else if (command == "ucinewgame") {
             stopAndJoinSearch();
             currentPos = parseFEN(STARTPOS_FEN);
@@ -375,6 +400,11 @@ int main(int argc, char** argv) {
         } else if (command == "go") {
             stopAndJoinSearch();
             SearchLimits limits = parseGoCommand(tokens, currentPos);
+            limits.parameters.lmrScheme = lmrScheme;
+            {
+                std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                std::cout << "info string LMR " << (lmrScheme == LmrScheme::Legacy ? "legacy" : "log_quiet") << "\n" << std::flush;
+            }
             Position searchPos = currentPos;
             if (syncSearch) {
                 SearchResult result = searchBestMove(searchPos, limits);

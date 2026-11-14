@@ -368,6 +368,8 @@ struct SearchResult {
 };
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits);
+// Call only after the default-context search has stopped. Preserves draw history.
+void clearSearchCaches();
 void requestSearchStop();
 
 uint64_t perft(Position& pos, int d);

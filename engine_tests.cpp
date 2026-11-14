@@ -476,7 +476,9 @@ int testDrawHistoryAndFiftyMoveRule() {
             std::cout << "  FAIL (unexpected draw-history indices for reversible sequence)\n";
             return 1;
         }
-        if (!isDrawByRepetition(p)) {
+        clearSearchCaches();
+        if (positionToFEN(p) != "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 4 3" ||
+            getDrawHistoryState().lastReal != state.lastReal || !isDrawByRepetition(p)) {
             std::cout << "  FAIL (expected repetition draw after reversible knight shuffle)\n";
             return 1;
         }
