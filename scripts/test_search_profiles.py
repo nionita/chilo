@@ -54,6 +54,91 @@ class PreparationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.load()
 
+    def gated(self, offset=-51, multiplier=5, base=4):
+        self.profile['search'].update(nmp_scheme='gated_dynamic', nmp_parameters={
+            'eval_offset': offset, 'eval_depth_multiplier': multiplier, 'reduction_base': base})
+        self.profile['required_compile_defines'] = {'CHILO_NMP_GATED_DYNAMIC': 1}
+        return self.load()
+
+    def test_nmp_tuples_compile_separately_and_preserve_lmr_sharing(self):
+        keys = []
+        for offset, multiplier in ((-100, 21), (-51, 5)):
+            p = self.gated(offset, multiplier)
+            build = prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, self.root, False)
+            flags = ' '.join(build['command'])
+            for key, value in {'EVAL_OFFSET': offset, 'EVAL_DEPTH_MULTIPLIER': multiplier,
+                               'REDUCTION_BASE': 4, 'MIN_BETA': -2000,
+                               'REDUCTION_DEPTH_DIVISOR': 4, 'REDUCTION_EVAL_DIVISOR': 512,
+                               'GATED_DYNAMIC': 1}.items():
+                self.assertIn(f'-DCHILO_NMP_{key}={value}', flags)
+            keys.append(build['key'])
+            p['search']['lmr_pv_policy'] = 'subtract_one_before_clip'
+            self.assertEqual(build['key'], prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, self.root, False)['key'])
+        self.assertNotEqual(*keys)
+        legacy = json.loads((ROOT / 'experiments/profiles/search-01-logquiet.json').read_text())
+        self.assertNotIn(prep.build_plan(legacy, 'abc', {'path': '/usr/bin/g++'}, self.root, False)['key'], keys)
+
+    def test_nmp_parameter_validation_and_fixed_shape(self):
+        self.gated()
+        original = dict(self.profile['search']['nmp_parameters'])
+        for field, value in [('eval_offset', True), ('eval_offset', -1000001),
+                             ('eval_depth_multiplier', -1), ('eval_depth_multiplier', 1.5),
+                             ('reduction_base', 0), ('reduction_base', 65),
+                             ('reduction_depth_divisor', 5), ('min_beta', -1000)]:
+            self.profile['search']['nmp_parameters'] = {**original, field: value}
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                self.load()
+        self.profile['search']['nmp_parameters'] = original
+        for field in original:
+            self.profile['search']['nmp_parameters'] = {k: v for k, v in original.items() if k != field}
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                self.load()
+        self.profile['search']['nmp_parameters'] = original
+        self.profile['required_compile_defines']['CHILO_NMP_GATED_DYNAMIC'] = 0
+        with self.assertRaisesRegex(ValueError, 'compile overrides'):
+            self.load()
+        self.profile['required_compile_defines']['CHILO_NMP_GATED_DYNAMIC'] = True
+        with self.assertRaisesRegex(ValueError, 'compile overrides'):
+            self.load()
+        self.profile['search']['nmp_scheme'] = 'legacy'
+        with self.assertRaisesRegex(ValueError, 'legacy NMP'):
+            self.load()
+
+    def test_nmp_timed_configuration_and_cloud_rejection(self):
+        p = self.gated()
+        legacy = json.loads((ROOT / 'experiments/profiles/search-01-logquiet.json').read_text())
+        args = self.args('local-timed')
+        profiles = [p, legacy]
+        builds = [prep.build_plan(v, 'abc', {'path': '/usr/bin/g++'}, self.root, False) for v in profiles]
+        cfg, commands = prep.configurations(args, profiles, builds)
+        self.assertIn(builds[0]['binary'], commands['start'])
+        self.assertEqual(cfg['engine_b']['command'], builds[1]['binary'])
+        self.assertNotEqual(builds[0]['binary'], builds[1]['binary'])
+        self.assertEqual(cfg['engine_a']['options'], cfg['engine_b']['options'])
+        args.preset = 'cloud-fixed-nodes'
+        with self.assertRaisesRegex(ValueError, 'no per-player NMP'):
+            prep.configurations(args, profiles, builds)
+        with self.assertRaisesRegex(ValueError, 'local-timed'):
+            prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, self.root, True)
+
+    def test_nmp_qualification_refuses_wrong_compiled_settings_and_inactive_search(self):
+        p = self.gated()
+        diagnostic = prep.nmp_diagnostic(p)
+        p['search']['nmp_parameters'] = dict(reversed(list(p['search']['nmp_parameters'].items())))
+        self.assertEqual(prep.nmp_diagnostic(p), diagnostic)
+        stdout = ('option name LMR type combo\ninfo string LMR log_quiet passed_pawn_policy exclude_all '
+                  'pv_policy exclude\nlmr_reductions 5 null_try 4\nbestmove e2e4\n' + diagnostic + '\n')
+        for valid, output in [(True, stdout), (False, stdout.replace('eval_offset -51', 'eval_offset -100')),
+                              (False, stdout.replace('null_try 4', 'null_try 0')),
+                              (False, stdout.replace(diagnostic, 'info string NMP legacy'))]:
+            with self.subTest(valid=valid, output=output), mock.patch.object(prep.subprocess, 'run',
+                    return_value=argparse.Namespace(stdout=output)):
+                if valid:
+                    self.assertEqual(prep.qualify('engine', 'net', p), output)
+                else:
+                    with self.assertRaisesRegex(ValueError, 'qualification failed'):
+                        prep.qualify('engine', 'net', p)
+
     def test_policy_combinations_propagate_to_both_presets(self):
         for pawn in ('exclude_all', 'exclude_rank_6_7'):
             for pv in ('exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
@@ -182,6 +267,8 @@ class UciTests(unittest.TestCase):
         self.assertEqual(result.stdout.count('info string LMR legacy'), 1)
         self.assertIn('invalid LMR value', result.stdout)
         self.assertEqual(result.stdout.count('bestmove '), 4)
+        if 'info string NMP gated_dynamic' not in result.stdout:
+            self.assertEqual(result.stdout.count('info string NMP legacy\n'), 4)
         self.assertRegex(result.stdout, r'lmr_reductions [1-9][0-9]*')
 
     def test_policy_options_persistence_invalid_and_async_switching(self):

@@ -37,20 +37,18 @@ def load_profile(path, weights_hash, source):
     search = profile['search']
     expected = {'lmr_scheme', 'futility_margins', 'futility_margins_indexing',
                 'reverse_futility_enabled', 'nmp_scheme'}
-    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy'}:
+    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters'}:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] not in ('legacy', 'log_quiet') or
         search['futility_margins_indexing'] != 'depth_1_first' or
-        search['reverse_futility_enabled'] is not False or search['nmp_scheme'] != 'legacy'):
+        search['reverse_futility_enabled'] is not False):
         raise ValueError('unsupported search settings')
+    nmp_settings(profile)
     policy_values(profile)
     margins = require_margins(search['futility_margins'], 'futility_margins')
     if max(margins) > 1000000:
         raise ValueError('futility margin exceeds 1000000')
-    defines = profile.get('required_compile_defines')
-    if (not isinstance(defines, dict) or set(defines) != {'CHILO_NMP_GATED_DYNAMIC'} or
-        type(defines['CHILO_NMP_GATED_DYNAMIC']) is not int or defines['CHILO_NMP_GATED_DYNAMIC'] != 0):
-        raise ValueError('unsupported compile overrides')
+    nmp_compile_defines(profile)
     if profile['network']['sha256'] != weights_hash:
         raise ValueError('network hash does not match profile')
     subprocess.run(['git', 'merge-base', '--is-ancestor', profile['implementation_minimum_commit'], source],
@@ -92,23 +90,69 @@ def read_book(path, pairs):
 
 
 def build_plan(profile, source, compiler, output, cloud):
+    if cloud and profile['search']['nmp_scheme'] != 'legacy':
+        raise ValueError('gated_dynamic NMP requires local-timed; selfplay has no per-player NMP selection')
     identity = {'source': source, 'compiler': compiler, 'margins': profile['search']['futility_margins'],
-                'defines': profile['required_compile_defines'], 'avx2': True,
+                'defines': nmp_compile_defines(profile), 'avx2': True,
                 'rfp_enabled': False, 'rfp_tt_nonlinear': False}
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
     # Reuse the existing depth-one-first compiler helper.
     manifest = {'base_version': 'profile', 'build_root': REPO / 'build' / 'search-profiles' / key}
     variant = {'code': 'engine', 'margins': identity['margins']}
     command = build_command(variant, manifest)
-    command[2] += ' -DCHILO_NMP_GATED_DYNAMIC=0 -DCHILO_RFP_ENABLED=0 -DCHILO_RFP_TT_NONLINEAR=0'
+    command[2] += ''.join(f' -D{key}={value}' for key, value in sorted(identity['defines'].items()))
+    command[2] += ' -DCHILO_RFP_ENABLED=0 -DCHILO_RFP_TT_NONLINEAR=0'
     command.insert(1, 'CXX=' + compiler['path'])
-    command.insert(1, '-j2')
+    command.insert(1, '-j1')
     target = Path(command[-1])
     if cloud:
         command.append(str(target.with_name('selfplay_collect')))
     return {'key': key, 'identity': identity, 'command': command, 'target': str(target),
             'binary': str(output / 'engines' / key / 'chilo'),
             'collector': str(output / 'engines' / key / 'selfplay_collect')}
+
+
+def nmp_settings(profile):
+    """Only the existing three-parameter gated/dynamic shape is selectable."""
+    search = profile['search']
+    scheme = search['nmp_scheme']
+    if scheme == 'legacy':
+        if 'nmp_parameters' in search:
+            raise ValueError('legacy NMP does not accept nmp_parameters')
+        return {'scheme': scheme}
+    if scheme != 'gated_dynamic':
+        raise ValueError('unsupported NMP scheme')
+    values = search.get('nmp_parameters')
+    limits = {'eval_offset': (-1000000, 1000000), 'eval_depth_multiplier': (0, 1000000),
+              'reduction_base': (1, 64)}
+    if not isinstance(values, dict) or set(values) != set(limits):
+        raise ValueError('gated_dynamic NMP requires exactly three nmp_parameters')
+    for key, (low, high) in limits.items():
+        if type(values[key]) is not int or not low <= values[key] <= high:
+            raise ValueError(f'invalid NMP parameter: {key}')
+    return {'scheme': scheme, **{key: values[key] for key in limits}, 'min_beta': -2000,
+            'reduction_depth_divisor': 4, 'reduction_eval_divisor': 512}
+
+
+def nmp_compile_defines(profile):
+    settings = nmp_settings(profile)
+    enabled = int(settings['scheme'] == 'gated_dynamic')
+    required = profile.get('required_compile_defines')
+    if (not isinstance(required, dict) or set(required) != {'CHILO_NMP_GATED_DYNAMIC'} or
+        type(required['CHILO_NMP_GATED_DYNAMIC']) is not int or
+        required['CHILO_NMP_GATED_DYNAMIC'] != enabled):
+        raise ValueError('unsupported or inconsistent compile overrides')
+    defines = {'CHILO_NMP_GATED_DYNAMIC': enabled}
+    if enabled:
+        defines.update({'CHILO_NMP_' + key.upper(): value
+                        for key, value in settings.items() if key != 'scheme'})
+    return defines
+
+
+def nmp_diagnostic(profile):
+    settings = nmp_settings(profile)
+    return 'info string NMP ' + settings['scheme'] + ''.join(
+        f' {key} {value}' for key, value in settings.items() if key != 'scheme')
 
 
 def policy_values(profile):
@@ -135,6 +179,8 @@ def parameters(profile):
 
 def configurations(args, profiles, builds):
     output = args.output
+    if args.preset == 'cloud-fixed-nodes' and any(p['search']['nmp_scheme'] != 'legacy' for p in profiles):
+        raise ValueError('gated_dynamic NMP requires local-timed; selfplay has no per-player NMP selection')
     sprt = dict(model='normalized', elo0=0, elo1=5 if args.preset == 'cloud-fixed-nodes' else 2,
                 alpha=.05, beta=.05)
     names = ['candidate-' + profiles[0]['id'], 'control-' + profiles[1]['id']]
@@ -175,10 +221,12 @@ def qualify(binary, weights, profile):
     result = subprocess.run([binary, '--weights', str(weights), '--sync-search'], input=script,
                             text=True, capture_output=True, check=True, timeout=60)
     if ('option name LMR type combo' not in result.stdout or f'info string LMR {scheme}' not in result.stdout or
+        nmp_diagnostic(profile) + '\n' not in result.stdout or
         'invalid ' in result.stdout or
         f"passed_pawn_policy {policy_values(profile)['lmr_passed_pawn_policy']}" not in result.stdout or
         f"pv_policy {policy_values(profile)['lmr_pv_policy']}" not in result.stdout or
-        'bestmove ' not in result.stdout or not re.search(r'lmr_reductions [1-9][0-9]*', result.stdout)):
+        'bestmove ' not in result.stdout or not re.search(r'lmr_reductions [1-9][0-9]*', result.stdout) or
+        not re.search(r'null_try [1-9][0-9]*', result.stdout)):
         raise ValueError(f'UCI qualification failed: {binary}')
     return result.stdout
 
@@ -208,7 +256,8 @@ def prepare(args):
     receipt = {'schema': 'chilo.search_preparation.v1', 'source_commit': source, 'source_dirty': False,
                'preset': args.preset, 'concurrency': 1 if cloud else 2, 'input_book_sha256': book_hash, 'weights_sha256': weights_hash, 'compiler': compiler, 'builds': builds, 'resolved_profiles': profiles,
                'profile_files': ['candidate.json', 'control.json'],
-               'resolved_parameters': [parameters(p) for p in profiles], 'opening_entries': entries,
+               'resolved_parameters': [parameters(p) for p in profiles],
+               'resolved_nmp': [nmp_settings(p) for p in profiles], 'opening_entries': entries,
                'configuration': config, 'commands': commands}
     if args.dry_run:
         print(json.dumps(receipt, indent=2))

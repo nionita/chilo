@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "search_lmr.h"
+#include "search_nmp.h"
 
 #include <atomic>
 #include <chrono>
@@ -420,6 +421,17 @@ int main(int argc, char** argv) {
             limits.parameters = uciParameters;
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                std::cout << "info string NMP ";
+                if constexpr (CHILO_NMP_GATED_DYNAMIC != 0) {
+                    std::cout << "gated_dynamic eval_offset " << CHILO_NMP_EVAL_OFFSET
+                              << " eval_depth_multiplier " << CHILO_NMP_EVAL_DEPTH_MULTIPLIER
+                              << " reduction_base " << CHILO_NMP_REDUCTION_BASE
+                              << " min_beta " << CHILO_NMP_MIN_BETA
+                              << " reduction_depth_divisor " << CHILO_NMP_REDUCTION_DEPTH_DIVISOR
+                              << " reduction_eval_divisor " << CHILO_NMP_REDUCTION_EVAL_DIVISOR << "\n";
+                } else {
+                    std::cout << "legacy\n";
+                }
                 std::cout << "info string LMR " << (uciParameters.lmrScheme == LmrScheme::Legacy ? "legacy" : "log_quiet") << " passed_pawn_policy " << chilo_search_detail::lmrPassedPawnPolicyName(uciParameters.lmrPassedPawnPolicy)
                           << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
             }
