@@ -221,3 +221,28 @@ Validation: scalar release, AVX2 release and full-state-validation engine suites
 passed, including NNUE accumulator parity and search regressions. Selfplay C++
 context/referee checks and all 22 Python match tests passed. The final parent
 comparison remained byte-identical after the early-exit cleanup.
+
+### Version and integration gate
+
+The operator selected a minor version bump, `0.7.6` -> `0.8.0`, for this
+redesign. Existing binaries and frozen version overrides retain their identity.
+No builds or performance runs accompany the version-only change while the local
+SPRT is active.
+
+Acceptance for this behavior-preserving refactor is correctness, expanded
+search-equivalence checks and raw performance, not a new SPRT. After the local
+SPRT finishes, compare isolated parent/candidate builds on hundreds to thousands
+of identical roots with matched net, compiler flags, options, TT settings and
+fixed completed depths. Check score, best move, PV and nodes before interpreting
+time; report total elapsed time, aggregate NPS and per-position timing ratios,
+using repeated alternating runs. Existing bounded comparisons are evidence,
+not a proof of identical search trees for every configuration.
+
+After favorable performance results, merge the branch into current develop,
+then merge develop into active experiment branches and migrate any remaining
+Move/Position consumers. Re-run correctness and same-profile search-equivalence
+checks for affected experiment configurations. Future comparisons rebuild both
+sides on the common framework. Preserve old binaries, receipts and active-run
+recovery contracts; do not pool new timing measurements with old-framework
+measurements. This integrates engine infrastructure without selecting another
+search profile. Main remains a separately selected release checkpoint.
