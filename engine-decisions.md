@@ -226,8 +226,10 @@ comparison remained byte-identical after the early-exit cleanup.
 
 The operator selected a minor version bump, `0.7.6` -> `0.8.0`, for this
 redesign. Existing binaries and frozen version overrides retain their identity.
-No builds or performance runs accompany the version-only change while the local
-SPRT is active.
+The version-bump commit itself did not rebuild binaries. The operator subsequently
+authorized recompilation for the version; performance runs remain deferred while
+the local SPRT is active. The actionable protocol and five integration steps are
+in [movegen-redesign-performance.md](movegen-redesign-performance.md).
 
 Acceptance for this behavior-preserving refactor is correctness, expanded
 search-equivalence checks and raw performance, not a new SPRT. After the local
