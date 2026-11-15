@@ -251,9 +251,12 @@ startup. Historical result contracts and the existing NMP process were untouched
 The logarithmic scheme exposes independent passed-pawn and PV settings; see
 `lmr-log-quiet.md` for the exact formulas and rank rules. Defaults preserve
 `search-01-logquiet`. New single-change profiles live under
-`experiments/profiles/exp-lmr-*.json`; they are selectable experiments with no
-strength evidence or adoption. Both match presets materialize their explicit
-settings, and LMR-only differences continue to share one executable.
+`experiments/profiles/exp-lmr-*.json`; they are selectable experiments, not
+adopted baselines. PV-before accepted H1 in the 120k-node cloud screen on
+2026-11-15; see `lmr-log-quiet.md` for the exact result and remaining
+timed/higher-budget uncertainty. This provides no strength evidence for the
+other policies. Both match presets materialize their explicit settings, and
+LMR-only differences continue to share one executable.
 
 Both fixed-depth tools can compare multiple settings of the same binary.
 Use a freshly prepared engine from the current source, whose compiled margins

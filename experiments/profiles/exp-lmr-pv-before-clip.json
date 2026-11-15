@@ -4,7 +4,7 @@
   "kind": "selectable experimental specification",
   "source_ref": "baseline/search-01-logquiet",
   "implementation_minimum_commit": "56c24d7401ea15a753f7b0f31dc9221709116037",
-  "status": "untested experimental policy; no adoption or strength claim",
+  "status": "fixed-node H1 accepted at 120k nodes/move; experimental, not adopted; timed strength unvalidated",
   "search": {
     "lmr_scheme": "log_quiet",
     "futility_margins": [
@@ -35,7 +35,23 @@
   },
   "evidence": {
     "baseline_profile": "search-01-logquiet",
-    "strength": "not tested",
-    "diagnostics": "implementation checks only; fresh corpus comparisons required"
+    "strength": "fixed-node H1 accepted versus search-01-logquiet; timed and higher-budget strength unvalidated",
+    "diagnostics": "cloud aggregate confirms PV reductions and retries; see lmr-log-quiet.md",
+    "fixed_node_result": {
+      "date": "2026-11-15",
+      "nodes_per_move": 120000,
+      "pairs": 2203,
+      "games": 4406,
+      "normalized_sprt": [
+        0,
+        5
+      ],
+      "outcome": "H1",
+      "elo": 14.675771371297246,
+      "elo_error95": 8.011189239924668,
+      "source_commit": "ba74f0d7ce6601bdbc8fd3a0d7b3fb31e1a9bf8a",
+      "archive_sha256": "23fa3f388337d730142280877c4728dbcae7c3621da67c447f207277705ae0e4",
+      "notes": "lmr-log-quiet.md"
+    }
   }
 }

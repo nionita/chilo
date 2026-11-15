@@ -158,8 +158,10 @@ above. They persist like `LMR`; an actual change joins any search, clears
 TT/heuristics, and preserves position/repetition history. Invalid values leave
 the selection unchanged. Choose `LMR=log_quiet` to activate these policies.
 
-Three separate untested profiles are available: `exp-lmr-passed-rank67`,
-`exp-lmr-pv-before-clip`, and `exp-lmr-pv-after-clip`. Each changes one policy
+Three separate single-change profiles are available: `exp-lmr-passed-rank67`,
+`exp-lmr-pv-before-clip`, and `exp-lmr-pv-after-clip`. PV-before has the accepted
+fixed-node result recorded below; the other policies gain no strength evidence
+from that comparison. Each changes one policy
 relative to `search-01-logquiet`. All six combinations are expressible; no
 combined profile is adopted or automatically measured. Original tagged profiles
 and frozen runs retain their original settings and hashes.
@@ -175,3 +177,77 @@ See the fixed-depth workflow in `search-experiments.md` for separate local
 comparisons. Correctness/activation tests establish implementation behavior;
 node savings do not establish playing strength. No corpus experiment or SPRT
 was launched while implementing these options.
+
+
+## PV-before cloud fixed-node result — 2026-11-15
+
+`exp-lmr-pv-before-clip` accepted **H1** against `search-01-logquiet` at
+120,000 nodes/move, one worker, normalized SPRT **[0,5]**, alpha/beta .05.
+It stopped after 2,203 paired openings (4,406 games), before the 15,000-pair
+cap. Opening seed was 20261114, with 23,535 unique openings available.
+
+| Metric | Candidate versus control |
+|---|---:|
+| Elo +/- 95% error | +14.68 +/- 8.01 |
+| Normalized Elo +/- 95% error | +18.82 +/- 10.26 |
+| LLR / upper boundary | 2.970496 / 2.944439 |
+| Wins / draws / losses | 1,535 / 1,522 / 1,349 |
+| Score / draw rate | 52.111% / 34.544% |
+| Pentanomial | [180,469,783,527,244] |
+| Total nodes | 50,945,840,883 |
+| Summed measured game time | 14.90 hours |
+
+The only search-setting difference was candidate PV policy
+`subtract_one_before_clip` versus control `exclude`. Both sides retained
+logarithmic LMR, `exclude_all` passed-pawn protection, spsa150b futility,
+legacy NMP, RFP off and frozen g4t4. Adjudication retained resign 3/600,
+draw from move 34 over 8 moves/20 cp and a maximum 200 moves.
+
+Reported search diagnostics confirm activation:
+
+| Diagnostic | PV-before | Control |
+|---|---:|---:|
+| PV reductions | 597,644,967 | 0 |
+| PV full-depth retries | 11,012,746 | 0 |
+| PV retry fraction | 1.843% | n/a |
+| All LMR reductions | 3,802,723,107 | 3,186,562,200 |
+| All LMR retries | 37,401,138 | 26,316,827 |
+| Mean completed depth | 10.126 | 9.794 |
+| P10 / median / P90 completed depth | 8 / 9 / 13 | 7 / 9 / 13 |
+
+Passed-pawn reduction/retry counters remained zero for both sides, as expected.
+The candidate recorded 383,685,723 PV clipping-limited opportunities; the
+control recorded zero. Each side used about 25.47 billion nodes. These are
+aggregates from each player's own visited positions, not paired-position depth
+measurements. A deeper nominal tree and these retry rates do not independently
+establish playing strength or quantify a timed speed advantage.
+
+Tested source: `ba74f0d7ce6601bdbc8fd3a0d7b3fb31e1a9bf8a`; frozen static Linux
+AVX2 executable SHA-256:
+`7a8f592e6eaf7db2daaf256823547cdc071d56d7ffcccb63abcf0be10a321954`.
+The returned package/config/profiles matched the sent originals, and the
+executable/net/book identities, setup/run receipts, contract and opening-order
+checksums, result arithmetic and terminal log agreed. All statistical fields
+were independently recomputed from the reported counts with the hash-matched
+statistics implementation. Diagnostic totals, histogram quantiles/means and
+counter invariants were checked against the returned summaries.
+
+The verified archive is
+`~/Tune/futility/lmr-pv-before-120k-results-20261115T081523Z.tgz`, SHA-256:
+`23fa3f388337d730142280877c4728dbcae7c3621da67c447f207277705ae0e4`.
+Returned summaries and verification receipt are retained under
+`~/Tune/futility/validation/evaluations/selfplay/lmr-pv-before-120k-cloud/`.
+This is a summary closeout, not a full journal backup or game replay. The raw
+journal remains at
+`/home/ubuntu/lmr-pv-before-15k-120k-linux-20261114/run/games.jsonl` and must
+be retained with its frozen artifacts. Diagnostic aggregates were not rebuilt
+from raw moves locally.
+
+**No baseline adoption:** `search-01-logquiet` remains the working baseline.
+This comparison supports PV-before on that basis at 120k nodes; timed and
+higher-budget strength remain unvalidated. The +14.68 estimate is not additive
+with the earlier log-LMR-versus-legacy estimate. A higher-node-budget or timed
+follow-up, its budget and length require a separate decision; none was launched.
+The original frozen candidate profile hash was
+`15b5d828a76446a3ef1acd2772ed44c831ea4416e3bdce437a650962689077f2`;
+subsequent evidence-metadata updates do not alter that saved profile or run.

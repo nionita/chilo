@@ -71,7 +71,10 @@
   `subtract_one_after_clip`). Omission preserves the initial profile. The first
   ordered legal move and root remain unreduced in all combinations. Policies
   propagate through API, selfplay, UCI and preparation; legacy LMR ignores them.
-  New `exp-lmr-*` profiles are untested single-change choices, not adopted bases.
+  `exp-lmr-pv-before-clip` accepted H1 at 120k nodes/move against
+  `search-01-logquiet` (2026-11-15); this is fixed-node evidence only. Other
+  policy choices gain no strength evidence from it. No new baseline is adopted;
+  see `lmr-log-quiet.md` for the closeout and frozen evidence.
 - Both fixed-depth tools accept explicit per-engine UCI options and share
   `scripts/fixed_depth_common.py`; freeze that module with either runner.
   `benchmark_fixed_depth.py` uses repeatable `--baseline-option` and
