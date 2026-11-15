@@ -47,9 +47,9 @@ void testContexts() {
         SearchLimits other=limits; other.parameters.futilityMaxDepth=7; other.parameters.futilityMargins.fill(0);
         auto unrelated=parseFEN("4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1");
         searchBestMove(b,unrelated,other);
-        const auto fen=positionToFEN(pos); const auto hash=pos.hashKey;
+        const auto fen=positionToFEN(pos); const auto hash=pos.state.hashKey;
         compareSearch(searchBestMove(a,pos,limits),searchBestMove(control,pos,limits));
-        require(positionToFEN(pos)==fen && pos.hashKey==hash,"search altered position");
+        require(positionToFEN(pos)==fen && pos.state.hashKey==hash,"search altered position");
     }
     a.clearForNewGame(); control.clearForNewGame();
     compareSearch(searchBestMove(a,pos,limits),searchBestMove(control,pos,limits));
@@ -89,12 +89,12 @@ void testReferee() {
     // fastchess only adjudicates when the last mover's score is negative.
     require(!finished(resign,p),"wrong resignation side"); resign.played(WHITE,-600,p);
     require(finished(resign,p) && resign.whiteResult==-1,"resignation missing");
-    s.drawCount=8; Referee draw(s); p.fullMove=35; p.halfMove=16;
+    s.drawCount=8; Referee draw(s); p.state.fullMove=35; p.state.halfMove=16;
     for(int i=0;i<16;++i) draw.played(Color(i%2),0,p);
     require(finished(draw,p),"draw threshold");
     Referee reset(s); for(int i=0;i<15;++i) reset.played(Color(i%2),0,p);
-    p.halfMove=0; reset.played(BLACK,0,p); require(reset.draw==1,"irreversible draw counter reset");
-    p.halfMove=1; reset.played(WHITE,SEARCH_MATE_SCORE-3,p); require(reset.draw==0,"mate must not count as draw score");
+    p.state.halfMove=0; reset.played(BLACK,0,p); require(reset.draw==1,"irreversible draw counter reset");
+    p.state.halfMove=1; reset.played(WHITE,SEARCH_MATE_SCORE-3,p); require(reset.draw==0,"mate must not count as draw score");
     Referee cap(s); require(finished(cap,p,400) && cap.reason=="maxmoves","maxmoves count");
     const auto ep1=parseFEN("7k/8/8/4p3/8/8/8/K7 w - e6 0 1");
     const auto ep2=parseFEN("7k/8/8/4p3/8/8/8/K7 w - - 0 1");

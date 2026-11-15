@@ -289,8 +289,8 @@ int testCastlingRights() {
     int moveCountB = genMoves(pB, movesB);
     
     int castleW = 0, castleB = 0;
-    for (int i = 0; i < moveCountW; i++) if (movesW[i].isCastle) castleW++;
-    for (int i = 0; i < moveCountB; i++) if (movesB[i].isCastle) castleB++;
+    for (int i = 0; i < moveCountW; i++) if (movesW[i].isCastle()) castleW++;
+    for (int i = 0; i < moveCountB; i++) if (movesB[i].isCastle()) castleB++;
     
     std::cout << "  White castling moves: " << castleW << "\n";
     std::cout << "  Black castling moves: " << castleB << "\n";
@@ -317,7 +317,7 @@ int testCheckDetection() {
     for (int i = 0; i < moveCount; i++) {
         const Move& m = moves[i];
         UndoState undoState;
-        Color us = p.sideToMove;
+        Color us = p.state.sideToMove;
         doMove(p, m, undoState);
         if (inCheck(p, us)) illegalMoves++;
         undo(p, m, undoState);
@@ -344,7 +344,7 @@ int testCastlingRightsUpdates() {
         Move kingMove{4, 5, EMPTY, false, false, false};
         UndoState undoState;
         doMove(p, kingMove, undoState);
-        if (p.castling[0] || p.castling[1] || !p.castling[2] || !p.castling[3]) {
+        if ((p.state.castlingRights & (1u << (0))) || (p.state.castlingRights & (1u << (1))) || !(p.state.castlingRights & (1u << (2))) || !(p.state.castlingRights & (1u << (3)))) {
             std::cout << "  FAIL (white king move did not clear only white castling rights)\n";
             return 1;
         }
@@ -356,7 +356,7 @@ int testCastlingRightsUpdates() {
         Move rookMove{7, 5, EMPTY, false, false, false};
         UndoState undoState;
         doMove(p, rookMove, undoState);
-        if (p.castling[0] || !p.castling[1] || !p.castling[2] || !p.castling[3]) {
+        if ((p.state.castlingRights & (1u << (0))) || !(p.state.castlingRights & (1u << (1))) || !(p.state.castlingRights & (1u << (2))) || !(p.state.castlingRights & (1u << (3)))) {
             std::cout << "  FAIL (h1 rook move did not clear only white kingside castling)\n";
             return 1;
         }
@@ -368,7 +368,7 @@ int testCastlingRightsUpdates() {
         Move captureRook{31, 7, EMPTY, false, false, false};
         UndoState undoState;
         doMove(p, captureRook, undoState);
-        if (p.castling[0] || !p.castling[1] || !p.castling[2] || !p.castling[3]) {
+        if ((p.state.castlingRights & (1u << (0))) || !(p.state.castlingRights & (1u << (1))) || !(p.state.castlingRights & (1u << (2))) || !(p.state.castlingRights & (1u << (3)))) {
             std::cout << "  FAIL (capture on h1 did not clear white kingside castling)\n";
             return 1;
         }
@@ -383,9 +383,9 @@ int testFENCounters() {
     std::cout << "Test 7: FEN Counter Parsing Test\n";
 
     Position p = parseFEN("7k/8/8/8/8/8/8/7K w - - 17 42");
-    if (p.halfMove != 17 || p.fullMove != 42) {
+    if (p.state.halfMove != 17 || p.state.fullMove != 42) {
         std::cout << "  FAIL (expected halfMove=17 fullMove=42, got "
-                  << p.halfMove << " and " << p.fullMove << ")\n";
+                  << p.state.halfMove << " and " << p.state.fullMove << ")\n";
         return 1;
     }
 
@@ -455,7 +455,7 @@ int testUCIMoveHelpers() {
         std::cout << "  FAIL (could not apply legal move e2e4)\n";
         return 1;
     }
-    if (!hasPiece(p, 28, W_PAWN) || pieceAt(p, 12) != EMPTY || p.sideToMove != BLACK) {
+    if (!hasPiece(p, 28, W_PAWN) || pieceAt(p, 12) != EMPTY || p.state.sideToMove != BLACK) {
         std::cout << "  FAIL (position after e2e4 is incorrect)\n";
         return 1;
     }
@@ -1398,12 +1398,12 @@ int testReverseFutilityDecisions() {
     // of the NNUE's actual opinion of this position.
     Position stale = parseFEN("7k/5Qn1/6K1/8/8/8/1B6/8 b - - 0 1");
     const std::string staleFen = positionToFEN(stale);
-    const uint64_t staleHash = stale.hashKey;
+    const uint64_t staleHash = stale.state.hashKey;
     if (!isStalemate(stale) || stale.pieceBitboards[BLACK][pieceTypeIndex(B_KNIGHT)] == 0 ||
         reverseFutilityDecision(stale, 1, 1000, 100) != ReverseFutilityOutcome::Stalemate ||
         reverseFutilityDecision(stale, 1, 1000, 0) != ReverseFutilityOutcome::FailHigh ||
         reverseFutilityDecision(stale, 1, 1000, -100) != ReverseFutilityOutcome::FailHigh ||
-        positionToFEN(stale) != staleFen || stale.hashKey != staleHash) {
+        positionToFEN(stale) != staleFen || stale.state.hashKey != staleHash) {
         std::cout << "  FAIL (positive-beta stalemate safety or non-positive fail-high)\n";
         return 1;
     }
@@ -1454,7 +1454,7 @@ int testReverseFutilitySearchModel(ReverseFutilityMarginModel model) {
         }
         if (enabled.stats.reverseFutilityTries[0] || enabled.stats.reverseFutilityCutoffs[0] ||
             !enabled.hasMove || enabled.nodes > limits.nodeLimit ||
-            positionToFEN(pos) != positionToFEN(before) || pos.hashKey != before.hashKey ||
+            positionToFEN(pos) != positionToFEN(before) || pos.state.hashKey != before.state.hashKey ||
             std::memcmp(pos.pieceAtSquare, before.pieceAtSquare, sizeof(pos.pieceAtSquare)) ||
             std::memcmp(pos.pieceBitboards, before.pieceBitboards, sizeof(pos.pieceBitboards)) ||
             std::memcmp(pos.occupancy, before.occupancy, sizeof(pos.occupancy)) ||
@@ -1465,7 +1465,7 @@ int testReverseFutilitySearchModel(ReverseFutilityMarginModel model) {
         }
         if (enabled.bestMoveHasEval) {
             Position leaf = parseFEN(enabled.bestMoveEvalFen);
-            if (leaf.sideToMove != enabled.bestMoveEvalSideToMove ||
+            if (leaf.state.sideToMove != enabled.bestMoveEvalSideToMove ||
                 (!enabled.bestMoveEvalIsTerminal && evaluate(leaf) != enabled.bestMoveEvalScore)) {
                 std::cout << "  FAIL (retained leaf is not an evaluated position)\n";
                 return 1;
@@ -1610,7 +1610,7 @@ int testLogQuietLmr() {
         {"7k/8/8/8/3p4/2P5/8/K7 b - - 0 1",false}}) {
         Position pos = parseFEN(fixture.first);
         Move move;
-        if (!parseUCIMove(pos,pos.sideToMove == WHITE ? "d5d6" : "d4d3",move) ||
+        if (!parseUCIMove(pos,pos.state.sideToMove == WHITE ? "d5d6" : "d4d3",move) ||
             isPassedPawnMove(pos,move) != fixture.second) {
             std::cout << "  FAIL (passed pawn mask)\n";
             return 1;
@@ -1645,8 +1645,8 @@ int testLogQuietLmr() {
                     return 1;
                 }
                 Move whiteMove{}, blackMove{};
-                whiteMove.to=(rank-1)*8;
-                blackMove.to=(8-rank)*8;
+                whiteMove = Move(whiteMove.from(), (rank-1)*8, EMPTY, false, false, false);
+                blackMove = Move(blackMove.from(), (8-rank)*8, EMPTY, false, false, false);
                 if (relativeDestinationRank(WHITE,whiteMove)!=rank || relativeDestinationRank(BLACK,blackMove)!=rank) {
                     std::cout << "  FAIL (relative destination rank)\n";
                     return 1;
@@ -1656,7 +1656,7 @@ int testLogQuietLmr() {
     }
     Position pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     const auto original = positionToFEN(pos);
-    const auto hash = pos.hashKey;
+    const auto hash = pos.state.hashKey;
     SearchContext defaultContext, logContext, explicitContext;
     SearchLimits limits{};
     limits.depth = 7;
@@ -1670,7 +1670,7 @@ int testLogQuietLmr() {
         candidate.stats.lmrResearches > candidate.stats.lmrReductions ||
         control.nodes != repeat.nodes || control.score != repeat.score ||
         moveToUCI(control.bestMove) != moveToUCI(repeat.bestMove) ||
-        positionToFEN(pos) != original || pos.hashKey != hash || !hashConsistent(pos)) {
+        positionToFEN(pos) != original || pos.state.hashKey != hash || !hashConsistent(pos)) {
         std::cout << "  FAIL (search integration, legacy isolation or state restoration)\n";
         return 1;
     }
@@ -1688,7 +1688,7 @@ int testLogQuietLmr() {
         const auto result = searchBestMove(context,pos,limits);
         if (!result.stats.lmrPvReductions || result.stats.lmrPvResearches > result.stats.lmrPvReductions ||
             result.stats.lmrPvReductions > result.stats.lmrReductions || positionToFEN(pos) != original ||
-            pos.hashKey != hash || !hashConsistent(pos)) {
+            pos.state.hashKey != hash || !hashConsistent(pos)) {
             std::cout << "  FAIL (PV policy search activation/restoration)\n";
             return 1;
         }
@@ -1716,10 +1716,13 @@ int testGatedNullMoveFormulas() {
     return 0;
 }
 
+#include "movegen_redesign_tests.h"
+
 int main() {
     std::cout << "=== Engine Regression Tests ===\n\n";
     
     int failures = 0;
+    failures += testMovegenRedesign();
     failures += testMirrorPositions();
     failures += testColorSwap();
     failures += testEnPassantColor();

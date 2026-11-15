@@ -50,7 +50,7 @@ inline bool parseLmrPvPolicy(const std::string& value, LmrPvPolicy& policy) {
     return true;
 }
 inline constexpr int relativeDestinationRank(Color side, const Move& move) {
-    return side == WHITE ? (move.to / 8 + 1) : (8 - move.to / 8);
+    return side == WHITE ? (move.to() / 8 + 1) : (8 - move.to() / 8);
 }
 inline constexpr bool logQuietLmrEligible(int depth, int ply, bool isPv,
         bool quiet, bool passedPawn, bool givesCheck, int legalIndex,
@@ -97,10 +97,10 @@ inline constexpr auto passedPawnMasks = makePassedPawnMasks();
 // Inspect the parent position, before making the move. A passed pawn has
 // no enemy pawn ahead on its own or adjacent files, at any rank.
 inline bool isPassedPawnMove(const Position& pos, const Move& move) {
-    const Piece pawn = pos.pieceAtSquare[move.from];
+    const Piece pawn = pos.pieceAtSquare[move.from()];
     if (pawn != W_PAWN && pawn != B_PAWN) return false;
     const Color side = pieceColor(pawn);
-    return !(passedPawnMasks[side][move.from] & pos.pieceBitboards[side ^ 1][0]);
+    return !(passedPawnMasks[side][move.from()] & pos.pieceBitboards[side ^ 1][0]);
 }
 } // namespace chilo_search_detail
 #endif

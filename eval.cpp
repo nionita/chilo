@@ -563,31 +563,31 @@ void appendDelta(NnueMoveDelta& delta, Piece piece, int sq, int sign) {
 
 NnueMoveDelta buildMoveDelta(const Position& pos, const Move& move) {
     NnueMoveDelta delta{};
-    Piece movingPiece = pieceAt(pos, move.from);
+    Piece movingPiece = pieceAt(pos, move.from());
     assert(movingPiece != EMPTY);
 
-    appendDelta(delta, movingPiece, move.from, -1);
+    appendDelta(delta, movingPiece, move.from(), -1);
 
-    if (move.isEnPassant) {
-        int capR = pos.sideToMove == WHITE ? R(move.to) - 1 : R(move.to) + 1;
-        int capSq = capR * 8 + F(move.to);
-        Piece capturedPawn = pos.sideToMove == WHITE ? B_PAWN : W_PAWN;
+    if (move.isEnPassant()) {
+        int capR = pos.state.sideToMove == WHITE ? R(move.to()) - 1 : R(move.to()) + 1;
+        int capSq = capR * 8 + F(move.to());
+        Piece capturedPawn = pos.state.sideToMove == WHITE ? B_PAWN : W_PAWN;
         appendDelta(delta, capturedPawn, capSq, -1);
     } else {
-        Piece capturedPiece = pieceAt(pos, move.to);
-        if (capturedPiece != EMPTY) appendDelta(delta, capturedPiece, move.to, -1);
+        Piece capturedPiece = pieceAt(pos, move.to());
+        if (capturedPiece != EMPTY) appendDelta(delta, capturedPiece, move.to(), -1);
     }
 
-    Piece placedPiece = move.promotion != EMPTY ? move.promotion : movingPiece;
-    appendDelta(delta, placedPiece, move.to, 1);
+    Piece placedPiece = move.promotion() != EMPTY ? move.promotion() : movingPiece;
+    appendDelta(delta, placedPiece, move.to(), 1);
 
-    if (move.isCastle) {
-        int rank = R(move.to);
-        Piece rook = pos.sideToMove == WHITE ? W_ROOK : B_ROOK;
-        if (F(move.to) == 6) {
+    if (move.isCastle()) {
+        int rank = R(move.to());
+        Piece rook = pos.state.sideToMove == WHITE ? W_ROOK : B_ROOK;
+        if (F(move.to()) == 6) {
             appendDelta(delta, rook, rank * 8 + 7, -1);
             appendDelta(delta, rook, rank * 8 + 5, 1);
-        } else if (F(move.to) == 2) {
+        } else if (F(move.to()) == 2) {
             appendDelta(delta, rook, rank * 8 + 0, -1);
             appendDelta(delta, rook, rank * 8 + 3, 1);
         }
@@ -699,8 +699,8 @@ int evaluateWithAccumulator(const Position& pos, const NnueAccumulator& acc) {
         return evaluate(pos);
     }
 
-    const Color passiveSide = oppositeColor(pos.sideToMove);
-    const int32_t* activeHidden = acc.values.data() + accumulatorOffset(net, pos.sideToMove);
+    const Color passiveSide = oppositeColor(pos.state.sideToMove);
+    const int32_t* activeHidden = acc.values.data() + accumulatorOffset(net, pos.state.sideToMove);
     const int32_t* passiveHidden = acc.values.data() + accumulatorOffset(net, passiveSide);
     int64_t score = scoreFromLanes(net, activeHidden, passiveHidden);
     return roundShiftSigned(score, net.outputShift);
@@ -712,8 +712,8 @@ int evaluate(const Position& pos) {
     thread_local AlignedVector<int32_t> blackHidden;
     buildAccumulatorLane(pos, WHITE, whiteHidden);
     buildAccumulatorLane(pos, BLACK, blackHidden);
-    const int32_t* activeHidden = pos.sideToMove == WHITE ? whiteHidden.data() : blackHidden.data();
-    const int32_t* passiveHidden = pos.sideToMove == WHITE ? blackHidden.data() : whiteHidden.data();
+    const int32_t* activeHidden = pos.state.sideToMove == WHITE ? whiteHidden.data() : blackHidden.data();
+    const int32_t* passiveHidden = pos.state.sideToMove == WHITE ? blackHidden.data() : whiteHidden.data();
     int64_t score = scoreFromLanes(net, activeHidden, passiveHidden);
     return roundShiftSigned(score, net.outputShift);
 }

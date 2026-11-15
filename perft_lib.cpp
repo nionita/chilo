@@ -9,7 +9,7 @@ uint64_t perftDivide(Position& pos, int d) {
     Move moves[MAX_MOVES];
     int moveCount = genMoves(pos, moves);
     uint64_t total = 0;
-    Color us = pos.sideToMove;
+    Color us = pos.state.sideToMove;
 #ifdef CHESS_VALIDATE_STATE
     Position startPos = pos;
 #endif
@@ -35,7 +35,7 @@ uint64_t perft(Position& pos, int d) {
     Move moves[MAX_MOVES];
     int moveCount = genMoves(pos, moves);
     uint64_t n = 0;
-    Color us = pos.sideToMove;
+    Color us = pos.state.sideToMove;
 #ifdef CHESS_VALIDATE_STATE
     Position startPos = pos;
 #endif

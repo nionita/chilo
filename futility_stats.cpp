@@ -343,8 +343,8 @@ int pieceCount(const Position& pos) {
 }
 
 Piece capturedPieceForMove(const Position& pos, const Move& move) {
-    if (move.isEnPassant) return pos.sideToMove == WHITE ? B_PAWN : W_PAWN;
-    return pieceAt(pos, move.to);
+    if (move.isEnPassant()) return pos.state.sideToMove == WHITE ? B_PAWN : W_PAWN;
+    return pieceAt(pos, move.to());
 }
 
 bool isCaptureMove(const Position& pos, const Move& move) {
@@ -352,7 +352,7 @@ bool isCaptureMove(const Position& pos, const Move& move) {
 }
 
 bool isMeasuredQuietMove(const Position& pos, const Move& move) {
-    return !isCaptureMove(pos, move) && move.promotion == EMPTY && !move.isCastle;
+    return !isCaptureMove(pos, move) && move.promotion() == EMPTY && !move.isCastle();
 }
 
 int bucketIndex(int pieces) {
@@ -377,7 +377,7 @@ void addQuietGains(Position& pos, GroupStats& allGroup, GroupStats& bucketGroup,
 
         UndoState undoState;
         doMove(pos, move, undoState);
-        bool givesCheck = inCheck(pos, pos.sideToMove);
+        bool givesCheck = inCheck(pos, pos.state.sideToMove);
         if (givesCheck) {
             stats.quietChecksSkipped++;
             undo(pos, move, undoState);
@@ -408,7 +408,7 @@ void processPosition(Position& pos, RunStats& stats, const Options& options) {
     }
 
     stats.acceptedPositions++;
-    bool check = inCheck(pos, pos.sideToMove);
+    bool check = inCheck(pos, pos.state.sideToMove);
     int bucket = bucketIndex(pieces);
     if (check) {
         addQuietGains(pos, stats.inCheckAll, stats.inCheckBuckets[bucket], stats);

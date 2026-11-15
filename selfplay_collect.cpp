@@ -63,8 +63,8 @@ std::string trim(const std::string& text) {
 }
 
 bool movesEqual(const Move& a, const Move& b) {
-    return a.from == b.from && a.to == b.to && a.promotion == b.promotion &&
-           a.isEnPassant == b.isEnPassant && a.isCastle == b.isCastle && a.isDoublePush == b.isDoublePush;
+    return a.from() == b.from() && a.to() == b.to() && a.promotion() == b.promotion() &&
+           a.isEnPassant() == b.isEnPassant() && a.isCastle() == b.isCastle() && a.isDoublePush() == b.isDoublePush();
 }
 
 void printUsage() {
@@ -290,8 +290,8 @@ bool classifyTerminal(const Position& pos, bool moveLimitReached, int& whiteResu
     int moveCount = genLegalMoves(pos, legalMoves);
     if (moveCount != 0) return false;
 
-    if (inCheck(pos, pos.sideToMove)) {
-        whiteResult = pos.sideToMove == WHITE ? -1 : 1;
+    if (inCheck(pos, pos.state.sideToMove)) {
+        whiteResult = pos.state.sideToMove == WHITE ? -1 : 1;
     } else {
         whiteResult = 0;
     }
@@ -317,7 +317,7 @@ bool shouldSkipLowPieceSample(const PendingSample& sample, const Options& option
 bool shouldSkipDrawNearFiftySample(const PendingSample& sample, int whiteResult, const Options& options) {
     if (whiteResult != 0 || options.skipDrawNearFifty <= 0) return false;
     Position evalPos = parseFEN(sample.evalFen);
-    return evalPos.halfMove >= 100 - options.skipDrawNearFifty;
+    return evalPos.state.halfMove >= 100 - options.skipDrawNearFifty;
 }
 
 std::string formatDuration(std::chrono::seconds duration) {

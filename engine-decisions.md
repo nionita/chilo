@@ -171,3 +171,53 @@ cutoffs.
   `0.6.16` base, so its result cannot be attributed solely to NNUE weights.
 - **HISTORICAL-BUT-USEFUL**: `0.7.x` includes the later `0.6.15/.16` SEE/QS
   technical work but not the `0.6.17` QS-underpromotion experiment.
+
+## 2026-11-15: packed moves, reversible state and direct legality
+
+Implemented on `exp/movegen-state-redesign`, from develop
+`89d62c589687dba7b41e71e080da1b0c53010dc2`. This is a representation and legality
+refactor, not a search-profile adoption or strength result.
+
+`Move` is a two-byte explicitly encoded value: source bits 0–5, destination
+bits 6–11, kind bits 12–15. Kinds 0–3 are ordinary/double-push/en-passant/castle;
+4–7 and 8–11 represent white and black N/B/R/Q promotions. Zero remains the
+default invalid move. Callers use accessors rather than compiler bitfields.
+UCI/FEN and persisted match formats remain unchanged; the internal C++ layout
+is intentionally changed and consumers must rebuild.
+
+`Position` retains mailbox and bitboard views and owns a `PositionState` value
+(side, castling mask, EP, clocks, hash). Undo stores the preceding state plus
+the captured piece, reverses placement without calculating hashes, and restores
+state. Null moves save/restore the same state type. Existing Zobrist tables and
+rights bits are unchanged. No pointers into another position or ply are stored.
+
+Legal generation computes checkers, pins and evasion masks once. Ordinary moves
+are filtered before emission; double check visits only the king generator.
+King and en-passant moves use hypothetical occupancy with captured attackers
+removed. Castling retains its dedicated path validation. Original traversal and
+promotion order are preserved. Existence queries stop after the first legal
+move. Full make/undo is not used by legal generation.
+
+Pseudo-legal generation and reference perft remain available. The regression
+suite compares ordered full/noisy legal lists with make/check/undo, exercises
+all pin directions and special moves, checks reachable deterministic positions,
+and compares optimized traversal with reference perft (including start position,
+Kiwipete and the rook/pawn endgame). Every oracle move checks hash/representation
+consistency and exact restoration. Null-state consistency is asserted in
+validation builds; existing search and NNUE regression tests cover those paths.
+
+The parent comparison harness and outputs are retained locally under
+`build/movegen-redesign-validation/`: 240 positions from three deterministic
+80-ply walks, including 12 fresh-cache depth-4 searches. Ordered legal/noisy
+lists, FEN, hashes, search scores/nodes/PVs match byte-for-byte. Output SHA-256:
+`b1cc545b00fd27e009e3a00e8f4464e067058faea1eaa7f82827a014e5bff756`.
+The checked-in differential suite is the durable correctness guard; the local
+parent receipts are supplementary evidence.
+
+No explicit AVX move emission, bulk-pawn algorithm, specialized capture updates,
+new matches or tuning runs are included. Runtime speedup is not measured.
+
+Validation: scalar release, AVX2 release and full-state-validation engine suites
+passed, including NNUE accumulator parity and search regressions. Selfplay C++
+context/referee checks and all 22 Python match tests passed. The final parent
+comparison remained byte-identical after the early-exit cleanup.

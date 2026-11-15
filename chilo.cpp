@@ -223,11 +223,11 @@ bool parseUint64Token(const std::vector<std::string>& tokens, std::size_t index,
 }
 
 int computeClockBudgetMs(const Position& pos, const GoCommandOptions& options) {
-    bool hasSideClock = pos.sideToMove == WHITE ? options.hasWtime : options.hasBtime;
+    bool hasSideClock = pos.state.sideToMove == WHITE ? options.hasWtime : options.hasBtime;
     if (!hasSideClock) return 0;
 
-    int remainingMs = pos.sideToMove == WHITE ? options.wtimeMs : options.btimeMs;
-    int incrementMs = pos.sideToMove == WHITE ? options.wincMs : options.bincMs;
+    int remainingMs = pos.state.sideToMove == WHITE ? options.wtimeMs : options.btimeMs;
+    int incrementMs = pos.state.sideToMove == WHITE ? options.wincMs : options.bincMs;
     if (incrementMs < 0) incrementMs = 0;
 
     int reserveMs = 50 + incrementMs / 2;

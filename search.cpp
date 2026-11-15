@@ -48,12 +48,7 @@ struct TTEntry {
     uint32_t generation = 0;
 };
 
-struct NullMoveState {
-    int enPassant;
-    int halfMove;
-    int fullMove;
-    uint64_t hashKey;
-};
+using NullMoveState = PositionState;
 
 struct HistoryMoveInfo {
     Piece movingPiece;
@@ -125,12 +120,12 @@ struct SearchBinding {
 };
 
 bool movesEqual(const Move& a, const Move& b) {
-    return a.from == b.from && a.to == b.to && a.promotion == b.promotion &&
-           a.isEnPassant == b.isEnPassant && a.isCastle == b.isCastle && a.isDoublePush == b.isDoublePush;
+    return a.from() == b.from() && a.to() == b.to() && a.promotion() == b.promotion() &&
+           a.isEnPassant() == b.isEnPassant() && a.isCastle() == b.isCastle() && a.isDoublePush() == b.isDoublePush();
 }
 
 bool isValidMove(const Move& move) {
-    return move.from != move.to || move.promotion != EMPTY || move.isEnPassant || move.isCastle || move.isDoublePush;
+    return move.from() != move.to() || move.promotion() != EMPTY || move.isEnPassant() || move.isCastle() || move.isDoublePush();
 }
 
 void setLeaf(SearchLeaf* leaf, const Position& pos, int score, bool inCheck = false, bool terminal = false) {
@@ -159,7 +154,7 @@ void setBestMoveEval(SearchResult& result, const SearchLeaf& leaf) {
     }
     result.bestMoveEvalScore = leaf.score;
     result.bestMoveEvalPieceCount = __builtin_popcountll(leaf.pos.occupancyAll);
-    result.bestMoveEvalSideToMove = leaf.pos.sideToMove;
+    result.bestMoveEvalSideToMove = leaf.pos.state.sideToMove;
     result.bestMoveHasEval = true;
     result.bestMoveEvalInCheck = leaf.inCheck;
     result.bestMoveEvalIsTerminal = leaf.terminal;
@@ -182,8 +177,8 @@ int moveValueGuess(Piece piece) {
 }
 
 Piece capturedPieceForMove(const Position& pos, const Move& move) {
-    if (move.isEnPassant) return pos.sideToMove == WHITE ? B_PAWN : W_PAWN;
-    return pieceAt(pos, move.to);
+    if (move.isEnPassant()) return pos.state.sideToMove == WHITE ? B_PAWN : W_PAWN;
+    return pieceAt(pos, move.to());
 }
 
 bool isCaptureMove(const Position& pos, const Move& move) {
@@ -191,16 +186,16 @@ bool isCaptureMove(const Position& pos, const Move& move) {
 }
 
 bool isTacticalMove(const Position& pos, const Move& move) {
-    return isCaptureMove(pos, move) || move.promotion != EMPTY;
+    return isCaptureMove(pos, move) || move.promotion() != EMPTY;
 }
 
 bool isQuietMove(const Position& pos, const Move& move) {
-    return !isTacticalMove(pos, move) && !move.isCastle;
+    return !isTacticalMove(pos, move) && !move.isCastle();
 }
 
 int promotionGain(const Move& move) {
-    if (move.promotion == EMPTY) return 0;
-    return moveValueGuess(move.promotion) - moveValueGuess(W_PAWN);
+    if (move.promotion() == EMPTY) return 0;
+    return moveValueGuess(move.promotion()) - moveValueGuess(W_PAWN);
 }
 
 Piece pieceFor(Color side, int type) {
@@ -305,31 +300,31 @@ int seeGain(SeeState& state, int sq, Color side, Piece targetPiece) {
 }
 
 SeeMoveInfo makeSeeMoveInfo(const Position& pos, const Move& move) {
-    Piece movingPiece = pieceAt(pos, move.from);
-    Piece occupyingPiece = move.promotion != EMPTY ? move.promotion : movingPiece;
+    Piece movingPiece = pieceAt(pos, move.from());
+    Piece occupyingPiece = move.promotion() != EMPTY ? move.promotion() : movingPiece;
     Piece capturedPiece = capturedPieceForMove(pos, move);
     return {
         capturedPiece,
         movingPiece,
         occupyingPiece,
-        move.to,
+        move.to(),
         moveValueGuess(capturedPiece) + promotionGain(move),
         moveValueGuess(occupyingPiece),
     };
 }
 
 int staticExchangeEvalExact(const Position& pos, const Move& move, const SeeMoveInfo& info) {
-    if (info.capturedPiece == EMPTY) return move.promotion != EMPTY ? promotionGain(move) : 0;
+    if (info.capturedPiece == EMPTY) return move.promotion() != EMPTY ? promotionGain(move) : 0;
 
     SeeState state{};
     initSeeState(pos, state);
 
-    Color us = pos.sideToMove;
+    Color us = pos.state.sideToMove;
     Color them = opposite(us);
 
-    removeSeePiece(state, us, info.movingPiece, move.from);
-    if (move.isEnPassant) {
-        int capSq = (us == WHITE ? R(move.to) - 1 : R(move.to) + 1) * 8 + F(move.to);
+    removeSeePiece(state, us, info.movingPiece, move.from());
+    if (move.isEnPassant()) {
+        int capSq = (us == WHITE ? R(move.to()) - 1 : R(move.to()) + 1) * 8 + F(move.to());
         removeSeePiece(state, them, info.capturedPiece, capSq);
     } else {
         removeSeePiece(state, them, info.capturedPiece, info.targetSq);
@@ -341,7 +336,7 @@ int staticExchangeEvalExact(const Position& pos, const Move& move, const SeeMove
 
 bool staticExchangeEvalIsNonNegative(const Position& pos, const Move& move) {
     SeeMoveInfo info = makeSeeMoveInfo(pos, move);
-    Color recapturingSide = opposite(pos.sideToMove);
+    Color recapturingSide = opposite(pos.state.sideToMove);
     Piece recapturingPawn = recapturingSide == WHITE ? W_PAWN : B_PAWN;
     bool pawnRecaptureCanPromote =
         promotionSquare(recapturingSide, info.targetSq) &&
@@ -368,7 +363,7 @@ bool staticExchangeEvalIsNonNegative(const Position& pos, const Move& move) {
 }
 
 int captureOrderScore(const Position& pos, const Move& move) {
-    Piece movingPiece = pieceAt(pos, move.from);
+    Piece movingPiece = pieceAt(pos, move.from());
     Piece capturedPiece = capturedPieceForMove(pos, move);
     return 10 * moveValueGuess(capturedPiece) - moveValueGuess(movingPiece) + promotionGain(move);
 }
@@ -399,7 +394,7 @@ bool hasNonPawnMaterial(const Position& pos, Color side) {
 }
 
 HistoryMoveInfo historyMoveInfo(const Position& pos, const Move& move) {
-    return {pieceAt(pos, move.from), capturedPieceForMove(pos, move), packCastling(pos)};
+    return {pieceAt(pos, move.from()), capturedPieceForMove(pos, move), packCastling(pos)};
 }
 
 bool moveIsIrreversible(const HistoryMoveInfo& info, uint8_t castlingAfter) {
@@ -429,25 +424,24 @@ void popSearchHistory(int savedLastValid, int savedLastIrreversible) {
 }
 
 void doNullMove(Position& pos, NullMoveState& state) {
-    state.enPassant = pos.enPassant;
-    state.halfMove = pos.halfMove;
-    state.fullMove = pos.fullMove;
-    state.hashKey = pos.hashKey;
+    state = pos.state;
 
-    pos.hashKey ^= enPassantHash(pos.enPassant);
-    pos.enPassant = -1;
-    pos.sideToMove = pos.sideToMove == WHITE ? BLACK : WHITE;
-    pos.halfMove++;
-    if (pos.sideToMove == WHITE) pos.fullMove++;
-    pos.hashKey ^= sideToMoveHash();
+    pos.state.hashKey ^= enPassantHash(pos.state.enPassant);
+    pos.state.enPassant = -1;
+    pos.state.sideToMove = pos.state.sideToMove == WHITE ? BLACK : WHITE;
+    pos.state.halfMove++;
+    if (pos.state.sideToMove == WHITE) pos.state.fullMove++;
+    pos.state.hashKey ^= sideToMoveHash();
+#ifdef CHESS_VALIDATE_STATE
+    assert(representationConsistent(pos));
+#endif
 }
 
 void undoNullMove(Position& pos, const NullMoveState& state) {
-    pos.sideToMove = pos.sideToMove == WHITE ? BLACK : WHITE;
-    pos.enPassant = state.enPassant;
-    pos.halfMove = state.halfMove;
-    pos.fullMove = state.fullMove;
-    pos.hashKey = state.hashKey;
+    pos.state = state;
+#ifdef CHESS_VALIDATE_STATE
+    assert(representationConsistent(pos));
+#endif
 }
 
 int scoreToTT(int score, int ply) {
@@ -520,7 +514,7 @@ void noteQuietBetaCutoff(Color side, int ply, const Move& move, int depth) {
         activeSearch->killers[ply][0] = move;
     }
 
-    int& history = activeSearch->history[side][move.from][move.to];
+    int& history = activeSearch->history[side][move.from()][move.to()];
     history += depth * depth;
     if (history > 1000000) history = 1000000;
 }
@@ -534,7 +528,7 @@ int moveOrderScore(const Position& pos, const Move& move, const Move* preferredM
         return 900000 + captureOrderScore(pos, move);
     }
 
-    if (move.promotion != EMPTY) return 875000 + moveValueGuess(move.promotion);
+    if (move.promotion() != EMPTY) return 875000 + moveValueGuess(move.promotion());
 
     if (isCaptureMove(pos, move)) return 100000 + captureOrderScore(pos, move);
 
@@ -545,16 +539,16 @@ int moveOrderScore(const Position& pos, const Move& move, const Move* preferredM
 
     int score = 200000;
     if (isQuietMove(pos, move)) {
-        score += std::min(activeSearch->history[pos.sideToMove][move.from][move.to], 30000);
+        score += std::min(activeSearch->history[pos.state.sideToMove][move.from()][move.to()], 30000);
     }
 
-    if (move.isCastle) score += 1000;
+    if (move.isCastle()) score += 1000;
     return score;
 }
 
 int qsMoveOrderScore(const Position& pos, const Move& move) {
     if (isCaptureMove(pos, move)) return 100000 + captureOrderScore(pos, move);
-    if (move.promotion != EMPTY) return 50000 + moveValueGuess(move.promotion);
+    if (move.promotion() != EMPTY) return 50000 + moveValueGuess(move.promotion());
     return 0;
 }
 
@@ -595,7 +589,7 @@ void orderQSMoves(const Position& pos, Move* moves, int count) {
 }
 
 int terminalScore(const Position& pos, int ply) {
-    if (inCheck(pos, pos.sideToMove)) return -SEARCH_MATE_SCORE + ply;
+    if (inCheck(pos, pos.state.sideToMove)) return -SEARCH_MATE_SCORE + ply;
     return 0;
 }
 
@@ -734,10 +728,10 @@ CutoffMoveType classifyCutoffMove(const Position& pos, const Move& move, const M
             (movesEqual(move, activeSearch->killers[ply][0]) || movesEqual(move, activeSearch->killers[ply][1]))) {
             return CUTOFF_KILLER;
         }
-        if (move.promotion != EMPTY) return CUTOFF_PROMOTION;
+        if (move.promotion() != EMPTY) return CUTOFF_PROMOTION;
         return CUTOFF_QUIET;
     }
-    if (move.promotion != EMPTY) return CUTOFF_PROMOTION;
+    if (move.promotion() != EMPTY) return CUTOFF_PROMOTION;
     return CUTOFF_OTHER;
 }
 
@@ -759,17 +753,17 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
                uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
     if (shouldStop()) {
         int score = evaluateSearchPosition(pos, nnueState, nnuePly);
-        setLeaf(leaf, pos, score, inCheck(pos, pos.sideToMove), false);
+        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
         return score;
     }
     if (isDrawByFiftyMove(pos)) {
-        setLeaf(leaf, pos, 0, inCheck(pos, pos.sideToMove), true);
+        setLeaf(leaf, pos, 0, inCheck(pos, pos.state.sideToMove), true);
         return 0;
     }
 
     countNode(nodes);
     stats.qnodes++;
-    bool inCheckNow = inCheck(pos, pos.sideToMove);
+    bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     if (inCheckNow) stats.qcheckNodes++;
     else stats.qnormalNodes++;
     int standPat = 0;
@@ -866,18 +860,18 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     pvLength[ply] = 0;
     if (shouldStop()) {
         int score = evaluateSearchPosition(pos, nnueState, nnuePly);
-        setLeaf(leaf, pos, score, inCheck(pos, pos.sideToMove), false);
+        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
         return score;
     }
     if (allowDrawChecks && (isDrawByFiftyMove(pos) || isDrawByRepetition(pos))) {
-        setLeaf(leaf, pos, 0, inCheck(pos, pos.sideToMove), true);
+        setLeaf(leaf, pos, 0, inCheck(pos, pos.state.sideToMove), true);
         return 0;
     }
 
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
-    if (!isPv && probeTT(pos.hashKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    if (!isPv && probeTT(pos.state.hashKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
     }
@@ -886,14 +880,14 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
 
     countNode(nodes);
     const int alphaOriginal = alpha;
-    const bool inCheckNow = inCheck(pos, pos.sideToMove);
+    const bool inCheckNow = inCheck(pos, pos.state.sideToMove);
 
     int staticEval = 0;
     bool haveStaticEval = false;
     if (activeSearch->searchParameters.reverseFutilityEnabled &&
         chilo_search_detail::reverseFutilityEligible(
             activeSearch->searchParameters.reverseFutilityEnabled, depth, ply,
-            isPv, inCheckNow, beta, hasNonPawnMaterial(pos, pos.sideToMove),
+            isPv, inCheckNow, beta, hasNonPawnMaterial(pos, pos.state.sideToMove),
             activeSearch->searchParameters.reverseFutilityMaxDepth)) {
         staticEval = evaluateSearchPosition(pos, nnueState, nnuePly);
         haveStaticEval = true;
@@ -918,7 +912,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     }
 
     bool tryNullMove = allowNull && !isPv && !inCheckNow && depth >= 2
-                    && hasNonPawnMaterial(pos, pos.sideToMove);
+                    && hasNonPawnMaterial(pos, pos.state.sideToMove);
     int nullChildDepth = depth - 1 - (depth > 10 ? DEEP_NULL_MOVE_REDUCTION : NULL_MOVE_REDUCTION);
     if constexpr (CHILO_NMP_GATED_DYNAMIC != 0) {
         if (tryNullMove && beta >= CHILO_NMP_MIN_BETA) {
@@ -940,7 +934,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
         if (shouldStop()) return alpha;
         if (score >= beta) {
             noteNullMoveCutoff(stats, depth);
-            storeTT(pos.hashKey, depth, ply, beta, TT_LOWER, ttMove);
+            storeTT(pos.state.hashKey, depth, ply, beta, TT_LOWER, ttMove);
             if (leaf != nullptr) leaf->valid = false;
             return beta;
         }
@@ -964,7 +958,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     const bool allowFutilitySiteCollection =
         activeSearch->futilitySiteCallback != nullptr && ply > 0 && !isPv && !inCheckNow &&
         depth >= 1 && depth <= activeSearch->futilitySiteMaxDepth && beta > activeSearch->futilitySiteMinBeta &&
-        hasNonPawnMaterial(pos, pos.sideToMove);
+        hasNonPawnMaterial(pos, pos.state.sideToMove);
     bool reportedFutilitySite = false;
 #endif
 
@@ -996,9 +990,9 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
         doMove(pos, move, undoState);
         int savedLastValid = 0;
         int savedLastIrreversible = 0;
-        pushSearchHistory(pos.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
+        pushSearchHistory(pos.state.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
                           savedLastValid, savedLastIrreversible);
-        bool givesCheck = inCheck(pos, pos.sideToMove);
+        bool givesCheck = inCheck(pos, pos.state.sideToMove);
 
 #ifdef CHILO_FUTILITY_SITE_COLLECT
         if (possibleFutilitySite && !givesCheck) {
@@ -1032,7 +1026,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
                     lmrQuiet, passedPawnMove, givesCheck, i,
                     activeSearch->searchParameters.lmrPvPolicy,
                     activeSearch->searchParameters.lmrPassedPawnPolicy,
-                    chilo_search_detail::relativeDestinationRank(static_cast<Color>(pos.sideToMove ^ 1), move))) {
+                    chilo_search_detail::relativeDestinationRank(static_cast<Color>(pos.state.sideToMove ^ 1), move))) {
                 if (isPv && chilo_search_detail::logQuietReductions[quietIndex] > depth - 2)
                     ++stats.lmrPvClipLimitedMoves;
                 searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex,
@@ -1089,8 +1083,8 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
         }
         if (score >= beta) {
             if (!isPv) noteNonPvCutoff(stats, i, cutoffMoveType);
-            if (quiet) noteQuietBetaCutoff(pos.sideToMove, ply, move, depth);
-            storeTT(pos.hashKey, depth, ply, beta, TT_LOWER, move);
+            if (quiet) noteQuietBetaCutoff(pos.state.sideToMove, ply, move, depth);
+            storeTT(pos.state.hashKey, depth, ply, beta, TT_LOWER, move);
             if (leaf != nullptr) {
                 if (childLeaf.valid) *leaf = childLeaf;
                 else leaf->valid = false;
@@ -1100,7 +1094,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     }
 
     TTFlag flag = alpha > alphaOriginal ? TT_EXACT : TT_UPPER;
-    storeTT(pos.hashKey, depth, ply, alpha, flag, bestMove);
+    storeTT(pos.state.hashKey, depth, ply, alpha, flag, bestMove);
     if (leaf != nullptr) {
         if (bestLeaf.valid) *leaf = bestLeaf;
         else leaf->valid = false;
@@ -1122,7 +1116,7 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
     int ply) {
     Move moves[MAX_MOVES];
     bool qsMode = mode == MoveOrderingMode::Quiescence;
-    bool inCheckNow = inCheck(pos, pos.sideToMove);
+    bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     int moveCount = qsMode ? (inCheckNow ? genLegalMoves(pos, moves) : genLegalNoisyMoves(pos, moves))
                            : genLegalMoves(pos, moves);
 
@@ -1150,16 +1144,16 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
     result.reserve(static_cast<std::size_t>(moveCount) + filteredQsMoves.size());
     auto appendEntry = [&](const Move& move, bool filteredByQsSee) {
         bool capture = isCaptureMove(pos, move);
-        int see = capture || move.promotion != EMPTY ? staticExchangeEval(pos, move) : 0;
+        int see = capture || move.promotion() != EMPTY ? staticExchangeEval(pos, move) : 0;
         result.push_back({
             move,
-            pieceAt(pos, move.from),
+            pieceAt(pos, move.from()),
             capturedPieceForMove(pos, move),
             see,
             captureOrderScore(pos, move),
             qsMode ? qsMoveOrderScore(pos, move) : moveOrderScore(pos, move, preferredMove, ply),
             capture,
-            move.promotion != EMPTY,
+            move.promotion() != EMPTY,
             filteredByQsSee,
         });
     };
@@ -1200,7 +1194,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
 
     if (++activeSearch->ttGeneration == 0) activeSearch->ttGeneration = 1;
     clearSearchHeuristics();
-    if (!activeSearch->drawHistoryInitialized || activeSearch->drawHistory[activeSearch->lastReal] != pos.hashKey) resetDrawHistory(pos);
+    if (!activeSearch->drawHistoryInitialized || activeSearch->drawHistory[activeSearch->lastReal] != pos.state.hashKey) resetDrawHistory(pos);
     activeSearch->lastValid = activeSearch->lastReal;
 
     SearchResult result{};
@@ -1290,7 +1284,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         for (int i = 0; i < rootCount; i++) {
             const Move& move = iterationMoves[i];
             const bool prefixMove = (isCaptureMove(pos, move) && staticExchangeEvalIsNonNegative(pos, move)) ||
-                                    move.promotion != EMPTY;
+                                    move.promotion() != EMPTY;
             if (!prefixMove && !prefixSnapshotTaken && prefixMoveCount > 0) {
                 prefixSnapshotTaken = true;
                 prefixScore = alpha;
@@ -1304,7 +1298,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
             doMove(pos, move, undoState);
             int savedLastValid = 0;
             int savedLastIrreversible = 0;
-            pushSearchHistory(pos.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
+            pushSearchHistory(pos.state.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
                               savedLastValid, savedLastIrreversible);
             int childNnuePly = 0;
             if (childUsesNnue) {
@@ -1347,7 +1341,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                     rootResult.evalScore = childLeaf.score;
                     rootResult.hasEval = childLeaf.valid;
                     rootResult.evalPieceCount = childLeaf.valid ? __builtin_popcountll(childLeaf.pos.occupancyAll) : 0;
-                    rootResult.evalSideToMove = childLeaf.valid ? childLeaf.pos.sideToMove : WHITE;
+                    rootResult.evalSideToMove = childLeaf.valid ? childLeaf.pos.state.sideToMove : WHITE;
                     rootResult.evalInCheck = childLeaf.inCheck;
                     rootResult.evalIsTerminal = childLeaf.terminal;
                     if (childLeaf.valid) rootResult.evalFen = positionToFEN(childLeaf.pos);
@@ -1391,7 +1385,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         if (collectBestMoveLeaf) setBestMoveEval(result, bestMoveLeaf);
         else clearBestMoveEval(result);
 
-        storeTT(pos.hashKey, depth, 0, bestScore, TT_EXACT, bestMove);
+        storeTT(pos.state.hashKey, depth, 0, bestScore, TT_EXACT, bestMove);
 
         if (limits.futilityMarginSiteResult != nullptr && depth == maxDepth) {
             FutilityMarginSiteResult& trace = *limits.futilityMarginSiteResult;
@@ -1403,7 +1397,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
             if (prefixSnapshotTaken && isQuietMove(pos, bestMove) && bestScore > prefixScore) {
                 UndoState undoState;
                 doMove(pos, bestMove, undoState);
-                trace.quietGivesCheck = inCheck(pos, pos.sideToMove);
+                trace.quietGivesCheck = inCheck(pos, pos.state.sideToMove);
                 undo(pos, bestMove, undoState);
                 if (!trace.quietGivesCheck) {
                     trace.hasUsefulQuiet = true;
@@ -1442,7 +1436,7 @@ void requestSearchStop() {
 }
 
 void resetDrawHistory(const Position& pos) {
-    activeSearch->drawHistory[0] = pos.hashKey;
+    activeSearch->drawHistory[0] = pos.state.hashKey;
     activeSearch->lastIrreversible = 0;
     activeSearch->lastReal = 0;
     activeSearch->lastValid = 0;
@@ -1450,9 +1444,9 @@ void resetDrawHistory(const Position& pos) {
 }
 
 void recordRealMoveForDrawHistory(const Position& before, const Move& move, const Position& after) {
-    if (!activeSearch->drawHistoryInitialized || activeSearch->drawHistory[activeSearch->lastReal] != before.hashKey) resetDrawHistory(before);
+    if (!activeSearch->drawHistoryInitialized || activeSearch->drawHistory[activeSearch->lastReal] != before.state.hashKey) resetDrawHistory(before);
     HistoryMoveInfo moveInfo = historyMoveInfo(before, move);
-    appendDrawHistory(after.hashKey, moveIsIrreversible(moveInfo, packCastling(after)), true);
+    appendDrawHistory(after.state.hashKey, moveIsIrreversible(moveInfo, packCastling(after)), true);
 }
 
 DrawHistoryState getDrawHistoryState() {
@@ -1460,13 +1454,13 @@ DrawHistoryState getDrawHistoryState() {
 }
 
 bool isDrawByFiftyMove(const Position& pos) {
-    return pos.halfMove >= 100;
+    return pos.state.halfMove >= 100;
 }
 
 bool isDrawByRepetition(const Position& pos) {
     if (!activeSearch->drawHistoryInitialized || activeSearch->lastValid - activeSearch->lastIrreversible < 2) return false;
     for (int i = activeSearch->lastValid - 2; i >= activeSearch->lastIrreversible; i -= 2) {
-        if (activeSearch->drawHistory[i] == pos.hashKey) return true;
+        if (activeSearch->drawHistory[i] == pos.state.hashKey) return true;
     }
     return false;
 }

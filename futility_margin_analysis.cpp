@@ -137,9 +137,9 @@ std::string commonJson(const std::string& fen, int staticEval, const Position& p
     std::ostringstream output;
     output << "{\"schema\":\"chilo.futility_margin_rescue.v1\",\"fen\":\"" << jsonEscape(fen)
            << "\",\"static_eval\":" << staticEval
-           << ",\"prefix_move\":\"" << moveToUCI(trace.prefixMove) << "\",\"prefix_piece\":\"" << pieceSymbol(pieceAt(position, trace.prefixMove.from))
+           << ",\"prefix_move\":\"" << moveToUCI(trace.prefixMove) << "\",\"prefix_piece\":\"" << pieceSymbol(pieceAt(position, trace.prefixMove.from()))
            << "\",\"prefix_score\":" << trace.prefixScore << ",\"prefix_count\":" << trace.prefixMoveCount
-           << ",\"quiet_move\":\"" << moveToUCI(trace.quietMove) << "\",\"quiet_piece\":\"" << pieceSymbol(pieceAt(position, trace.quietMove.from))
+           << ",\"quiet_move\":\"" << moveToUCI(trace.quietMove) << "\",\"quiet_piece\":\"" << pieceSymbol(pieceAt(position, trace.quietMove.from()))
            << "\",\"quiet_score\":" << trace.quietScore
            << ",\"prefix_delta\":" << (trace.prefixScore - staticEval)
            << ",\"quiet_gain\":" << (trace.quietScore - trace.prefixScore);
@@ -194,7 +194,7 @@ int main(int argc, char** argv) {
             Position position = parseFEN(fen);
             resetDrawHistory(position);
             const int staticEval = evaluate(position);
-            if (inCheck(position, position.sideToMove) || !hasNonPawnMaterial(position, position.sideToMove)) {
+            if (inCheck(position, position.state.sideToMove) || !hasNonPawnMaterial(position, position.state.sideToMove)) {
                 parentIneligible++;
             } else {
                 FutilityMarginSiteResult trace{};

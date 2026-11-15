@@ -155,7 +155,7 @@ void printEntry(const MoveOrderingEntry& entry) {
               << " see=" << entry.see
               << " mvv_lva=" << entry.mvvLvaScore
               << " order=" << entry.orderScore;
-    if (entry.promotion) std::cout << " promotion=" << pieceChar(entry.move.promotion);
+    if (entry.promotion) std::cout << " promotion=" << pieceChar(entry.move.promotion());
     if (entry.filteredByQsSee) std::cout << " QS_FILTERED";
     std::cout << "\n";
 }
@@ -232,7 +232,7 @@ bool checkNormal(const std::vector<MoveOrderingEntry>& entries, std::vector<std:
 
 bool checkQuiescence(const Position& pos, const std::vector<MoveOrderingEntry>& entries, std::vector<std::string>& errors) {
     bool ok = true;
-    if (!inCheck(pos, pos.sideToMove)) {
+    if (!inCheck(pos, pos.state.sideToMove)) {
         for (const MoveOrderingEntry& entry : entries) {
             if (entry.capture && !entry.filteredByQsSee && entry.see < 0) {
                 errors.push_back("qs: SEE < 0 capture was not filtered");
@@ -261,7 +261,7 @@ bool checkQuiescence(const Position& pos, const std::vector<MoveOrderingEntry>& 
 
 bool runCase(const FenCase& fenCase, const Options& options) {
     Position pos = parseFEN(fenCase.fen);
-    bool inCheckNow = inCheck(pos, pos.sideToMove);
+    bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     std::vector<std::string> errors;
     std::cout << "FEN line " << fenCase.lineNumber;
     if (!fenCase.label.empty()) std::cout << " (" << fenCase.label << ")";

@@ -26,7 +26,7 @@ std::vector<std::string> splitPath(const std::string& path) {
 bool findLegalMove(Position& pos, const std::string& uci, Move& outMove) {
     Move moves[MAX_MOVES];
     int moveCount = genMoves(pos, moves);
-    Color us = pos.sideToMove;
+    Color us = pos.state.sideToMove;
     for (int i = 0; i < moveCount; i++) {
         const Move& mv = moves[i];
         if (moveToUCI(mv) != uci) continue;
@@ -45,7 +45,7 @@ bool findLegalMove(Position& pos, const std::string& uci, Move& outMove) {
 std::vector<std::string> legalMoveList(Position& pos) {
     Move moves[MAX_MOVES];
     int moveCount = genMoves(pos, moves);
-    Color us = pos.sideToMove;
+    Color us = pos.state.sideToMove;
     std::vector<std::string> legal;
     for (int i = 0; i < moveCount; i++) {
         const Move& mv = moves[i];
@@ -79,7 +79,7 @@ std::vector<DivideEntry> computeDivide(Position& pos, int depth) {
     std::vector<DivideEntry> entries;
     Move moves[MAX_MOVES];
     int moveCount = genMoves(pos, moves);
-    Color us = pos.sideToMove;
+    Color us = pos.state.sideToMove;
     for (int i = 0; i < moveCount; i++) {
         const Move& mv = moves[i];
         UndoState undoState;

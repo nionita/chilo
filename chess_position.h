@@ -17,48 +17,47 @@ constexpr int MAX_MOVES = 256;
 constexpr int ROOK_TABLE_SIZE = 4096;
 constexpr int BISHOP_TABLE_SIZE = 512;
 
+// Explicit wire-independent encoding: source[0:5], target[6:11], kind[12:15].
 struct Move {
-    uint8_t from;
-    uint8_t to;
-    Piece promotion;
-    uint8_t isEnPassant : 1;
-    uint8_t isCastle : 1;
-    uint8_t isDoublePush : 1;
-    uint8_t reserved : 5;
-
-    constexpr Move()
-        : from(0), to(0), promotion(EMPTY), isEnPassant(0), isCastle(0), isDoublePush(0), reserved(0) {}
-
-    constexpr Move(int fromSq, int toSq, Piece promo, bool enPassant, bool castle, bool doublePush)
-        : from(static_cast<uint8_t>(fromSq)),
-          to(static_cast<uint8_t>(toSq)),
-          promotion(promo),
-          isEnPassant(enPassant ? 1 : 0),
-          isCastle(castle ? 1 : 0),
-          isDoublePush(doublePush ? 1 : 0),
-          reserved(0) {}
+    uint16_t bits = 0;
+    constexpr Move() = default;
+    constexpr Move(int from, int to, Piece promo, bool ep, bool castle, bool doublePush)
+        : bits(static_cast<uint16_t>(from | (to << 6) |
+              ((promo != EMPTY ? (promo <= W_KING ? 4 + promo - W_KNIGHT : 8 + promo - B_KNIGHT)
+               : ep ? 2 : castle ? 3 : doublePush ? 1 : 0) << 12))) {}
+    constexpr int from() const { return bits & 63; }
+    constexpr int to() const { return (bits >> 6) & 63; }
+    constexpr int kind() const { return bits >> 12; }
+    constexpr Piece promotion() const {
+        return kind() >= 4 && kind() < 8 ? Piece(W_KNIGHT + kind() - 4)
+             : kind() >= 8 && kind() < 12 ? Piece(B_KNIGHT + kind() - 8) : EMPTY;
+    }
+    constexpr bool isEnPassant() const { return kind() == 2; }
+    constexpr bool isCastle() const { return kind() == 3; }
+    constexpr bool isDoublePush() const { return kind() == 1; }
 };
-static_assert(sizeof(Move) == 4, "Move should stay compact");
+static_assert(sizeof(Move) == 2, "Move must occupy two bytes");
+
+struct PositionState {
+    Color sideToMove = WHITE;
+    uint8_t castlingRights = 0;
+    int enPassant = -1;
+    int halfMove = 0;
+    int fullMove = 1;
+    uint64_t hashKey = 0;
+};
 struct UndoState {
+    PositionState state;
     Piece captured;
-    uint8_t castling;
-    int enPassant;
-    int halfMove;
-    int fullMove;
-    uint64_t hashKey;
 };
 
 struct Position {
     Piece pieceAtSquare[64];
-    Color sideToMove;
-    bool castling[4];
-    int enPassant;
-    int halfMove, fullMove;
+    PositionState state;
     int kingSq[2];
     uint64_t pieceBitboards[2][PIECE_TYPE_COUNT];
     uint64_t occupancy[2];
     uint64_t occupancyAll;
-    uint64_t hashKey;
 };
 
 inline int R(int s) { return s >> 3; }
@@ -134,6 +133,7 @@ inline bool hasPiece(const Position& pos, int sq, Piece pc) {
 }
 
 inline void initPosition(Position& p) {
+    p.state = PositionState{};
     for (int i = 0; i < 64; i++) p.pieceAtSquare[i] = EMPTY;
     for (int c = 0; c < 2; c++) {
         p.kingSq[c] = -1;
@@ -143,9 +143,10 @@ inline void initPosition(Position& p) {
         }
     }
     p.occupancyAll = 0;
-    p.hashKey = 0;
+    p.state.hashKey = 0;
 }
 
+template<bool UpdateHash = true>
 inline void addPiece(Position& pos, int sq, Piece pc) {
     assert(sq >= 0 && sq < 64);
     assert(pc != EMPTY);
@@ -156,10 +157,11 @@ inline void addPiece(Position& pos, int sq, Piece pc) {
     pos.pieceBitboards[color][type] |= bitAt(sq);
     pos.occupancy[color] |= bitAt(sq);
     pos.occupancyAll |= bitAt(sq);
-    pos.hashKey ^= zobristTables().piece[pc][sq];
+    if constexpr (UpdateHash) pos.state.hashKey ^= zobristTables().piece[pc][sq];
     if (type == 5) pos.kingSq[color] = sq;
 }
 
+template<bool UpdateHash = true>
 inline void removePiece(Position& pos, int sq) {
     assert(sq >= 0 && sq < 64);
     Piece pc = pieceAt(pos, sq);
@@ -170,10 +172,11 @@ inline void removePiece(Position& pos, int sq) {
     pos.occupancy[color] &= ~bitAt(sq);
     pos.occupancyAll &= ~bitAt(sq);
     pos.pieceAtSquare[sq] = EMPTY;
-    pos.hashKey ^= zobristTables().piece[pc][sq];
+    if constexpr (UpdateHash) pos.state.hashKey ^= zobristTables().piece[pc][sq];
     if (type == 5) pos.kingSq[color] = -1;
 }
 
+template<bool UpdateHash = true>
 inline void movePiece(Position& pos, int from, int to) {
     assert(from >= 0 && from < 64);
     assert(to >= 0 && to < 64);
@@ -189,7 +192,7 @@ inline void movePiece(Position& pos, int from, int to) {
     pos.pieceBitboards[color][type] ^= fromBit | toBit;
     pos.occupancy[color] ^= fromBit | toBit;
     pos.occupancyAll ^= fromBit | toBit;
-    pos.hashKey ^= zobristTables().piece[pc][from] ^ zobristTables().piece[pc][to];
+    if constexpr (UpdateHash) pos.state.hashKey ^= zobristTables().piece[pc][from] ^ zobristTables().piece[pc][to];
     if (type == 5) pos.kingSq[color] = to;
 }
 
@@ -232,12 +235,12 @@ inline bool representationConsistent(const Position& pos) {
 
 inline bool positionsEqual(const Position& a, const Position& b) {
     for (int i = 0; i < 64; i++) if (a.pieceAtSquare[i] != b.pieceAtSquare[i]) return false;
-    if (a.sideToMove != b.sideToMove) return false;
-    for (int i = 0; i < 4; i++) if (a.castling[i] != b.castling[i]) return false;
-    if (a.enPassant != b.enPassant) return false;
-    if (a.halfMove != b.halfMove) return false;
-    if (a.fullMove != b.fullMove) return false;
-    if (a.hashKey != b.hashKey) return false;
+    if (a.state.sideToMove != b.state.sideToMove) return false;
+    if (a.state.castlingRights != b.state.castlingRights) return false;
+    if (a.state.enPassant != b.state.enPassant) return false;
+    if (a.state.halfMove != b.state.halfMove) return false;
+    if (a.state.fullMove != b.state.fullMove) return false;
+    if (a.state.hashKey != b.state.hashKey) return false;
     if (a.kingSq[WHITE] != b.kingSq[WHITE] || a.kingSq[BLACK] != b.kingSq[BLACK]) return false;
     for (int color = 0; color < 2; color++) {
         if (a.occupancy[color] != b.occupancy[color]) return false;
@@ -249,19 +252,8 @@ inline bool positionsEqual(const Position& a, const Position& b) {
     return representationConsistent(a) && representationConsistent(b);
 }
 
-inline uint8_t packCastling(const Position& pos) {
-    return (pos.castling[0] ? 1 : 0) |
-           (pos.castling[1] ? 2 : 0) |
-           (pos.castling[2] ? 4 : 0) |
-           (pos.castling[3] ? 8 : 0);
-}
-
-inline void restoreCastling(Position& pos, uint8_t rights) {
-    pos.castling[0] = rights & 1;
-    pos.castling[1] = rights & 2;
-    pos.castling[2] = rights & 4;
-    pos.castling[3] = rights & 8;
-}
+inline uint8_t packCastling(const Position& pos) { return pos.state.castlingRights; }
+inline void restoreCastling(Position& pos, uint8_t rights) { pos.state.castlingRights = rights; }
 
 inline uint64_t computeHash(const Position& pos) {
     uint64_t hash = 0;
@@ -271,21 +263,21 @@ inline uint64_t computeHash(const Position& pos) {
         if (piece != EMPTY) hash ^= zobrist.piece[piece][sq];
     }
     hash ^= castlingHash(packCastling(pos));
-    hash ^= enPassantHash(pos.enPassant);
-    if (pos.sideToMove == BLACK) hash ^= sideToMoveHash();
+    hash ^= enPassantHash(pos.state.enPassant);
+    if (pos.state.sideToMove == BLACK) hash ^= sideToMoveHash();
     return hash;
 }
 
 inline bool hashConsistent(const Position& pos) {
-    return pos.hashKey == computeHash(pos);
+    return pos.state.hashKey == computeHash(pos);
 }
 
 inline void clearCastlingForSquare(Position& pos, int sq) {
     switch (sq) {
-        case 0: pos.castling[1] = false; break;
-        case 7: pos.castling[0] = false; break;
-        case 56: pos.castling[3] = false; break;
-        case 63: pos.castling[2] = false; break;
+        case 0: pos.state.castlingRights &= ~(1u << 1); break;
+        case 7: pos.state.castlingRights &= ~(1u << 0); break;
+        case 56: pos.state.castlingRights &= ~(1u << 3); break;
+        case 63: pos.state.castlingRights &= ~(1u << 2); break;
     }
 }
 
@@ -323,19 +315,19 @@ inline Position parseFEN(const std::string& f) {
         else if (ch == 'K') addPiece(p, s, W_KING);
         file++;
     }
-    p.sideToMove = p2[1] == "w" ? WHITE : BLACK;
-    p.castling[0] = p.castling[1] = p.castling[2] = p.castling[3] = false;
+    p.state.sideToMove = p2[1] == "w" ? WHITE : BLACK;
+    p.state.castlingRights = 0;
     if (p2[2] != "-") for (char ch : p2[2]) {
-        if (ch == 'K') p.castling[0] = true;
-        if (ch == 'Q') p.castling[1] = true;
-        if (ch == 'k') p.castling[2] = true;
-        if (ch == 'q') p.castling[3] = true;
+        if (ch == 'K') p.state.castlingRights |= 1u << 0;
+        if (ch == 'Q') p.state.castlingRights |= 1u << 1;
+        if (ch == 'k') p.state.castlingRights |= 1u << 2;
+        if (ch == 'q') p.state.castlingRights |= 1u << 3;
     }
-    p.enPassant = -1;
-    if (p2[3] != "-") p.enPassant = (p2[3][1] - '1') * 8 + (p2[3][0] - 'a');
-    p.halfMove = p2.size() >= 5 ? std::atoi(p2[4].c_str()) : 0;
-    p.fullMove = p2.size() >= 6 ? std::atoi(p2[5].c_str()) : 1;
-    p.hashKey = computeHash(p);
+    p.state.enPassant = -1;
+    if (p2[3] != "-") p.state.enPassant = (p2[3][1] - '1') * 8 + (p2[3][0] - 'a');
+    p.state.halfMove = p2.size() >= 5 ? std::atoi(p2[4].c_str()) : 0;
+    p.state.fullMove = p2.size() >= 6 ? std::atoi(p2[5].c_str()) : 1;
+    p.state.hashKey = computeHash(p);
     assert(p.kingSq[WHITE] != -1 && p.kingSq[BLACK] != -1);
     return p;
 }
@@ -377,40 +369,40 @@ inline std::string positionToFEN(const Position& pos) {
         if (rank > 0) fen += '/';
     }
 
-    fen += pos.sideToMove == WHITE ? " w " : " b ";
+    fen += pos.state.sideToMove == WHITE ? " w " : " b ";
 
     std::string castling;
-    if (pos.castling[0]) castling += 'K';
-    if (pos.castling[1]) castling += 'Q';
-    if (pos.castling[2]) castling += 'k';
-    if (pos.castling[3]) castling += 'q';
+    if ((pos.state.castlingRights & (1u << (0)))) castling += 'K';
+    if ((pos.state.castlingRights & (1u << (1)))) castling += 'Q';
+    if ((pos.state.castlingRights & (1u << (2)))) castling += 'k';
+    if ((pos.state.castlingRights & (1u << (3)))) castling += 'q';
     fen += castling.empty() ? "-" : castling;
     fen += ' ';
 
-    if (pos.enPassant == -1) {
+    if (pos.state.enPassant == -1) {
         fen += '-';
     } else {
-        fen += char('a' + F(pos.enPassant));
-        fen += char('1' + R(pos.enPassant));
+        fen += char('a' + F(pos.state.enPassant));
+        fen += char('1' + R(pos.state.enPassant));
     }
 
     fen += ' ';
-    fen += std::to_string(pos.halfMove);
+    fen += std::to_string(pos.state.halfMove);
     fen += ' ';
-    fen += std::to_string(pos.fullMove);
+    fen += std::to_string(pos.state.fullMove);
     return fen;
 }
 
 inline std::string moveToUCI(const Move& mv) {
     std::string s;
-    s += char('a' + F(mv.from));
-    s += char('1' + R(mv.from));
-    s += char('a' + F(mv.to));
-    s += char('1' + R(mv.to));
-    if (mv.promotion != EMPTY) {
-        char p = mv.promotion == W_QUEEN || mv.promotion == B_QUEEN ? 'q' :
-                 mv.promotion == W_ROOK || mv.promotion == B_ROOK ? 'r' :
-                 mv.promotion == W_BISHOP || mv.promotion == B_BISHOP ? 'b' : 'n';
+    s += char('a' + F(mv.from()));
+    s += char('1' + R(mv.from()));
+    s += char('a' + F(mv.to()));
+    s += char('1' + R(mv.to()));
+    if (mv.promotion() != EMPTY) {
+        char p = mv.promotion() == W_QUEEN || mv.promotion() == B_QUEEN ? 'q' :
+                 mv.promotion() == W_ROOK || mv.promotion() == B_ROOK ? 'r' :
+                 mv.promotion() == W_BISHOP || mv.promotion() == B_BISHOP ? 'b' : 'n';
         s += p;
     }
     return s;

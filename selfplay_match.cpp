@@ -278,11 +278,11 @@ std::string normalizedFen(const std::string& line) {
     const auto fen=board+" "+side+" "+castle+" "+ep+" "+std::to_string(h)+" "+std::to_string(f);
     const auto pos=parseFEN(fen);
     const int kingSquares[]={4,4,60,60}, rookSquares[]={7,0,63,56};
-    for(int i=0;i<4;++i) if(pos.castling[i]) {
+    for(int i=0;i<4;++i) if((pos.state.castlingRights & (1u << (i)))) {
         require(pos.pieceAtSquare[kingSquares[i]]==(i<2?W_KING:B_KING) && pos.pieceAtSquare[rookSquares[i]]==(i<2?W_ROOK:B_ROOK),"invalid castling right");
     }
-    if(pos.enPassant>=0) require(pos.pieceAtSquare[pos.enPassant]==EMPTY && pos.pieceAtSquare[pos.enPassant+(pos.sideToMove==WHITE?-8:8)]==(pos.sideToMove==WHITE?B_PAWN:W_PAWN),"invalid en passant pawn");
-    require(!inCheck(pos,Color(pos.sideToMove^1)),"opening has the nonmoving king in check");
+    if(pos.state.enPassant>=0) require(pos.pieceAtSquare[pos.state.enPassant]==EMPTY && pos.pieceAtSquare[pos.state.enPassant+(pos.state.sideToMove==WHITE?-8:8)]==(pos.state.sideToMove==WHITE?B_PAWN:W_PAWN),"invalid en passant pawn");
+    require(!inCheck(pos,Color(pos.state.sideToMove^1)),"opening has the nonmoving king in check");
     for(int sq=0;sq<64;++sq) if(R(sq)==0 || R(sq)==7) require(pos.pieceAtSquare[sq]!=W_PAWN && pos.pieceAtSquare[sq]!=B_PAWN,"pawn on back rank");
     return positionToFEN(pos);
 }
@@ -314,7 +314,7 @@ bool insufficient(const Position& p) {
 }
 std::string repetitionKey(const Position& p, const Move* moves, int count) {
     std::istringstream in(positionToFEN(p)); std::string board,side,castle,ep; in>>board>>side>>castle>>ep;
-    bool legalEp=false; for(int i=0;i<count;++i) legalEp |= moves[i].isEnPassant;
+    bool legalEp=false; for(int i=0;i<count;++i) legalEp |= moves[i].isEnPassant();
     return board+" "+side+" "+castle+" "+(legalEp?ep:"-");
 }
 
@@ -325,21 +325,21 @@ struct Referee {
     std::string reason;
     explicit Referee(const Settings& s) : settings(s) {}
     bool finished(const Position& pos, const Move* legal, int count, size_t plies) {
-        if(!count) { reason=inCheck(pos,pos.sideToMove)?"checkmate":"stalemate"; whiteResult=reason=="checkmate"?(pos.sideToMove==WHITE?-1:1):0; return true; }
+        if(!count) { reason=inCheck(pos,pos.state.sideToMove)?"checkmate":"stalemate"; whiteResult=reason=="checkmate"?(pos.state.sideToMove==WHITE?-1:1):0; return true; }
         if(insufficient(pos)) { reason="insufficient_material"; return true; }
-        if(pos.halfMove>=100) { reason="fifty_move"; return true; }
+        if(pos.state.halfMove>=100) { reason="fifty_move"; return true; }
         if(++repetitions[repetitionKey(pos,legal,count)]>=3) { reason="threefold_repetition"; return true; }
         if(settings.resignCount && lastScore<0 && (resign[0]>=settings.resignCount || resign[1]>=settings.resignCount)) {
             reason="resign_adjudication"; whiteResult=lastColor==WHITE?-1:1; return true;
         }
-        if(settings.drawCount && pos.fullMove-1>=settings.drawNumber && draw>=2*settings.drawCount) { reason="draw_adjudication"; return true; }
+        if(settings.drawCount && pos.state.fullMove-1>=settings.drawNumber && draw>=2*settings.drawCount) { reason="draw_adjudication"; return true; }
         if(plies>=size_t(2*settings.maxMoves)) { reason="maxmoves"; return true; }
         return false;
     }
     void played(Color color, int score, const Position& after) {
         lastScore=score; lastColor=color;
         if((!isMateScore(score) && score<=-settings.resignScore) || (isMateScore(score) && score<0)) ++resign[color]; else resign[color]=0;
-        if(after.halfMove==0) draw=0;
+        if(after.state.halfMove==0) draw=0;
         if(!isMateScore(score) && std::abs(score)<=settings.drawScore) ++draw; else draw=0;
     }
 };
@@ -368,7 +368,7 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
     while(true) {
         Move legal[MAX_MOVES]; const int count=genLegalMoves(pos,legal);
         if(referee.finished(pos,legal,count,moves.size())) break;
-        const int player=pos.sideToMove==WHITE?whitePlayer:1-whitePlayer;
+        const int player=pos.state.sideToMove==WHITE?whitePlayer:1-whitePlayer;
         const auto result=searchBestMove(contexts[player],pos,budgets[player].nextLimits(pos,s.players[player].parameters));
         require(result.hasMove,"search returned no move in a nonterminal position");
         Move chosen;
@@ -387,7 +387,7 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
             {"lmr_pv_clip_limited",result.stats.lmrPvClipLimitedMoves}});
         Position before=pos; UndoState undo; doMove(pos,chosen,undo);
         for(auto& context:contexts) recordRealMoveForDrawHistory(context,before,chosen,pos);
-        referee.played(before.sideToMove,result.score,pos);
+        referee.played(before.state.sideToMove,result.score,pos);
     }
     const int aScore=1+(whitePlayer==0?referee.whiteResult:-referee.whiteResult);
     return {{"index",gameIndex},{"pair",gameIndex/2},{"opening_index",openingIndex},{"fen",fen},

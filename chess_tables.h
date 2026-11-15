@@ -4,6 +4,8 @@
 #include "chess_position.h"
 
 struct AttackTables {
+    uint64_t between[64][64];
+    uint64_t line[64][64];
     uint64_t knight[64];
     uint64_t king[64];
     uint64_t pawnAttackers[2][64];
@@ -149,6 +151,24 @@ inline uint64_t setOccupancy(int index, int bits, uint64_t mask) {
 
 inline AttackTables makeAttackTables() {
     AttackTables t = {};
+    for (int a = 0; a < 64; ++a) for (int b = 0; b < 64; ++b) {
+        int dr = R(b) - R(a), df = F(b) - F(a);
+        if (a == b || (dr && df && std::abs(dr) != std::abs(df))) continue;
+        dr = (dr > 0) - (dr < 0); df = (df > 0) - (df < 0);
+        int r = R(a) + dr, f = F(a) + df;
+        while (r != R(b) || f != F(b)) {
+            t.between[a][b] |= bitAt(r * 8 + f);
+            r += dr; f += df;
+        }
+        r = R(a); f = F(a);
+        while (r - dr >= 0 && r - dr < 8 && f - df >= 0 && f - df < 8) {
+            r -= dr; f -= df;
+        }
+        while (r >= 0 && r < 8 && f >= 0 && f < 8) {
+            t.line[a][b] |= bitAt(r * 8 + f);
+            r += dr; f += df;
+        }
+    }
     for (int color = 0; color < 2; color++) {
         for (int sq = 0; sq < 64; sq++) {
             t.pawnPush[color][sq] = -1;
