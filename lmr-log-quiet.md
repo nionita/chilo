@@ -251,3 +251,48 @@ follow-up, its budget and length require a separate decision; none was launched.
 The original frozen candidate profile hash was
 `15b5d828a76446a3ef1acd2772ed44c831ea4416e3bdce437a650962689077f2`;
 subsequent evidence-metadata updates do not alter that saved profile or run.
+
+## Prepared 480k-node budget follow-up — 2026-11-15
+
+The operator selected the next comparison: the same PV-before versus
+`search-01-logquiet` test at **480,000 nodes/move**, one worker, normalized
+SPRT **[0,5]**, alpha/beta .05, capped at **2,000 pairs / 4,000 games**, with
+fresh random opening seed **20261115**. Other search and adjudication settings
+are identical to the completed 120k comparison. Either SPRT boundary can stop
+the run early; reaching the cap without a decision remains inconclusive.
+
+To isolate the budget change, this package reuses the exact successful 120k
+executable from source `ba74f0d7ce6601bdbc8fd3a0d7b3fb31e1a9bf8a`, rather than
+rebuilding on newer source. Its SHA-256 remains
+`7a8f592e6eaf7db2daaf256823547cdc071d56d7ffcccb63abcf0be10a321954`.
+The unchanged frozen profile copies accompany the new configuration. The
+preparation checkout was `e9e3439`; the manifest distinguishes that revision
+from the executable source. No baseline or source-default change is implied.
+
+Minimal package and local provenance:
+`~/Tune/futility/lmr-pv-before-2k-480k-linux-20261115.tgz` (10,674 bytes), SHA-256:
+`9d11732c25243a998215d27c26755fa25a9500df715499bb111e41c80ee6121f`.
+The adjacent package directory, `.qualification.json` and `.package.py` retain
+the exact payload, qualification and generation recipe. The payload contains
+new configuration/verification/launch/collection files and profile copies;
+it does not retransmit the executable, network, book, source archive or journals.
+
+Cloud dependencies must remain at their existing verified sibling locations:
+`/home/ubuntu/lmr-pv-before-15k-120k-linux-20261114` supplies the executable and
+original manifest; `/home/ubuntu/lmr-logquiet-15k-120k-linux` supplies the g4t4
+network and opening book. Setup/start/resume verify those dependencies by hash.
+The source archive remains in the former package for audit/recovery.
+
+Fresh extraction and full `--validate-only` setup passed without creating
+`run/` or playing games. Staged Python entrypoints imported successfully;
+changed configuration, missing executable, new-start on an existing directory,
+and resume without a manifest were rejected. This is preparation qualification,
+not new strength evidence. The README gives separate extraction, setup, start,
+resume and collection commands. Results/diagnostics are collected under
+`/tmp/lmr-pv-before-480k-results-TIMESTAMP.tgz`; retain full journals on cloud.
+The roughly 54-hour planning estimate for all 4,000 games assumes linear node
+scaling and similar game lengths/throughput; it is not a deadline or acceptance
+prediction. Preparation and delivery do not launch the match.
+Uploaded to FTP `/PUBLIC/transf/lmr-pv-before-2k-480k-linux-20261115.tgz`;
+one download-back matched the source archive SHA-256 exactly. No remote file
+was overwritten and no match was launched.
