@@ -74,9 +74,11 @@ cron job or cloud launch follows automatically from this document.
 1. **Merge into `develop`.** Merge the validated redesign into current develop
    after correctness, equivalence and performance results support it. Resolve
    conflicts against current code and rerun affected checks on the merged tree.
-2. **Merge `develop` into active experiment branches.** Adapt their Move/Position
-   consumers to the new interfaces. Preserve historical branches, measured
-   commits and frozen artifacts; do not rewrite experimental history.
+2. **Update experiment branches when work resumes.** Before developing a new
+   variant, bring its branch up to current `develop` by fast-forward or merge,
+   adapting Move/Position consumers where needed. Do not update inactive
+   branches solely to propagate the rewrite. Preserve historical branches,
+   measured commits and frozen artifacts; do not rewrite experimental history.
 3. **Verify each affected experimental configuration against its old version.**
    Hold its net and settings fixed, run correctness checks and compare ordered
    moves, scores, PVs and nodes. Preserving the default profile alone does not

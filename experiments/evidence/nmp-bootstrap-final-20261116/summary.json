@@ -1,0 +1,100 @@
+{
+  "captured_at_utc": "2026-11-16T22:57:37.349687+00:00",
+  "status": "finished; game-cap inconclusive; neither SPRT boundary reached",
+  "run_directory": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4",
+  "games": 52000,
+  "pairs": 26000,
+  "stats": {
+    "wins": 15952,
+    "losses": 15515,
+    "draws": 20533,
+    "penta_WW": 2194,
+    "penta_WD": 6181,
+    "penta_WL": 5383,
+    "penta_DD": 4179,
+    "penta_LD": 5994,
+    "penta_LL": 2069
+  },
+  "penta_0_to_2": [
+    2069,
+    5994,
+    9562,
+    6181,
+    2194
+  ],
+  "reported_ordinary_elo": 2.92,
+  "reported_ordinary_elo_interval": 2.24,
+  "reported_normalized_elo": 3.9,
+  "reported_normalized_elo_interval": 2.99,
+  "reported_llr": 2.49,
+  "reported_bounds": [
+    -2.94,
+    2.94
+  ],
+  "sprt": {
+    "alpha": 0.05,
+    "beta": 0.05,
+    "elo0": 0.0,
+    "elo1": 2.0,
+    "model": "normalized",
+    "enabled": true
+  },
+  "candidate_tuple": [
+    -100,
+    21,
+    4
+  ],
+  "context": {
+    "lmr": "legacy",
+    "futility_margins": [
+      19,
+      68,
+      134,
+      204,
+      249
+    ],
+    "rfp": "linear 100 cp/ply through depth 6",
+    "network": "g4t4"
+  },
+  "time_control": "6+0.1",
+  "concurrency": 2,
+  "snapshot_files": {
+    "fastchess_state.json": {
+      "source": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/fastchess_state.json",
+      "sha256": "ffdfeaa3d2bbeef033afc15ba59cb34f2debeb9c933ccc5791dbb6ce8a7b9ca4"
+    },
+    "fastchess_command.json": {
+      "source": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/fastchess_command.json",
+      "sha256": "d8ef7ce0a70522774b10459247414195199c1b31db78dd59c47b4ed7cd67d250"
+    }
+  },
+  "verified_current_artifacts": {
+    "candidate": {
+      "path": "/home/nicu/Tune/Engines/chilo-0.7.6-nmpboot-avx2",
+      "sha256": "1553c334becfe9d35a111bf7157f80edc4fc8e9afeb791ae612d0048458ac499"
+    },
+    "control": {
+      "path": "/home/nicu/Tune/Engines/chilo-0.7.6-nmpctl-c07-r100d6-avx2",
+      "sha256": "e8fd64e33196a495cf0d2d77decf939a51f5827d284e5ccd097ec7493fec14be"
+    },
+    "network": {
+      "path": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+      "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e"
+    },
+    "opening_epd": {
+      "path": "/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/openings.epd",
+      "sha256": "772e0681ce5696a2924c9580b8132efd5e12c4949b747039b87ee1a15dbcb72c"
+    }
+  },
+  "verification": [
+    "Final autosave W/L/D agree with all 52,000 PGN result headers and terminal console report.",
+    "Pentanomial counts sum to 26,000 pairs and match terminal report.",
+    "Candidate, control, net and book hashes match the retained interim identities."
+  ],
+  "verification_limits": [
+    "PGN result headers audited; moves were not replayed.",
+    "Elo, uncertainty and LLR retained as reported by fastchess, not independently recomputed.",
+    "Canonical PGN and full logs remain at original paths."
+  ],
+  "adoption": "none; historical c07/RFP/legacy-LMR evidence does not establish strength on search-01-logquiet"
+}

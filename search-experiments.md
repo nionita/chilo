@@ -15,8 +15,10 @@ waiting for a timed SPRT on every individual change.
 This decision concerns the experimental starting point. The LMR cloud screen
 accepted H1 at fixed 120k nodes/move (+11.09 +/- 4.58 Elo, 13,510 games);
 timed and longer-control strength remain unvalidated. See `lmr-log-quiet.md`.
-The ongoing NMP test has a different c07/RFP-enabled basis; it does not change
-these profiles, and its artifacts must remain frozen.
+The historical NMP bootstrap test finished game-cap inconclusive at 52,000
+games (LLR 2.49 within +/-2.94) on a different c07/RFP-enabled basis; it does
+not change these profiles, and its artifacts remain frozen. See
+`experiments/nmp-parameter-followup.md` for the final evidence.
 
 Search methods interact. An aggressive reduction can behave differently after
 history, ordering, pruning or network changes. Fixed-node and short-control
@@ -348,16 +350,24 @@ scripts/test_run_fixed_depth_node_matrix.py` (on one command line), plus
 
 ## Daily development and tool flow
 
-1. Start an idea from current `develop` with `git switch -c exp/<idea> develop`.
+1. When new work is needed, reuse a relevant experiment branch or create one
+   from current `develop` with `git switch -c exp/<idea> develop`. Before
+   developing on an existing branch, bring it up to current `develop`: use a
+   fast-forward when possible, otherwise merge `develop` and resolve conflicts.
    Use its declared baseline profile and identify the single intended change.
 2. Keep generally reusable tooling/API/diagnostic improvements in focused commits
    where practical. Integrate them promptly into `develop`; retain dependency
    order when tooling needs an engine API change. No permanent tools branch.
-3. Merge `develop` into an active topic branch to acquire shared improvements.
-   Do not rebase published or measured commits; preserve their identity and
-   receipts. Worktrees may isolate simultaneous work, with distinct build dirs.
+3. Update topic branches on demand when starting or continuing actual work, or
+   when shared improvements are needed during that work. Do not propagate every
+   `develop` update into inactive experiment branches. A fully integrated branch
+   may remain at its last commit until related follow-up work needs it; it does
+   not require ongoing maintenance. Do not rebase published or measured commits;
+   preserve their identity and receipts. Worktrees may isolate simultaneous work,
+   with distinct build dirs.
 4. Verify relevant correctness and player isolation. A selectable implementation
    may be merged into `develop` while strength status remains provisional.
+   Commit the verified work on the topic branch, then merge it into `develop`.
    Code inclusion does not automatically enable an idea in the working profile.
 5. Test candidate and control with the same current framework, net, book,
    budget and runner; record all intended differences. An old tagged baseline

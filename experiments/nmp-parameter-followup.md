@@ -1,6 +1,7 @@
 # NMP parameter follow-up — 2026-11-14
 
-Status: historical bootstrap SPRT active; interim evidence retained; current
+Status (2026-11-16): historical bootstrap SPRT finished game-cap inconclusive;
+final and interim evidence retained; current
 framework parameter support implemented. No candidate is adopted and no new
 match is launched by this work.
 
@@ -15,12 +16,12 @@ The historical bootstrap candidate is `[-100,21,4]`; the remaining BO candidate
 is `[-51,5,4]`. Their development/held-out node-efficiency results and reversed
 rankings are in `../nmp-fixed-depth.md`. Those are separate from game strength.
 
-## Active historical test
+## Completed historical test
 
 Canonical run: `~/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4`.
 Console: `~/fastchess/logs/nmpboot-g4t4.log`. Recovery config/launcher:
 `~/Tune/nmp/configs/sprt-nmpboot.json` and `start-sprt-nmpboot.sh`.
-The operator confirmed that the SPRT is active; do not start a duplicate.
+The run finished at its 52,000-game cap without reaching either SPRT boundary.
 
 Both sides use c07 futility `[19,68,134,204,249]`, linear RFP 100/6,
 legacy LMR and g4t4, at 6+0.1 with concurrency 2. Only NMP differs.
@@ -44,13 +45,30 @@ current executable hash is retained; the snapshot does not reconstruct its build
 or replay the full live PGN. Original journals, executables and recovery files
 are untouched. This snapshot is neither a final result nor H1 acceptance.
 
-When the run ends, use the search-experiment lifecycle skill to retain a **new**
-final evidence record; preserve this interim record. Confirm final stopping
-reason (H0, H1, game cap, or interruption), complete paired counts, bounds/LLR,
-score/Elo scale and uncertainty, and any crashes or unfinished games. Reconcile
-the final state, console and PGN; retain the original artifacts and recovery
-path. Update this note and `nmp-fixed-depth.md` with the final conclusion on its
-historical basis. A cap without boundary acceptance remains inconclusive.
+### Final closeout — recorded 2026-11-16
+
+[Final evidence](evidence/nmp-bootstrap-final-20261116/summary.json) preserves
+the terminal report, final autosave and wrapper metadata with SHA-256 checksums.
+The earlier interim record remains unchanged.
+
+| Statistic | Final value |
+|---|---:|
+| Games / complete pairs | 52,000 / 26,000 |
+| Wins / losses / draws | 15,952 / 15,515 / 20,533 |
+| Ordinary Elo (fastchess reported interval) | +2.92 +/- 2.24 |
+| Normalized Elo | +3.90 +/- 2.99 |
+| LLR / boundaries | 2.49 / [-2.94, 2.94] |
+| Pentanomial bins | [2069, 5994, 9562, 6181, 2194] |
+
+**Game-cap inconclusive; neither H0 nor H1 accepted.** All 52,000 PGN result
+headers agree with final autosave and console W/L/D totals. Autosave pair bins
+match the console and total 26,000 pairs. Candidate, control, net and book hashes
+match the retained interim identities. Moves were not replayed; Elo, intervals
+and LLR are fastchess-reported values, not independently recomputed here.
+Original PGN, logs, binaries and recovery files remain at their canonical paths.
+
+The positive estimate is encouraging but does not adopt the candidate or
+establish strength on the newer log-LMR/RFP-off framework.
 
 ## Current-framework comparison
 
@@ -76,7 +94,7 @@ resume. A proposed comparable test uses 6+0.1, concurrency 2, normalized [0,2],
 alpha/beta .05, fresh opening seed 20261115 and a 23,535-pair cap (47,070 games).
 The existing unique book contains 23,535 entries; preparation refuses the old
 26,000-pair cap rather than repeating entries. This changes only the proposed
-fresh test, not the active historical test. These settings
+fresh test, not the completed historical test. These settings
 can be reviewed independently of the profile; no test is implicitly scheduled.
 
 Preparation now validates all three integers, rejects arbitrary overrides and
@@ -89,7 +107,7 @@ without any new measurement being required here.
 Code availability and historical evidence do not authorize profile adoption.
 Any later adoption needs an explicit decision, a new profile ID/checkpoint and
 an update to the working-baseline notes. Preserve the two initial baseline tags,
-historical branches and both ongoing cloud/local test contracts.
+historical branches and existing frozen cloud/local test contracts.
 
 ## Verification and preparation handoff
 

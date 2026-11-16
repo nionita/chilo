@@ -31,7 +31,10 @@
   playing strength. Preserve existing experiment branches and frozen artifacts.
 - Use short-lived `exp/<idea>` branches from current `develop`. Keep reusable
   tooling in focused commits where practical and integrate it into `develop`
-  promptly; merge `develop` into active experiment branches as needed. Do not
+  promptly. Reuse a relevant experiment branch for related follow-up work,
+  bringing it up to current `develop` before implementation; verify and commit
+  the work there, then merge it into `develop`. Update branches on demand,
+  not after every integration; inactive branches need no synchronization. Do not
   maintain a separate permanent tools branch or replace whole search files
   from historical branches. Do not rewrite published or measured history.
 - Correctness-checked implementations may enter `develop` as selectable options
@@ -64,8 +67,9 @@
   shapes are supported. Distinct tuples build separate engines, qualified through
   compiled UCI diagnostics and NMP counters. Cloud selfplay preparation rejects
   gated NMP because it has no per-player NMP selection. See
-  `experiments/nmp-parameter-followup.md`; the active historical SPRT remains
-  untouched, and interim gains do not adopt a new baseline.
+  `experiments/nmp-parameter-followup.md`; the historical SPRT finished
+  game-cap inconclusive at 52,000 games and remains frozen; no new baseline
+  is adopted.
 - Logarithmic LMR has independent `lmr_passed_pawn_policy` (`exclude_all` /
   `exclude_rank_6_7`) and `lmr_pv_policy` (`exclude` / `subtract_one_before_clip` /
   `subtract_one_after_clip`). Omission preserves the initial profile. The first

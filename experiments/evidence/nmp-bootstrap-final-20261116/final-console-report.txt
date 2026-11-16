@@ -1,0 +1,13 @@
+Results of nmpboot-g4t4 vs nmpctl-c07-r100d6-g4t4 (6+0.1, NULL, NULL, openings.epd):
+Elo: 2.92 +/- 2.24, nElo: 3.90 +/- 2.99
+LOS: 99.47 %, DrawRatio: 36.78 %, PairsRatio: 1.04
+Games: 52000, Wins: 15952, Losses: 15515, Draws: 20533, Points: 26218.5 (50.42 %)
+Ptnml(0-2): [2069, 5994, 9562, 6181, 2194], WL/DD Ratio: 1.29
+LLR: 2.49 (84.7%) (-2.94, 2.94) [0.00, 2.00]
+--------------------------------------------------
+Finished match
+Total Time: 131:01:30 (hours:minutes:seconds)
+
+Run directory: /home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4
+Mode: new
+Command: /usr/local/bin/fastchess -engine cmd=/home/nicu/Tune/Engines/chilo-0.7.6-nmpboot-avx2 name=nmpboot-g4t4 'args=--weights /home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin' -engine cmd=/home/nicu/Tune/Engines/chilo-0.7.6-nmpctl-c07-r100d6-avx2 name=nmpctl-c07-r100d6-g4t4 'args=--weights /home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin' -each tc=6+0.1 timemargin=50 restart=on proto=uci -openings file=/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/openings.epd format=epd order=random -resign movecount=3 score=600 -draw movenumber=34 movecount=8 score=20 -maxmoves 200 -sprt elo0=0 elo1=2 alpha=0.05 beta=0.05 model=normalized -rounds 26000 -games 2 -concurrency 2 -ratinginterval 10 -output format=fastchess -report penta=true -pgnout file=games.pgn notation=san nodes=true nps=true append=true -log file=fastchess.log level=warn engine=false append=true -config outname=/home/nicu/fastchess/sprt-runs/nmpboot-vs-nmpctl-g4t4/fastchess_state.json -autosaveinterval 20
