@@ -1,0 +1,384 @@
+START avx2-default-p0-reference.jsonl
+avx2-default-p0-reference.jsonl 100 /1000 elapsed 5
+avx2-default-p0-reference.jsonl 200 /1000 elapsed 9
+avx2-default-p0-reference.jsonl 300 /1000 elapsed 13
+avx2-default-p0-reference.jsonl 400 /1000 elapsed 17
+avx2-default-p0-reference.jsonl 500 /1000 elapsed 21
+avx2-default-p0-reference.jsonl 600 /1000 elapsed 26
+avx2-default-p0-reference.jsonl 700 /1000 elapsed 30
+avx2-default-p0-reference.jsonl 800 /1000 elapsed 34
+avx2-default-p0-reference.jsonl 900 /1000 elapsed 37
+avx2-default-p0-reference.jsonl 1000 /1000 elapsed 42
+DONE avx2-default-p0-reference.jsonl search_seconds 39.22
+START avx2-default-p0-candidate.jsonl
+avx2-default-p0-candidate.jsonl 100 /1000 elapsed 45
+avx2-default-p0-candidate.jsonl 200 /1000 elapsed 48
+avx2-default-p0-candidate.jsonl 300 /1000 elapsed 51
+avx2-default-p0-candidate.jsonl 400 /1000 elapsed 54
+avx2-default-p0-candidate.jsonl 500 /1000 elapsed 57
+avx2-default-p0-candidate.jsonl 600 /1000 elapsed 60
+avx2-default-p0-candidate.jsonl 700 /1000 elapsed 63
+avx2-default-p0-candidate.jsonl 800 /1000 elapsed 66
+avx2-default-p0-candidate.jsonl 900 /1000 elapsed 69
+avx2-default-p0-candidate.jsonl 1000 /1000 elapsed 72
+DONE avx2-default-p0-candidate.jsonl search_seconds 28.189
+START avx2-default-p1-candidate.jsonl
+avx2-default-p1-candidate.jsonl 100 /1000 elapsed 75
+avx2-default-p1-candidate.jsonl 200 /1000 elapsed 78
+avx2-default-p1-candidate.jsonl 300 /1000 elapsed 81
+avx2-default-p1-candidate.jsonl 400 /1000 elapsed 84
+avx2-default-p1-candidate.jsonl 500 /1000 elapsed 87
+avx2-default-p1-candidate.jsonl 600 /1000 elapsed 90
+avx2-default-p1-candidate.jsonl 700 /1000 elapsed 93
+avx2-default-p1-candidate.jsonl 800 /1000 elapsed 96
+avx2-default-p1-candidate.jsonl 900 /1000 elapsed 99
+avx2-default-p1-candidate.jsonl 1000 /1000 elapsed 102
+DONE avx2-default-p1-candidate.jsonl search_seconds 27.91
+START avx2-default-p1-reference.jsonl
+avx2-default-p1-reference.jsonl 100 /1000 elapsed 107
+avx2-default-p1-reference.jsonl 200 /1000 elapsed 111
+avx2-default-p1-reference.jsonl 300 /1000 elapsed 114
+avx2-default-p1-reference.jsonl 400 /1000 elapsed 119
+avx2-default-p1-reference.jsonl 500 /1000 elapsed 123
+avx2-default-p1-reference.jsonl 600 /1000 elapsed 128
+avx2-default-p1-reference.jsonl 700 /1000 elapsed 132
+avx2-default-p1-reference.jsonl 800 /1000 elapsed 136
+avx2-default-p1-reference.jsonl 900 /1000 elapsed 140
+avx2-default-p1-reference.jsonl 1000 /1000 elapsed 144
+DONE avx2-default-p1-reference.jsonl search_seconds 39.712
+START avx2-default-p2-reference.jsonl
+avx2-default-p2-reference.jsonl 100 /1000 elapsed 149
+avx2-default-p2-reference.jsonl 200 /1000 elapsed 153
+avx2-default-p2-reference.jsonl 300 /1000 elapsed 156
+avx2-default-p2-reference.jsonl 400 /1000 elapsed 161
+avx2-default-p2-reference.jsonl 500 /1000 elapsed 165
+avx2-default-p2-reference.jsonl 600 /1000 elapsed 169
+avx2-default-p2-reference.jsonl 700 /1000 elapsed 174
+avx2-default-p2-reference.jsonl 800 /1000 elapsed 178
+avx2-default-p2-reference.jsonl 900 /1000 elapsed 181
+avx2-default-p2-reference.jsonl 1000 /1000 elapsed 186
+DONE avx2-default-p2-reference.jsonl search_seconds 39.239
+START avx2-default-p2-candidate.jsonl
+avx2-default-p2-candidate.jsonl 100 /1000 elapsed 189
+avx2-default-p2-candidate.jsonl 200 /1000 elapsed 192
+avx2-default-p2-candidate.jsonl 300 /1000 elapsed 195
+avx2-default-p2-candidate.jsonl 400 /1000 elapsed 198
+avx2-default-p2-candidate.jsonl 500 /1000 elapsed 201
+avx2-default-p2-candidate.jsonl 600 /1000 elapsed 204
+avx2-default-p2-candidate.jsonl 700 /1000 elapsed 207
+avx2-default-p2-candidate.jsonl 800 /1000 elapsed 210
+avx2-default-p2-candidate.jsonl 900 /1000 elapsed 213
+avx2-default-p2-candidate.jsonl 1000 /1000 elapsed 216
+DONE avx2-default-p2-candidate.jsonl search_seconds 28.244
+START avx2-default-p3-candidate.jsonl
+avx2-default-p3-candidate.jsonl 100 /1000 elapsed 219
+avx2-default-p3-candidate.jsonl 200 /1000 elapsed 222
+avx2-default-p3-candidate.jsonl 300 /1000 elapsed 225
+avx2-default-p3-candidate.jsonl 400 /1000 elapsed 228
+avx2-default-p3-candidate.jsonl 500 /1000 elapsed 231
+avx2-default-p3-candidate.jsonl 600 /1000 elapsed 234
+avx2-default-p3-candidate.jsonl 700 /1000 elapsed 237
+avx2-default-p3-candidate.jsonl 800 /1000 elapsed 240
+avx2-default-p3-candidate.jsonl 900 /1000 elapsed 243
+avx2-default-p3-candidate.jsonl 1000 /1000 elapsed 246
+DONE avx2-default-p3-candidate.jsonl search_seconds 28.034
+START avx2-default-p3-reference.jsonl
+avx2-default-p3-reference.jsonl 100 /1000 elapsed 251
+avx2-default-p3-reference.jsonl 200 /1000 elapsed 255
+avx2-default-p3-reference.jsonl 300 /1000 elapsed 258
+avx2-default-p3-reference.jsonl 400 /1000 elapsed 263
+avx2-default-p3-reference.jsonl 500 /1000 elapsed 267
+avx2-default-p3-reference.jsonl 600 /1000 elapsed 271
+avx2-default-p3-reference.jsonl 700 /1000 elapsed 276
+avx2-default-p3-reference.jsonl 800 /1000 elapsed 279
+avx2-default-p3-reference.jsonl 900 /1000 elapsed 283
+avx2-default-p3-reference.jsonl 1000 /1000 elapsed 288
+DONE avx2-default-p3-reference.jsonl search_seconds 39.261
+START avx2-logquiet-p0-reference.jsonl
+avx2-logquiet-p0-reference.jsonl 100 /1000 elapsed 291
+avx2-logquiet-p0-reference.jsonl 200 /1000 elapsed 294
+avx2-logquiet-p0-reference.jsonl 300 /1000 elapsed 297
+avx2-logquiet-p0-reference.jsonl 400 /1000 elapsed 300
+avx2-logquiet-p0-reference.jsonl 500 /1000 elapsed 304
+avx2-logquiet-p0-reference.jsonl 600 /1000 elapsed 307
+avx2-logquiet-p0-reference.jsonl 700 /1000 elapsed 310
+avx2-logquiet-p0-reference.jsonl 800 /1000 elapsed 313
+avx2-logquiet-p0-reference.jsonl 900 /1000 elapsed 316
+avx2-logquiet-p0-reference.jsonl 1000 /1000 elapsed 319
+DONE avx2-logquiet-p0-reference.jsonl search_seconds 29.312
+START avx2-logquiet-p0-candidate.jsonl
+avx2-logquiet-p0-candidate.jsonl 100 /1000 elapsed 322
+avx2-logquiet-p0-candidate.jsonl 200 /1000 elapsed 324
+avx2-logquiet-p0-candidate.jsonl 300 /1000 elapsed 326
+avx2-logquiet-p0-candidate.jsonl 400 /1000 elapsed 329
+avx2-logquiet-p0-candidate.jsonl 500 /1000 elapsed 331
+avx2-logquiet-p0-candidate.jsonl 600 /1000 elapsed 333
+avx2-logquiet-p0-candidate.jsonl 700 /1000 elapsed 335
+avx2-logquiet-p0-candidate.jsonl 800 /1000 elapsed 338
+avx2-logquiet-p0-candidate.jsonl 900 /1000 elapsed 340
+avx2-logquiet-p0-candidate.jsonl 1000 /1000 elapsed 342
+DONE avx2-logquiet-p0-candidate.jsonl search_seconds 20.814
+START avx2-logquiet-p1-candidate.jsonl
+avx2-logquiet-p1-candidate.jsonl 100 /1000 elapsed 345
+avx2-logquiet-p1-candidate.jsonl 200 /1000 elapsed 347
+avx2-logquiet-p1-candidate.jsonl 300 /1000 elapsed 349
+avx2-logquiet-p1-candidate.jsonl 400 /1000 elapsed 351
+avx2-logquiet-p1-candidate.jsonl 500 /1000 elapsed 354
+avx2-logquiet-p1-candidate.jsonl 600 /1000 elapsed 356
+avx2-logquiet-p1-candidate.jsonl 700 /1000 elapsed 358
+avx2-logquiet-p1-candidate.jsonl 800 /1000 elapsed 360
+avx2-logquiet-p1-candidate.jsonl 900 /1000 elapsed 362
+avx2-logquiet-p1-candidate.jsonl 1000 /1000 elapsed 365
+DONE avx2-logquiet-p1-candidate.jsonl search_seconds 20.917
+START avx2-logquiet-p1-reference.jsonl
+avx2-logquiet-p1-reference.jsonl 100 /1000 elapsed 368
+avx2-logquiet-p1-reference.jsonl 200 /1000 elapsed 372
+avx2-logquiet-p1-reference.jsonl 300 /1000 elapsed 375
+avx2-logquiet-p1-reference.jsonl 400 /1000 elapsed 378
+avx2-logquiet-p1-reference.jsonl 500 /1000 elapsed 381
+avx2-logquiet-p1-reference.jsonl 600 /1000 elapsed 384
+avx2-logquiet-p1-reference.jsonl 700 /1000 elapsed 388
+avx2-logquiet-p1-reference.jsonl 800 /1000 elapsed 391
+avx2-logquiet-p1-reference.jsonl 900 /1000 elapsed 393
+avx2-logquiet-p1-reference.jsonl 1000 /1000 elapsed 397
+DONE avx2-logquiet-p1-reference.jsonl search_seconds 29.452
+START avx2-logquiet-p2-reference.jsonl
+avx2-logquiet-p2-reference.jsonl 100 /1000 elapsed 400
+avx2-logquiet-p2-reference.jsonl 200 /1000 elapsed 404
+avx2-logquiet-p2-reference.jsonl 300 /1000 elapsed 406
+avx2-logquiet-p2-reference.jsonl 400 /1000 elapsed 410
+avx2-logquiet-p2-reference.jsonl 500 /1000 elapsed 413
+avx2-logquiet-p2-reference.jsonl 600 /1000 elapsed 416
+avx2-logquiet-p2-reference.jsonl 700 /1000 elapsed 420
+avx2-logquiet-p2-reference.jsonl 800 /1000 elapsed 422
+avx2-logquiet-p2-reference.jsonl 900 /1000 elapsed 425
+avx2-logquiet-p2-reference.jsonl 1000 /1000 elapsed 429
+DONE avx2-logquiet-p2-reference.jsonl search_seconds 29.402
+START avx2-logquiet-p2-candidate.jsonl
+avx2-logquiet-p2-candidate.jsonl 100 /1000 elapsed 431
+avx2-logquiet-p2-candidate.jsonl 200 /1000 elapsed 434
+avx2-logquiet-p2-candidate.jsonl 300 /1000 elapsed 436
+avx2-logquiet-p2-candidate.jsonl 400 /1000 elapsed 438
+avx2-logquiet-p2-candidate.jsonl 500 /1000 elapsed 440
+avx2-logquiet-p2-candidate.jsonl 600 /1000 elapsed 443
+avx2-logquiet-p2-candidate.jsonl 700 /1000 elapsed 445
+avx2-logquiet-p2-candidate.jsonl 800 /1000 elapsed 447
+avx2-logquiet-p2-candidate.jsonl 900 /1000 elapsed 449
+avx2-logquiet-p2-candidate.jsonl 1000 /1000 elapsed 452
+DONE avx2-logquiet-p2-candidate.jsonl search_seconds 20.908
+START avx2-logquiet-p3-candidate.jsonl
+avx2-logquiet-p3-candidate.jsonl 100 /1000 elapsed 454
+avx2-logquiet-p3-candidate.jsonl 200 /1000 elapsed 457
+avx2-logquiet-p3-candidate.jsonl 300 /1000 elapsed 458
+avx2-logquiet-p3-candidate.jsonl 400 /1000 elapsed 461
+avx2-logquiet-p3-candidate.jsonl 500 /1000 elapsed 463
+avx2-logquiet-p3-candidate.jsonl 600 /1000 elapsed 465
+avx2-logquiet-p3-candidate.jsonl 700 /1000 elapsed 468
+avx2-logquiet-p3-candidate.jsonl 800 /1000 elapsed 470
+avx2-logquiet-p3-candidate.jsonl 900 /1000 elapsed 472
+avx2-logquiet-p3-candidate.jsonl 1000 /1000 elapsed 475
+DONE avx2-logquiet-p3-candidate.jsonl search_seconds 21.018
+START avx2-logquiet-p3-reference.jsonl
+avx2-logquiet-p3-reference.jsonl 100 /1000 elapsed 478
+avx2-logquiet-p3-reference.jsonl 200 /1000 elapsed 481
+avx2-logquiet-p3-reference.jsonl 300 /1000 elapsed 484
+avx2-logquiet-p3-reference.jsonl 400 /1000 elapsed 487
+avx2-logquiet-p3-reference.jsonl 500 /1000 elapsed 491
+avx2-logquiet-p3-reference.jsonl 600 /1000 elapsed 494
+avx2-logquiet-p3-reference.jsonl 700 /1000 elapsed 497
+avx2-logquiet-p3-reference.jsonl 800 /1000 elapsed 500
+avx2-logquiet-p3-reference.jsonl 900 /1000 elapsed 503
+avx2-logquiet-p3-reference.jsonl 1000 /1000 elapsed 506
+DONE avx2-logquiet-p3-reference.jsonl search_seconds 29.459
+START scalar-default-p0-reference.jsonl
+scalar-default-p0-reference.jsonl 100 /1000 elapsed 512
+scalar-default-p0-reference.jsonl 200 /1000 elapsed 518
+scalar-default-p0-reference.jsonl 300 /1000 elapsed 522
+scalar-default-p0-reference.jsonl 400 /1000 elapsed 528
+scalar-default-p0-reference.jsonl 500 /1000 elapsed 533
+scalar-default-p0-reference.jsonl 600 /1000 elapsed 538
+scalar-default-p0-reference.jsonl 700 /1000 elapsed 544
+scalar-default-p0-reference.jsonl 800 /1000 elapsed 548
+scalar-default-p0-reference.jsonl 900 /1000 elapsed 553
+scalar-default-p0-reference.jsonl 1000 /1000 elapsed 558
+DONE scalar-default-p0-reference.jsonl search_seconds 49.254
+START scalar-default-p0-candidate.jsonl
+scalar-default-p0-candidate.jsonl 100 /1000 elapsed 563
+scalar-default-p0-candidate.jsonl 200 /1000 elapsed 567
+scalar-default-p0-candidate.jsonl 300 /1000 elapsed 570
+scalar-default-p0-candidate.jsonl 400 /1000 elapsed 575
+scalar-default-p0-candidate.jsonl 500 /1000 elapsed 579
+scalar-default-p0-candidate.jsonl 600 /1000 elapsed 583
+scalar-default-p0-candidate.jsonl 700 /1000 elapsed 587
+scalar-default-p0-candidate.jsonl 800 /1000 elapsed 591
+scalar-default-p0-candidate.jsonl 900 /1000 elapsed 594
+scalar-default-p0-candidate.jsonl 1000 /1000 elapsed 598
+DONE scalar-default-p0-candidate.jsonl search_seconds 38.158
+START scalar-default-p1-candidate.jsonl
+scalar-default-p1-candidate.jsonl 100 /1000 elapsed 603
+scalar-default-p1-candidate.jsonl 200 /1000 elapsed 607
+scalar-default-p1-candidate.jsonl 300 /1000 elapsed 610
+scalar-default-p1-candidate.jsonl 400 /1000 elapsed 614
+scalar-default-p1-candidate.jsonl 500 /1000 elapsed 618
+scalar-default-p1-candidate.jsonl 600 /1000 elapsed 622
+scalar-default-p1-candidate.jsonl 700 /1000 elapsed 627
+scalar-default-p1-candidate.jsonl 800 /1000 elapsed 630
+scalar-default-p1-candidate.jsonl 900 /1000 elapsed 634
+scalar-default-p1-candidate.jsonl 1000 /1000 elapsed 638
+DONE scalar-default-p1-candidate.jsonl search_seconds 37.753
+START scalar-default-p1-reference.jsonl
+scalar-default-p1-reference.jsonl 100 /1000 elapsed 644
+scalar-default-p1-reference.jsonl 200 /1000 elapsed 650
+scalar-default-p1-reference.jsonl 300 /1000 elapsed 654
+scalar-default-p1-reference.jsonl 400 /1000 elapsed 659
+scalar-default-p1-reference.jsonl 500 /1000 elapsed 664
+scalar-default-p1-reference.jsonl 600 /1000 elapsed 669
+scalar-default-p1-reference.jsonl 700 /1000 elapsed 675
+scalar-default-p1-reference.jsonl 800 /1000 elapsed 680
+scalar-default-p1-reference.jsonl 900 /1000 elapsed 684
+scalar-default-p1-reference.jsonl 1000 /1000 elapsed 689
+DONE scalar-default-p1-reference.jsonl search_seconds 48.966
+START scalar-default-p2-reference.jsonl
+scalar-default-p2-reference.jsonl 100 /1000 elapsed 695
+scalar-default-p2-reference.jsonl 200 /1000 elapsed 701
+scalar-default-p2-reference.jsonl 300 /1000 elapsed 705
+scalar-default-p2-reference.jsonl 400 /1000 elapsed 710
+scalar-default-p2-reference.jsonl 500 /1000 elapsed 716
+scalar-default-p2-reference.jsonl 600 /1000 elapsed 721
+scalar-default-p2-reference.jsonl 700 /1000 elapsed 726
+scalar-default-p2-reference.jsonl 800 /1000 elapsed 731
+scalar-default-p2-reference.jsonl 900 /1000 elapsed 735
+scalar-default-p2-reference.jsonl 1000 /1000 elapsed 741
+DONE scalar-default-p2-reference.jsonl search_seconds 48.599
+START scalar-default-p2-candidate.jsonl
+scalar-default-p2-candidate.jsonl 100 /1000 elapsed 745
+scalar-default-p2-candidate.jsonl 200 /1000 elapsed 749
+scalar-default-p2-candidate.jsonl 300 /1000 elapsed 752
+scalar-default-p2-candidate.jsonl 400 /1000 elapsed 757
+scalar-default-p2-candidate.jsonl 500 /1000 elapsed 761
+scalar-default-p2-candidate.jsonl 600 /1000 elapsed 765
+scalar-default-p2-candidate.jsonl 700 /1000 elapsed 769
+scalar-default-p2-candidate.jsonl 800 /1000 elapsed 772
+scalar-default-p2-candidate.jsonl 900 /1000 elapsed 776
+scalar-default-p2-candidate.jsonl 1000 /1000 elapsed 780
+DONE scalar-default-p2-candidate.jsonl search_seconds 37.385
+START scalar-default-p3-candidate.jsonl
+scalar-default-p3-candidate.jsonl 100 /1000 elapsed 784
+scalar-default-p3-candidate.jsonl 200 /1000 elapsed 789
+scalar-default-p3-candidate.jsonl 300 /1000 elapsed 792
+scalar-default-p3-candidate.jsonl 400 /1000 elapsed 796
+scalar-default-p3-candidate.jsonl 500 /1000 elapsed 800
+scalar-default-p3-candidate.jsonl 600 /1000 elapsed 804
+scalar-default-p3-candidate.jsonl 700 /1000 elapsed 808
+scalar-default-p3-candidate.jsonl 800 /1000 elapsed 812
+scalar-default-p3-candidate.jsonl 900 /1000 elapsed 815
+scalar-default-p3-candidate.jsonl 1000 /1000 elapsed 819
+DONE scalar-default-p3-candidate.jsonl search_seconds 37.514
+START scalar-default-p3-reference.jsonl
+scalar-default-p3-reference.jsonl 100 /1000 elapsed 825
+scalar-default-p3-reference.jsonl 200 /1000 elapsed 831
+scalar-default-p3-reference.jsonl 300 /1000 elapsed 835
+scalar-default-p3-reference.jsonl 400 /1000 elapsed 841
+scalar-default-p3-reference.jsonl 500 /1000 elapsed 846
+scalar-default-p3-reference.jsonl 600 /1000 elapsed 851
+scalar-default-p3-reference.jsonl 700 /1000 elapsed 857
+scalar-default-p3-reference.jsonl 800 /1000 elapsed 861
+scalar-default-p3-reference.jsonl 900 /1000 elapsed 866
+scalar-default-p3-reference.jsonl 1000 /1000 elapsed 871
+DONE scalar-default-p3-reference.jsonl search_seconds 49.648
+START scalar-logquiet-p0-reference.jsonl
+scalar-logquiet-p0-reference.jsonl 100 /1000 elapsed 876
+scalar-logquiet-p0-reference.jsonl 200 /1000 elapsed 880
+scalar-logquiet-p0-reference.jsonl 300 /1000 elapsed 883
+scalar-logquiet-p0-reference.jsonl 400 /1000 elapsed 887
+scalar-logquiet-p0-reference.jsonl 500 /1000 elapsed 891
+scalar-logquiet-p0-reference.jsonl 600 /1000 elapsed 895
+scalar-logquiet-p0-reference.jsonl 700 /1000 elapsed 899
+scalar-logquiet-p0-reference.jsonl 800 /1000 elapsed 902
+scalar-logquiet-p0-reference.jsonl 900 /1000 elapsed 906
+scalar-logquiet-p0-reference.jsonl 1000 /1000 elapsed 910
+DONE scalar-logquiet-p0-reference.jsonl search_seconds 36.072
+START scalar-logquiet-p0-candidate.jsonl
+scalar-logquiet-p0-candidate.jsonl 100 /1000 elapsed 913
+scalar-logquiet-p0-candidate.jsonl 200 /1000 elapsed 916
+scalar-logquiet-p0-candidate.jsonl 300 /1000 elapsed 919
+scalar-logquiet-p0-candidate.jsonl 400 /1000 elapsed 922
+scalar-logquiet-p0-candidate.jsonl 500 /1000 elapsed 925
+scalar-logquiet-p0-candidate.jsonl 600 /1000 elapsed 928
+scalar-logquiet-p0-candidate.jsonl 700 /1000 elapsed 931
+scalar-logquiet-p0-candidate.jsonl 800 /1000 elapsed 934
+scalar-logquiet-p0-candidate.jsonl 900 /1000 elapsed 936
+scalar-logquiet-p0-candidate.jsonl 1000 /1000 elapsed 939
+DONE scalar-logquiet-p0-candidate.jsonl search_seconds 27.37
+START scalar-logquiet-p1-candidate.jsonl
+scalar-logquiet-p1-candidate.jsonl 100 /1000 elapsed 943
+scalar-logquiet-p1-candidate.jsonl 200 /1000 elapsed 946
+scalar-logquiet-p1-candidate.jsonl 300 /1000 elapsed 948
+scalar-logquiet-p1-candidate.jsonl 400 /1000 elapsed 951
+scalar-logquiet-p1-candidate.jsonl 500 /1000 elapsed 954
+scalar-logquiet-p1-candidate.jsonl 600 /1000 elapsed 957
+scalar-logquiet-p1-candidate.jsonl 700 /1000 elapsed 960
+scalar-logquiet-p1-candidate.jsonl 800 /1000 elapsed 963
+scalar-logquiet-p1-candidate.jsonl 900 /1000 elapsed 966
+scalar-logquiet-p1-candidate.jsonl 1000 /1000 elapsed 969
+DONE scalar-logquiet-p1-candidate.jsonl search_seconds 27.422
+START scalar-logquiet-p1-reference.jsonl
+scalar-logquiet-p1-reference.jsonl 100 /1000 elapsed 973
+scalar-logquiet-p1-reference.jsonl 200 /1000 elapsed 977
+scalar-logquiet-p1-reference.jsonl 300 /1000 elapsed 980
+scalar-logquiet-p1-reference.jsonl 400 /1000 elapsed 984
+scalar-logquiet-p1-reference.jsonl 500 /1000 elapsed 988
+scalar-logquiet-p1-reference.jsonl 600 /1000 elapsed 992
+scalar-logquiet-p1-reference.jsonl 700 /1000 elapsed 996
+scalar-logquiet-p1-reference.jsonl 800 /1000 elapsed 1000
+scalar-logquiet-p1-reference.jsonl 900 /1000 elapsed 1003
+scalar-logquiet-p1-reference.jsonl 1000 /1000 elapsed 1007
+DONE scalar-logquiet-p1-reference.jsonl search_seconds 35.967
+START scalar-logquiet-p2-reference.jsonl
+scalar-logquiet-p2-reference.jsonl 100 /1000 elapsed 1012
+scalar-logquiet-p2-reference.jsonl 200 /1000 elapsed 1016
+scalar-logquiet-p2-reference.jsonl 300 /1000 elapsed 1019
+scalar-logquiet-p2-reference.jsonl 400 /1000 elapsed 1023
+scalar-logquiet-p2-reference.jsonl 500 /1000 elapsed 1027
+scalar-logquiet-p2-reference.jsonl 600 /1000 elapsed 1030
+scalar-logquiet-p2-reference.jsonl 700 /1000 elapsed 1035
+scalar-logquiet-p2-reference.jsonl 800 /1000 elapsed 1038
+scalar-logquiet-p2-reference.jsonl 900 /1000 elapsed 1041
+scalar-logquiet-p2-reference.jsonl 1000 /1000 elapsed 1046
+DONE scalar-logquiet-p2-reference.jsonl search_seconds 36.052
+START scalar-logquiet-p2-candidate.jsonl
+scalar-logquiet-p2-candidate.jsonl 100 /1000 elapsed 1049
+scalar-logquiet-p2-candidate.jsonl 200 /1000 elapsed 1052
+scalar-logquiet-p2-candidate.jsonl 300 /1000 elapsed 1054
+scalar-logquiet-p2-candidate.jsonl 400 /1000 elapsed 1058
+scalar-logquiet-p2-candidate.jsonl 500 /1000 elapsed 1060
+scalar-logquiet-p2-candidate.jsonl 600 /1000 elapsed 1063
+scalar-logquiet-p2-candidate.jsonl 700 /1000 elapsed 1066
+scalar-logquiet-p2-candidate.jsonl 800 /1000 elapsed 1069
+scalar-logquiet-p2-candidate.jsonl 900 /1000 elapsed 1072
+scalar-logquiet-p2-candidate.jsonl 1000 /1000 elapsed 1075
+DONE scalar-logquiet-p2-candidate.jsonl search_seconds 27.444
+START scalar-logquiet-p3-candidate.jsonl
+scalar-logquiet-p3-candidate.jsonl 100 /1000 elapsed 1078
+scalar-logquiet-p3-candidate.jsonl 200 /1000 elapsed 1081
+scalar-logquiet-p3-candidate.jsonl 300 /1000 elapsed 1084
+scalar-logquiet-p3-candidate.jsonl 400 /1000 elapsed 1087
+scalar-logquiet-p3-candidate.jsonl 500 /1000 elapsed 1090
+scalar-logquiet-p3-candidate.jsonl 600 /1000 elapsed 1093
+scalar-logquiet-p3-candidate.jsonl 700 /1000 elapsed 1096
+scalar-logquiet-p3-candidate.jsonl 800 /1000 elapsed 1099
+scalar-logquiet-p3-candidate.jsonl 900 /1000 elapsed 1101
+scalar-logquiet-p3-candidate.jsonl 1000 /1000 elapsed 1104
+DONE scalar-logquiet-p3-candidate.jsonl search_seconds 27.349
+START scalar-logquiet-p3-reference.jsonl
+scalar-logquiet-p3-reference.jsonl 100 /1000 elapsed 1109
+scalar-logquiet-p3-reference.jsonl 200 /1000 elapsed 1113
+scalar-logquiet-p3-reference.jsonl 300 /1000 elapsed 1116
+scalar-logquiet-p3-reference.jsonl 400 /1000 elapsed 1120
+scalar-logquiet-p3-reference.jsonl 500 /1000 elapsed 1124
+scalar-logquiet-p3-reference.jsonl 600 /1000 elapsed 1128
+scalar-logquiet-p3-reference.jsonl 700 /1000 elapsed 1132
+scalar-logquiet-p3-reference.jsonl 800 /1000 elapsed 1136
+scalar-logquiet-p3-reference.jsonl 900 /1000 elapsed 1139
+scalar-logquiet-p3-reference.jsonl 1000 /1000 elapsed 1143
+DONE scalar-logquiet-p3-reference.jsonl search_seconds 36.415

@@ -1,0 +1,41 @@
+{
+  "reference": "89d62c589687dba7b41e71e080da1b0c53010dc2",
+  "candidate": "6e4071d0e94fe51fd95618578fa6572ec4284f63",
+  "depth": 7,
+  "roots": 1000,
+  "passes": 4,
+  "seed": 20261116,
+  "cpu": 2,
+  "profiles": [
+    "default",
+    "logquiet"
+  ],
+  "architectures": [
+    "avx2",
+    "scalar"
+  ],
+  "order": [
+    "reference,candidate",
+    "candidate,reference",
+    "reference,candidate",
+    "candidate,reference"
+  ],
+  "tt_entries": 1048576,
+  "reset": "clearSearchCaches, untimed TT resize, resetDrawHistory each root",
+  "warmup": "depth5 startpos per process; excluded",
+  "timer": "steady_clock nanoseconds around searchBestMove only",
+  "governor": "powersave",
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "hashes": {
+    "harness.cpp": "e7ba8543ba71eafefd9ec7d5ec18e0f652cf0656eef2601bde61300979b6ac09",
+    "roots.fen": "24bae098cbece4ee7d8681458542194cd45b23cf24dde44fabde27303f5a6028",
+    "roots.json": "f288ea17c3e9f5b4666ababb3a589a1c9ccc32f2c59972edf685582a4ca834ec",
+    "weights.bin": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "stat-fields.json": "75b52c1af9a2c407507703edaeee77be59c3b42f279d321efa3933b0242336b2",
+    "run.py": "1b87257a95ce36f7bad24e922ceb9487fe2433b2338d39a74dd71bbd3e379e0a",
+    "reference-avx2": "adacc910ca8add22f81dea6446b578155f972953a804f6af9621d60a23480af8",
+    "reference-scalar": "63a0af9f4797a2a1818de59a63c2331269f10787fc51dadcb01966773bdd725a",
+    "candidate-avx2": "e6313d7527dee02df13cf2ebbf65a56c70df9d6108858a227877dcb4ab807d25",
+    "candidate-scalar": "91e490caa4a5c69d8ed8762f248cbfc82598a94de7e1d21fbac165889f4236f0"
+  }
+}

@@ -1,0 +1,18 @@
+make: Entering directory '/home/nicu/Sources/chilo/build/movegen-perf-20261116/candidate'
+mkdir -p build/release
+mkdir -p build/release-avx2
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -c -o build/release/attack.o attack.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -c -o build/release/movegen.o movegen.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -c -o build/release/make_unmake.o make_unmake.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -c -o build/release/perft_lib.o perft_lib.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -c -o build/release/eval.o eval.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -c -o build/release/search.o search.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/release-avx2/attack.avx2.o attack.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/release-avx2/movegen.avx2.o movegen.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/release-avx2/make_unmake.avx2.o make_unmake.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/release-avx2/perft_lib.avx2.o perft_lib.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/release-avx2/eval.avx2.o eval.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/release-avx2/search.avx2.o search.cpp
+g++ -std=c++17 -Wall -Wextra -pedantic  -O3 -DNDEBUG -o build/release/chilo chilo.cpp build/release/attack.o build/release/movegen.o build/release/make_unmake.o build/release/perft_lib.o build/release/eval.o build/release/search.o
+g++ -std=c++17 -Wall -Wextra -pedantic  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -o build/release-avx2/chilo chilo.cpp build/release-avx2/attack.avx2.o build/release-avx2/movegen.avx2.o build/release-avx2/make_unmake.avx2.o build/release-avx2/perft_lib.avx2.o build/release-avx2/eval.avx2.o build/release-avx2/search.avx2.o
+make: Leaving directory '/home/nicu/Sources/chilo/build/movegen-perf-20261116/candidate'

@@ -1,0 +1,802 @@
+{
+  "groups": {
+    "avx2-default": {
+      "positions": 1000,
+      "passes": 4,
+      "equivalence_mismatches": 0,
+      "total_seconds": {
+        "reference": 157.432537768,
+        "candidate": 112.377558097
+      },
+      "total_nodes_per_side": 169567660,
+      "aggregate_nps": {
+        "reference": 1077081.4115305876,
+        "candidate": 1508910.3453701644
+      },
+      "time_ratio": 0.7138140545165121,
+      "speedup": 1.400925063989291,
+      "pass_time_ratios": [
+        0.7187315443158827,
+        0.7028135248720466,
+        0.7197900921605985,
+        0.7140558968681112
+      ],
+      "ratio_of_per_root_medians": {
+        "median": 0.7263201077078559,
+        "geomean": 0.7350540156676872,
+        "p10": 0.6856365820367709,
+        "p90": 0.8083146305804557
+      },
+      "regressed_roots": 0,
+      "roots_under_1ms_reference": 7,
+      "phases": {
+        "opening": {
+          "positions": 170,
+          "total_seconds": {
+            "reference": 57.450098175,
+            "candidate": 41.18703425
+          },
+          "time_ratio": 0.7169184310971807
+        },
+        "middlegame": {
+          "positions": 463,
+          "total_seconds": {
+            "reference": 85.496433215,
+            "candidate": 60.314742651
+          },
+          "time_ratio": 0.7054650162928437
+        },
+        "endgame": {
+          "positions": 367,
+          "total_seconds": {
+            "reference": 14.486006378,
+            "candidate": 10.875781196
+          },
+          "time_ratio": 0.7507784348705745
+        }
+      },
+      "worst_regressions": [
+        {
+          "index": 970,
+          "fen": "3N4/8/k7/3n4/PK6/8/8/8 w - - 17 66",
+          "phase": "endgame",
+          "median_time_ratio": 0.9292511386105918,
+          "reference_ms": 3.709565,
+          "candidate_ms": 3.4471175,
+          "pass_ratios": [
+            0.9253649048644016,
+            0.8438649159579154,
+            1.1114648057633614,
+            0.934536122585289
+          ]
+        },
+        {
+          "index": 399,
+          "fen": "8/8/p5b1/8/8/2k5/K7/8 b - - 51 85",
+          "phase": "endgame",
+          "median_time_ratio": 0.9213434856690805,
+          "reference_ms": 2.760744,
+          "candidate_ms": 2.5435935,
+          "pass_ratios": [
+            0.9749662489903699,
+            0.8914433515929518,
+            0.9467997706883547,
+            0.8868541743884191
+          ]
+        },
+        {
+          "index": 74,
+          "fen": "7B/8/6R1/1knK4/8/8/8/8 b - - 12 63",
+          "phase": "endgame",
+          "median_time_ratio": 0.9134056660497365,
+          "reference_ms": 21.2882,
+          "candidate_ms": 19.4447625,
+          "pass_ratios": [
+            0.9374613334115914,
+            0.9657081951786497,
+            0.8404180407161586,
+            0.8824009586355724
+          ]
+        },
+        {
+          "index": 72,
+          "fen": "8/5k1p/8/5p2/8/6KP/5rP1/8 w - - 0 30",
+          "phase": "endgame",
+          "median_time_ratio": 0.8964632342076272,
+          "reference_ms": 2.4058845,
+          "candidate_ms": 2.156787,
+          "pass_ratios": [
+            1.307318669411457,
+            0.8617791403167089,
+            0.9251228223546658,
+            0.8687490842368862
+          ]
+        },
+        {
+          "index": 136,
+          "fen": "7k/8/5K2/7P/4B3/8/8/8 b - - 38 79",
+          "phase": "endgame",
+          "median_time_ratio": 0.8963415837967094,
+          "reference_ms": 2.9631265,
+          "candidate_ms": 2.6559735,
+          "pass_ratios": [
+            0.8953286511576766,
+            0.8808624650752227,
+            0.8963621727141466,
+            0.9134582655724065
+          ]
+        },
+        {
+          "index": 211,
+          "fen": "8/8/8/8/6k1/7p/7K/8 w - - 0 90",
+          "phase": "endgame",
+          "median_time_ratio": 0.8947455647805986,
+          "reference_ms": 0.7813875,
+          "candidate_ms": 0.699143,
+          "pass_ratios": [
+            0.8920712324484584,
+            0.8945838378574458,
+            0.8921292414047001,
+            1.0298108436639295
+          ]
+        },
+        {
+          "index": 882,
+          "fen": "8/8/4p3/5k2/7P/5K2/8/8 w - - 7 59",
+          "phase": "endgame",
+          "median_time_ratio": 0.8917220664885945,
+          "reference_ms": 1.362369,
+          "candidate_ms": 1.2148545,
+          "pass_ratios": [
+            0.8998872991779036,
+            0.8914581858593713,
+            0.8864372682248955,
+            0.8878921406277759
+          ]
+        },
+        {
+          "index": 679,
+          "fen": "8/8/8/5k2/7p/7K/8/8 w - - 0 59",
+          "phase": "endgame",
+          "median_time_ratio": 0.8905616737193471,
+          "reference_ms": 0.4755875,
+          "candidate_ms": 0.42354,
+          "pass_ratios": [
+            0.9078666910745133,
+            0.8928615280394606,
+            0.8773016418448335,
+            0.8936812644195008
+          ]
+        },
+        {
+          "index": 517,
+          "fen": "5k2/8/5p1p/4nP2/6P1/4K2P/8/8 w - - 5 39",
+          "phase": "endgame",
+          "median_time_ratio": 0.8894604219884469,
+          "reference_ms": 3.8980925,
+          "candidate_ms": 3.467199,
+          "pass_ratios": [
+            0.8594065961803957,
+            0.7150659541400968,
+            1.0985841898248627,
+            0.8803721578264595
+          ]
+        },
+        {
+          "index": 146,
+          "fen": "8/8/2k5/8/pK6/P7/8/8 b - - 6 47",
+          "phase": "endgame",
+          "median_time_ratio": 0.8838458973419305,
+          "reference_ms": 0.7572225,
+          "candidate_ms": 0.669268,
+          "pass_ratios": [
+            0.903349684577339,
+            0.8652800512235298,
+            0.8591779676986403,
+            0.9028692462814839
+          ]
+        }
+      ]
+    },
+    "avx2-logquiet": {
+      "positions": 1000,
+      "passes": 4,
+      "equivalence_mismatches": 0,
+      "total_seconds": {
+        "reference": 117.624005647,
+        "candidate": 83.657067574
+      },
+      "total_nodes_per_side": 117422828,
+      "aggregate_nps": {
+        "reference": 998289.6548549472,
+        "candidate": 1403621.1333385794
+      },
+      "time_ratio": 0.7112244402308676,
+      "speedup": 1.4060259229497147,
+      "pass_time_ratios": [
+        0.7100897703567774,
+        0.7102124899610541,
+        0.7111197643710212,
+        0.7134696118165066
+      ],
+      "ratio_of_per_root_medians": {
+        "median": 0.7236723526115931,
+        "geomean": 0.7308403690345905,
+        "p10": 0.6814407520695044,
+        "p90": 0.8043260034381523
+      },
+      "regressed_roots": 0,
+      "roots_under_1ms_reference": 8,
+      "phases": {
+        "opening": {
+          "positions": 170,
+          "total_seconds": {
+            "reference": 43.402108979,
+            "candidate": 31.112422233
+          },
+          "time_ratio": 0.7168412541439788
+        },
+        "middlegame": {
+          "positions": 463,
+          "total_seconds": {
+            "reference": 63.012571455,
+            "candidate": 44.287291104
+          },
+          "time_ratio": 0.7028326265914646
+        },
+        "endgame": {
+          "positions": 367,
+          "total_seconds": {
+            "reference": 11.209325213,
+            "candidate": 8.257354237
+          },
+          "time_ratio": 0.7366504298959534
+        }
+      },
+      "worst_regressions": [
+        {
+          "index": 338,
+          "fen": "3k4/8/8/1P2P3/np1K3p/7P/5P2/8 w - - 0 44",
+          "phase": "endgame",
+          "median_time_ratio": 0.9040297409936705,
+          "reference_ms": 1.857638,
+          "candidate_ms": 1.67936,
+          "pass_ratios": [
+            0.9295831046509808,
+            0.8723348232530866,
+            1.059829296665386,
+            0.8805610374737168
+          ]
+        },
+        {
+          "index": 882,
+          "fen": "8/8/4p3/5k2/7P/5K2/8/8 w - - 7 59",
+          "phase": "endgame",
+          "median_time_ratio": 0.9028124258429405,
+          "reference_ms": 1.0893265,
+          "candidate_ms": 0.9834575,
+          "pass_ratios": [
+            1.080711119478815,
+            0.9191985834747876,
+            0.8823689893655622,
+            0.882920496871617
+          ]
+        },
+        {
+          "index": 146,
+          "fen": "8/8/2k5/8/pK6/P7/8/8 b - - 6 47",
+          "phase": "endgame",
+          "median_time_ratio": 0.8962413388342158,
+          "reference_ms": 0.5047675,
+          "candidate_ms": 0.4523935,
+          "pass_ratios": [
+            0.8995371836940431,
+            0.8960255710795361,
+            0.8867430025950509,
+            0.9244169522035023
+          ]
+        },
+        {
+          "index": 211,
+          "fen": "8/8/8/8/6k1/7p/7K/8 w - - 0 90",
+          "phase": "endgame",
+          "median_time_ratio": 0.8883708455590559,
+          "reference_ms": 0.777391,
+          "candidate_ms": 0.6906115,
+          "pass_ratios": [
+            0.8934128846073994,
+            0.8920144688095167,
+            0.8834393816183829,
+            0.8933328193365586
+          ]
+        },
+        {
+          "index": 679,
+          "fen": "8/8/8/5k2/7p/7K/8/8 w - - 0 59",
+          "phase": "endgame",
+          "median_time_ratio": 0.8807005570990871,
+          "reference_ms": 0.350207,
+          "candidate_ms": 0.3084275,
+          "pass_ratios": [
+            0.873531355401265,
+            0.8767513029495778,
+            1.1434516056399047,
+            0.8790974164059795
+          ]
+        },
+        {
+          "index": 136,
+          "fen": "7k/8/5K2/7P/4B3/8/8/8 b - - 38 79",
+          "phase": "endgame",
+          "median_time_ratio": 0.8665691763718977,
+          "reference_ms": 1.940706,
+          "candidate_ms": 1.681756,
+          "pass_ratios": [
+            0.8680261969192985,
+            0.8670527255043402,
+            0.8659209032905482,
+            0.8652214426829757
+          ]
+        },
+        {
+          "index": 399,
+          "fen": "8/8/p5b1/8/8/2k5/K7/8 b - - 51 85",
+          "phase": "endgame",
+          "median_time_ratio": 0.8658372761705756,
+          "reference_ms": 2.3512045,
+          "candidate_ms": 2.0357605,
+          "pass_ratios": [
+            0.9056921386948196,
+            0.8250701186085709,
+            0.9195766693270414,
+            0.7903551196775922
+          ]
+        },
+        {
+          "index": 942,
+          "fen": "8/6p1/7p/3K3P/6P1/2k5/8/8 w - - 4 61",
+          "phase": "endgame",
+          "median_time_ratio": 0.8652806957408843,
+          "reference_ms": 1.105699,
+          "candidate_ms": 0.95674,
+          "pass_ratios": [
+            0.8689243986722429,
+            0.8664445996136468,
+            0.8634308953809833,
+            0.8659511740834425
+          ]
+        },
+        {
+          "index": 236,
+          "fen": "8/5p2/5p1p/R4P2/1k1K2P1/3p4/8/8 b - - 0 54",
+          "phase": "endgame",
+          "median_time_ratio": 0.8627600966428483,
+          "reference_ms": 0.7791575,
+          "candidate_ms": 0.672226,
+          "pass_ratios": [
+            0.8620448764873812,
+            0.8592282490923749,
+            0.916703562340967,
+            0.8653188068656421
+          ]
+        },
+        {
+          "index": 3,
+          "fen": "4n3/4n3/8/8/8/k5Kp/7N/8 w - - 2 65",
+          "phase": "endgame",
+          "median_time_ratio": 0.8623915020318208,
+          "reference_ms": 1.266844,
+          "candidate_ms": 1.0925155,
+          "pass_ratios": [
+            0.8718770371042496,
+            0.8583990741178138,
+            0.8617855622530317,
+            0.8620968262693112
+          ]
+        }
+      ]
+    },
+    "scalar-default": {
+      "positions": 1000,
+      "passes": 4,
+      "equivalence_mismatches": 0,
+      "total_seconds": {
+        "reference": 196.466599667,
+        "candidate": 150.810006811
+      },
+      "total_nodes_per_side": 169567660,
+      "aggregate_nps": {
+        "reference": 863086.4497446782,
+        "candidate": 1124379.3670303836
+      },
+      "time_ratio": 0.7676114264033408,
+      "speedup": 1.302742462661767,
+      "pass_time_ratios": [
+        0.7747123052206619,
+        0.7710047727779868,
+        0.7692548301140119,
+        0.7556114329230582
+      ],
+      "ratio_of_per_root_medians": {
+        "median": 0.7808622766741771,
+        "geomean": 0.7872313718682105,
+        "p10": 0.7356310268564619,
+        "p90": 0.853887902714093
+      },
+      "regressed_roots": 0,
+      "roots_under_1ms_reference": 3,
+      "phases": {
+        "opening": {
+          "positions": 170,
+          "total_seconds": {
+            "reference": 71.11271609,
+            "candidate": 54.648231966
+          },
+          "time_ratio": 0.768473417564833
+        },
+        "middlegame": {
+          "positions": 463,
+          "total_seconds": {
+            "reference": 105.928139935,
+            "candidate": 80.630928949
+          },
+          "time_ratio": 0.7611851675907556
+        },
+        "endgame": {
+          "positions": 367,
+          "total_seconds": {
+            "reference": 19.425743642,
+            "candidate": 15.530845896
+          },
+          "time_ratio": 0.7994981392846696
+        }
+      },
+      "worst_regressions": [
+        {
+          "index": 507,
+          "fen": "8/1R3pk1/6p1/7p/7P/5PK1/6P1/2r5 w - - 3 80",
+          "phase": "endgame",
+          "median_time_ratio": 0.9230951304630699,
+          "reference_ms": 11.810507,
+          "candidate_ms": 10.9022215,
+          "pass_ratios": [
+            0.9218933460881821,
+            0.92267752424316,
+            0.8345410426582442,
+            0.9509861864869279
+          ]
+        },
+        {
+          "index": 136,
+          "fen": "7k/8/5K2/7P/4B3/8/8/8 b - - 38 79",
+          "phase": "endgame",
+          "median_time_ratio": 0.9157462554925246,
+          "reference_ms": 4.3792475,
+          "candidate_ms": 4.0102795,
+          "pass_ratios": [
+            0.9663933669769121,
+            0.9005131909052863,
+            0.913334202306021,
+            0.72072202395307
+          ]
+        },
+        {
+          "index": 399,
+          "fen": "8/8/p5b1/8/8/2k5/K7/8 b - - 51 85",
+          "phase": "endgame",
+          "median_time_ratio": 0.9140973600433726,
+          "reference_ms": 3.9536445,
+          "candidate_ms": 3.614016,
+          "pass_ratios": [
+            0.9096508428215987,
+            0.8985211602778175,
+            0.9064972552709095,
+            0.9731798632430639
+          ]
+        },
+        {
+          "index": 695,
+          "fen": "8/8/8/2p3P1/1k3P2/4PK2/2p3r1/7R b - - 1 48",
+          "phase": "endgame",
+          "median_time_ratio": 0.9112072420483862,
+          "reference_ms": 6.1044055,
+          "candidate_ms": 5.5623785,
+          "pass_ratios": [
+            0.8215382755045914,
+            0.8153129940514504,
+            1.2070116730191964,
+            0.9985526913271765
+          ]
+        },
+        {
+          "index": 211,
+          "fen": "8/8/8/8/6k1/7p/7K/8 w - - 0 90",
+          "phase": "endgame",
+          "median_time_ratio": 0.9105943387680955,
+          "reference_ms": 1.1094935,
+          "candidate_ms": 1.0102985,
+          "pass_ratios": [
+            0.9141258239898035,
+            0.9102173991419403,
+            0.910971269221375,
+            0.9080831834657151
+          ]
+        },
+        {
+          "index": 102,
+          "fen": "7r/8/8/8/8/3K4/8/6Rk b - - 0 122",
+          "phase": "endgame",
+          "median_time_ratio": 0.9089676330466365,
+          "reference_ms": 6.036342,
+          "candidate_ms": 5.4868395,
+          "pass_ratios": [
+            1.0561578950344777,
+            0.8837779786613935,
+            0.8831374534988627,
+            0.9249871900956639
+          ]
+        },
+        {
+          "index": 770,
+          "fen": "1b6/8/8/8/8/5k1p/8/6K1 b - - 5 99",
+          "phase": "endgame",
+          "median_time_ratio": 0.9077210485516976,
+          "reference_ms": 4.126797,
+          "candidate_ms": 3.7459805,
+          "pass_ratios": [
+            1.1770869520805054,
+            0.9116850103255506,
+            0.9038516467185246,
+            0.9116119497570567
+          ]
+        },
+        {
+          "index": 18,
+          "fen": "8/8/3K4/P7/r7/3k4/8/8 w - - 3 46",
+          "phase": "endgame",
+          "median_time_ratio": 0.9051376453187868,
+          "reference_ms": 7.54548,
+          "candidate_ms": 6.829698,
+          "pass_ratios": [
+            0.8941520608548645,
+            0.9403969468734009,
+            0.8944970377222203,
+            0.8914348681670294
+          ]
+        },
+        {
+          "index": 235,
+          "fen": "8/8/1n6/1k2N3/8/PK6/8/8 b - - 18 56",
+          "phase": "endgame",
+          "median_time_ratio": 0.9047809350413132,
+          "reference_ms": 8.4414345,
+          "candidate_ms": 7.637649,
+          "pass_ratios": [
+            1.1902402077933893,
+            0.8501888394430523,
+            0.8872704279950538,
+            0.9199194888851375
+          ]
+        },
+        {
+          "index": 83,
+          "fen": "8/8/6kn/8/6P1/5K2/1B6/8 w - - 16 66",
+          "phase": "endgame",
+          "median_time_ratio": 0.9012637251060313,
+          "reference_ms": 6.716888,
+          "candidate_ms": 6.0536875,
+          "pass_ratios": [
+            0.8828291101790883,
+            0.8941542027221372,
+            0.9067950058425542,
+            0.9193870043486323
+          ]
+        }
+      ]
+    },
+    "scalar-logquiet": {
+      "positions": 1000,
+      "passes": 4,
+      "equivalence_mismatches": 0,
+      "total_seconds": {
+        "reference": 144.505675339,
+        "candidate": 109.585579569
+      },
+      "total_nodes_per_side": 117422828,
+      "aggregate_nps": {
+        "reference": 812582.8118828858,
+        "candidate": 1071517.1509045614
+      },
+      "time_ratio": 0.7583479286326994,
+      "speedup": 1.3186559391056807,
+      "pass_time_ratios": [
+        0.7587602960469763,
+        0.7624244682026204,
+        0.7612393854245946,
+        0.7510503945602873
+      ],
+      "ratio_of_per_root_medians": {
+        "median": 0.7740483544939406,
+        "geomean": 0.7796920279536135,
+        "p10": 0.7325740366904221,
+        "p90": 0.8487243065569029
+      },
+      "regressed_roots": 0,
+      "roots_under_1ms_reference": 5,
+      "phases": {
+        "opening": {
+          "positions": 170,
+          "total_seconds": {
+            "reference": 52.903698305,
+            "candidate": 40.161679372
+          },
+          "time_ratio": 0.7591469152205615
+        },
+        "middlegame": {
+          "positions": 463,
+          "total_seconds": {
+            "reference": 76.983429836,
+            "candidate": 57.882672812
+          },
+          "time_ratio": 0.751884826842726
+        },
+        "endgame": {
+          "positions": 367,
+          "total_seconds": {
+            "reference": 14.618547198,
+            "candidate": 11.541227385
+          },
+          "time_ratio": 0.7894920903343243
+        }
+      },
+      "worst_regressions": [
+        {
+          "index": 517,
+          "fen": "5k2/8/5p1p/4nP2/6P1/4K2P/8/8 w - - 5 39",
+          "phase": "endgame",
+          "median_time_ratio": 0.9547423176954223,
+          "reference_ms": 2.6170695,
+          "candidate_ms": 2.498627,
+          "pass_ratios": [
+            1.0266412199468808,
+            1.1748950374044693,
+            0.8810938766388672,
+            0.8769302011876523
+          ]
+        },
+        {
+          "index": 338,
+          "fen": "3k4/8/8/1P2P3/np1K3p/7P/5P2/8 w - - 0 44",
+          "phase": "endgame",
+          "median_time_ratio": 0.9141982464233114,
+          "reference_ms": 2.6306805,
+          "candidate_ms": 2.4049635,
+          "pass_ratios": [
+            0.8518067224616672,
+            1.1970050265607175,
+            0.9176787584804083,
+            0.9127990840701954
+          ]
+        },
+        {
+          "index": 211,
+          "fen": "8/8/8/8/6k1/7p/7K/8 w - - 0 90",
+          "phase": "endgame",
+          "median_time_ratio": 0.9051703721487038,
+          "reference_ms": 1.0788295,
+          "candidate_ms": 0.9765245,
+          "pass_ratios": [
+            0.9091896746396302,
+            0.9030461725484964,
+            0.9072962519577561,
+            0.8995658013816334
+          ]
+        },
+        {
+          "index": 679,
+          "fen": "8/8/8/5k2/7p/7K/8/8 w - - 0 59",
+          "phase": "endgame",
+          "median_time_ratio": 0.9020133123072344,
+          "reference_ms": 0.473697,
+          "candidate_ms": 0.427281,
+          "pass_ratios": [
+            0.9281152044221241,
+            0.912388719628627,
+            0.898102350377626,
+            0.8882573807657801
+          ]
+        },
+        {
+          "index": 882,
+          "fen": "8/8/4p3/5k2/7P/5K2/8/8 w - - 7 59",
+          "phase": "endgame",
+          "median_time_ratio": 0.9011848874693595,
+          "reference_ms": 1.514743,
+          "candidate_ms": 1.3650635,
+          "pass_ratios": [
+            0.9059190294413187,
+            0.8994689564068692,
+            0.9033008716593214,
+            0.889730540413694
+          ]
+        },
+        {
+          "index": 146,
+          "fen": "8/8/2k5/8/pK6/P7/8/8 b - - 6 47",
+          "phase": "endgame",
+          "median_time_ratio": 0.9010263691008729,
+          "reference_ms": 0.6913205,
+          "candidate_ms": 0.622898,
+          "pass_ratios": [
+            0.9024616323443712,
+            1.3645070666032761,
+            0.9009629667200441,
+            0.896487958466694
+          ]
+        },
+        {
+          "index": 327,
+          "fen": "8/8/2Bp4/3Pk3/8/5K2/8/2b5 w - - 7 63",
+          "phase": "endgame",
+          "median_time_ratio": 0.898821719451711,
+          "reference_ms": 3.9253385,
+          "candidate_ms": 3.5281795,
+          "pass_ratios": [
+            1.0117355711603195,
+            0.8312731553786483,
+            0.9160210248087841,
+            0.8817845015305881
+          ]
+        },
+        {
+          "index": 911,
+          "fen": "8/4k3/3pp1p1/p1p1p3/PbP1P1BP/3P4/4KP2/8 w - - 54 85",
+          "phase": "middlegame",
+          "median_time_ratio": 0.8970416958621533,
+          "reference_ms": 2.974204,
+          "candidate_ms": 2.667985,
+          "pass_ratios": [
+            0.9485613605187103,
+            0.9116570849065008,
+            0.8721419459040386,
+            0.8733890064861992
+          ]
+        },
+        {
+          "index": 399,
+          "fen": "8/8/p5b1/8/8/2k5/K7/8 b - - 51 85",
+          "phase": "endgame",
+          "median_time_ratio": 0.8962449212517732,
+          "reference_ms": 3.1103875,
+          "candidate_ms": 2.787669,
+          "pass_ratios": [
+            0.29305779979577806,
+            0.8858999363197175,
+            0.9089312576277921,
+            0.8852384855615413
+          ]
+        },
+        {
+          "index": 643,
+          "fen": "8/5k2/8/5Pp1/8/5K2/8/8 b - - 2 68",
+          "phase": "endgame",
+          "median_time_ratio": 0.8948436979316955,
+          "reference_ms": 1.5889585,
+          "candidate_ms": 1.4218695,
+          "pass_ratios": [
+            0.9521907632887242,
+            0.8810629607209037,
+            0.8896567079410465,
+            0.8884594845804881
+          ]
+        }
+      ]
+    }
+  },
+  "phase_definition": "opening: game ply <=20; otherwise endgame: <=12 pieces; otherwise middlegame",
+  "corpus_phase_counts": {
+    "middlegame": 463,
+    "endgame": 367,
+    "opening": 170
+  }
+}

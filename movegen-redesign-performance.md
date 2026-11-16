@@ -4,6 +4,8 @@ Decision recorded 2026-11-15. Branch: `exp/movegen-state-redesign`.
 Implementation: `8df4086`; version bump: `8444bbe`.
 Pre-redesign reference: `89d62c589687dba7b41e71e080da1b0c53010dc2`.
 
+**Execution update, 2026-11-16:** the operator freed the host and authorized the performance run. It completed; see [results and evidence](movegen-redesign-performance-results.md). The historical deferral below is no longer pending. Integration has not been performed.
+
 ## Decision: no separate SPRT for this refactor
 
 The change is intended to preserve search behavior while improving move
