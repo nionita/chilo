@@ -654,6 +654,7 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
     target.qcheckNodes += source.qcheckNodes;
     target.qnormalNodes += source.qnormalNodes;
     target.qMovesGenerated += source.qMovesGenerated;
+    target.qUnderpromotionsOmitted += source.qUnderpromotionsOmitted;
     target.qSeeSkipped += source.qSeeSkipped;
     target.qDeltaSkipped += source.qDeltaSkipped;
     target.qMovesSearched += source.qMovesSearched;
@@ -783,8 +784,12 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
     }
 
     Move moves[MAX_MOVES];
-    int moveCount = inCheckNow ? genLegalMoves(pos, moves) : genLegalNoisyMoves(pos, moves);
+    int moveCount = genLegalQsMoves(pos, moves, inCheckNow, activeSearch->searchParameters.qsPromotionPolicy);
     stats.qMovesGenerated += moveCount;
+    if (activeSearch->searchParameters.qsPromotionPolicy == QsPromotionPolicy::QueenOnly) {
+        for (int i = 0; i < moveCount; ++i)
+            if (moves[i].promotion() != EMPTY) stats.qUnderpromotionsOmitted += 3;
+    }
     if (moveCount == 0) {
         if (inCheckNow) {
             int score = terminalScore(pos, ply);
@@ -1117,7 +1122,7 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
     Move moves[MAX_MOVES];
     bool qsMode = mode == MoveOrderingMode::Quiescence;
     bool inCheckNow = inCheck(pos, pos.state.sideToMove);
-    int moveCount = qsMode ? (inCheckNow ? genLegalMoves(pos, moves) : genLegalNoisyMoves(pos, moves))
+    int moveCount = qsMode ? (genLegalQsMoves(pos, moves, inCheckNow, activeSearch->searchParameters.qsPromotionPolicy))
                            : genLegalMoves(pos, moves);
 
     std::vector<Move> filteredQsMoves;

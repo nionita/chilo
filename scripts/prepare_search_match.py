@@ -37,7 +37,7 @@ def load_profile(path, weights_hash, source):
     search = profile['search']
     expected = {'lmr_scheme', 'futility_margins', 'futility_margins_indexing',
                 'reverse_futility_enabled', 'nmp_scheme'}
-    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters'}:
+    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy'}:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] not in ('legacy', 'log_quiet') or
         search['futility_margins_indexing'] != 'depth_1_first' or
@@ -157,17 +157,20 @@ def nmp_diagnostic(profile):
 
 def policy_values(profile):
     search = profile['search']
+    qs = search.get('qs_promotion_policy', 'all')
+    if qs not in ('all', 'queen_only'):
+        raise ValueError('unsupported QS promotion policy')
     pawn = search.get('lmr_passed_pawn_policy', 'exclude_all')
     pv = search.get('lmr_pv_policy', 'exclude')
     if pawn not in ('exclude_all', 'exclude_rank_6_7') or pv not in (
             'exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
         raise ValueError('unsupported LMR policy')
-    return {'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
+    return {'qs_promotion_policy': qs, 'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
 
 
 def uci_options(profile):
     policy = policy_values(profile)
-    return {'option.LMR': profile['search']['lmr_scheme'],
+    return {'option.QSPromotions': policy['qs_promotion_policy'], 'option.LMR': profile['search']['lmr_scheme'],
             'option.LMRPassedPawnPolicy': policy['lmr_passed_pawn_policy'],
             'option.LMRPVPolicy': policy['lmr_pv_policy']}
 

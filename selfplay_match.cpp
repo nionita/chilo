@@ -163,7 +163,10 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"qs_promotion_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        const auto qs=parameters.value("qs_promotion_policy",json("all"));
+        require(qs.is_string() && (qs=="all" || qs=="queen_only"),"invalid qs_promotion_policy");
+        s.players[i].parameters.qsPromotionPolicy=qs=="all" ? QsPromotionPolicy::All : QsPromotionPolicy::QueenOnly;
         const auto lmr=parameters.value("lmr_scheme",json("legacy"));
         require(lmr.is_string() && (lmr=="legacy" || lmr=="log_quiet"),
                 "lmr_scheme must be legacy or log_quiet");
@@ -196,6 +199,7 @@ Settings settings(const fs::path& path) {
         s.players[i].parameters.futilityMargins.fill(0);
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
+        effectivePlayers.back()["parameters"]["qs_promotion_policy"]=qs;
         effectivePlayers.back()["parameters"]["lmr_scheme"]=lmr;
         effectivePlayers.back()["parameters"]["lmr_passed_pawn_policy"]=pawnPolicy;
         effectivePlayers.back()["parameters"]["lmr_pv_policy"]=pvPolicy;

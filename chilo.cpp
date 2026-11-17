@@ -108,6 +108,7 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " qnodes " << result.stats.qnodes
               << " qcheck " << result.stats.qcheckNodes
               << " qnormal " << result.stats.qnormalNodes
+              << " q_underpromotions_omitted " << result.stats.qUnderpromotionsOmitted
               << " qgen " << result.stats.qMovesGenerated
               << " qsee_skip " << result.stats.qSeeSkipped
               << " qdelta_skip " << result.stats.qDeltaSkipped
@@ -373,6 +374,7 @@ int main(int argc, char** argv) {
             std::cout << "id author Nicu Ionita, Codex & Kilo\n";
             std::cout << "option name LMR type combo default legacy var legacy var log_quiet\n";
             std::cout << "option name LMRPassedPawnPolicy type combo default exclude_all var exclude_all var exclude_rank_6_7\n";
+            std::cout << "option name QSPromotions type combo default all var all var queen_only\n";
             std::cout << "option name LMRPVPolicy type combo default exclude var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "uciok\n";
             std::cout.flush();
@@ -383,7 +385,7 @@ int main(int argc, char** argv) {
             std::cout.flush();
         } else if (command == "setoption") {
             if (tokens.size() >= 3 && tokens[1] == "name" &&
-                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy")) {
+                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy" || tokens[2] == "QSPromotions")) {
                 SearchParameters selected = uciParameters;
                 bool valid = tokens.size() == 5 && tokens[3] == "value";
                 if (valid && tokens[2] == "LMR") {
@@ -391,6 +393,9 @@ int main(int argc, char** argv) {
                     if (valid) selected.lmrScheme = tokens[4] == "legacy" ? LmrScheme::Legacy : LmrScheme::LogQuiet;
                 } else if (valid && tokens[2] == "LMRPassedPawnPolicy") {
                     valid = chilo_search_detail::parseLmrPassedPawnPolicy(tokens[4], selected.lmrPassedPawnPolicy);
+                } else if (valid && tokens[2] == "QSPromotions") {
+                    valid = tokens[4] == "all" || tokens[4] == "queen_only";
+                    if (valid) selected.qsPromotionPolicy = tokens[4] == "all" ? QsPromotionPolicy::All : QsPromotionPolicy::QueenOnly;
                 } else if (valid) {
                     valid = chilo_search_detail::parseLmrPvPolicy(tokens[4], selected.lmrPvPolicy);
                 }
@@ -399,7 +404,8 @@ int main(int argc, char** argv) {
                     std::cout << "info string invalid " << tokens[2] << " value\n" << std::flush;
                 } else if (selected.lmrScheme != uciParameters.lmrScheme ||
                            selected.lmrPassedPawnPolicy != uciParameters.lmrPassedPawnPolicy ||
-                           selected.lmrPvPolicy != uciParameters.lmrPvPolicy) {
+                           selected.lmrPvPolicy != uciParameters.lmrPvPolicy ||
+                           selected.qsPromotionPolicy != uciParameters.qsPromotionPolicy) {
                     stopAndJoinSearch();
                     clearSearchCaches();
                     uciParameters = selected;
@@ -433,6 +439,7 @@ int main(int argc, char** argv) {
                     std::cout << "legacy\n";
                 }
                 std::cout << "info string LMR " << (uciParameters.lmrScheme == LmrScheme::Legacy ? "legacy" : "log_quiet") << " passed_pawn_policy " << chilo_search_detail::lmrPassedPawnPolicyName(uciParameters.lmrPassedPawnPolicy)
+                          << " qs_promotions " << (uciParameters.qsPromotionPolicy == QsPromotionPolicy::All ? "all" : "queen_only")
                           << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
             }
             Position searchPos = currentPos;

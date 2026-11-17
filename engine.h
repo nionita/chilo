@@ -243,11 +243,15 @@ static_assert(CHILO_FUTILITY_MAX_DEPTH >= 0 && CHILO_FUTILITY_MAX_DEPTH <= MAX_F
 
 enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
+enum class QsPromotionPolicy { All, QueenOnly };
+int genLegalQsMoves(const Position&, Move*, bool inCheck, QsPromotionPolicy);
+
 enum class LmrScheme { Legacy, LogQuiet };
 enum class LmrPassedPawnPolicy { ExcludeAll, ExcludeRank67 };
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
+    QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
     LmrScheme lmrScheme = LmrScheme::Legacy;
     LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
     LmrPvPolicy lmrPvPolicy = LmrPvPolicy::Exclude;
@@ -325,6 +329,7 @@ struct SearchStats {
     uint64_t qcheckNodes = 0;
     uint64_t qnormalNodes = 0;
     uint64_t qMovesGenerated = 0;
+    uint64_t qUnderpromotionsOmitted = 0;
     uint64_t qSeeSkipped = 0;
     uint64_t qDeltaSkipped = 0;
     uint64_t qMovesSearched = 0;

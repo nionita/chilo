@@ -32,6 +32,16 @@ class PreparationTests(unittest.TestCase):
         with mock.patch.object(prep.subprocess, 'run'), mock.patch.object(prep, 'run', return_value='abc'):
             return prep.load_profile(self.path, self.profile['network']['sha256'], 'abc')
 
+    def test_qs_policy(self):
+        self.assertEqual(prep.parameters(self.load())['qs_promotion_policy'], 'all')
+        self.profile['search']['qs_promotion_policy'] = 'queen_only'
+        profile = self.load()
+        self.assertEqual(prep.parameters(profile)['qs_promotion_policy'], 'queen_only')
+        self.assertEqual(prep.uci_options(profile)['option.QSPromotions'], 'queen_only')
+        self.profile['search']['qs_promotion_policy'] = 'invalid'
+        with self.assertRaises(ValueError):
+            self.load()
+
     def test_current_profiles_and_margin_indexing(self):
         for scheme in ('legacy', 'log_quiet'):
             self.profile['search']['lmr_scheme'] = scheme

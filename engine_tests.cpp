@@ -1718,6 +1718,35 @@ int testGatedNullMoveFormulas() {
 
 #include "movegen_redesign_tests.h"
 
+int testQsQueenPromotions() {
+    int failures = 0;
+    for (const char* fen : {
+        "1r5k/P7/8/8/8/8/8/7K w - - 0 1",
+        "7k/8/8/8/8/8/p7/1R5K b - - 0 1",
+        "r6k/1P6/8/8/8/8/8/K7 w - - 0 1",
+        "k7/8/8/8/8/8/1p6/R6K b - - 0 1"}) {
+        Position pos = parseFEN(fen);
+        Move all[MAX_MOVES], queens[MAX_MOVES], normal[MAX_MOVES];
+        bool check = inCheck(pos, pos.state.sideToMove);
+        int n = genLegalQsMoves(pos, all, check, QsPromotionPolicy::All);
+        int q = genLegalQsMoves(pos, queens, check, QsPromotionPolicy::QueenOnly);
+        int j = 0, promotions = 0;
+        for (int i = 0; i < n; ++i) {
+            Piece pr = all[i].promotion();
+            if (pr != EMPTY) ++promotions;
+            if (pr != EMPTY && pr != W_QUEEN && pr != B_QUEEN) continue;
+            if (j >= q || moveToUCI(all[i]) != moveToUCI(queens[j])) ++failures;
+            ++j;
+        }
+        if (j != q || promotions == 0) ++failures;
+        int legal = genLegalMoves(pos, normal);
+        int count = 0;
+        for (int i = 0; i < legal; ++i) if (normal[i].promotion() != EMPTY) ++count;
+        if (count < 4) ++failures;
+    }
+    return failures;
+}
+
 int main() {
     std::cout << "=== Engine Regression Tests ===\n\n";
     
@@ -1739,6 +1768,7 @@ int main() {
     failures += testEvaluation();
     failures += testIncrementalNnueAccumulator();
     failures += testLegalNoisyMoveGeneration();
+    failures += testQsQueenPromotions();
     failures += testStaticExchangeEval();
     failures += testSearchPrefersWinningCapture();
     failures += testSearchAvoidsPoisonedCapture();
