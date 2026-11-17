@@ -46,3 +46,10 @@ Bounded conversion replay settings, hashes, annotated games and outcomes are
 recorded under `experiments/evidence/rule50-eval-damping-20261117/`. These ten
 fixed endgame starts are diagnostic evidence, with no strength or baseline
 acceptance implied. No DTZ, target redesign or large strength match is included.
+
+Implementation validation passed (68 targeted Python checks, engine/state
+suites, match-statistics checks, perft, Linux and Windows scalar/AVX2 builds).
+The completed [conversion replay](evidence/rule50-eval-damping-20261117/README.md)
+converted KBBK 5/5 and KBNK 1/5 both off and on. Damping prolonged three KBBK
+lines and changed one KBNK draw to insufficient material; it showed no
+conversion improvement on these starts. It remains disabled and unadopted.

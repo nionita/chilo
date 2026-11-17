@@ -1,0 +1,76 @@
+=== Engine Regression Tests ===
+
+Test: Packed moves, legality oracle and restoration
+  PASS
+Test 1: Mirror Position Test
+  D1: pos5=6, pos6=6, expected=6 PASS
+  D2: pos5=264, pos6=264, expected=264 PASS
+  D3: pos5=9467, pos6=9467, expected=9467 PASS
+  D4: pos5=422333, pos6=422333, expected=422333 PASS
+Test 2: Color Swap Test (flipped position should compile/run)
+  Flipped FEN: RNBQKBNR/PPPPPPPP/8/8/8/8/pppppppp/rnbqkbnr B KQkq - 0 1
+  Original moves: 20
+  Flipped moves: 4
+  PASS (no crash)
+Test 3: En Passant Test
+  Starting position moves: 20
+  PASS
+Test 4: Castling Rights Test
+  White castling moves: 2
+  Black castling moves: 2
+  PASS
+Test 5: In Check After Move Test
+  Total moves generated: 20
+  Illegal moves (leave king in check): 0
+  PASS (all generated moves are legal)
+Test 6: Castling Rights Update Test
+  PASS
+Test 7: FEN Counter Parsing Test
+  PASS
+Test 8: Hash Round-Trip Test
+  PASS
+Test 9: Legal Move / Terminal Helpers Test
+  PASS
+Test 10: UCI Move Helper Test
+  PASS
+Test 11: Draw History / 50-Move Rule Test
+  PASS
+Test 12: FEN Round-Trip Test
+  PASS
+Test 13: Search Sample Hook Test
+  PASS
+Test 14: Evaluation Test
+  PASS
+Test 15: Incremental NNUE Accumulator Test
+  PASS
+Test 16: Legal Noisy Move Generation Test
+  PASS
+Test 17: Static Exchange Evaluation Test
+  PASS
+Test 18: Search Prefers Winning Capture Test
+  PASS
+Test 19: Search Avoids Poisoned Capture Test
+  PASS
+Test 20: Search Prefers Quiet Promotion Test
+  PASS
+Test 21: Mate Score Helper Test
+  PASS
+Test 22: Search Finds Mate In One For Both Sides Test
+  PASS
+Test 23: Fixed Node Search Limit Test
+  PASS
+Test: Reverse Futility Decisions
+  PASS
+Test: Reverse Futility Search and Context Isolation (linear)
+  PASS (eligible=3355, cutoffs=674)
+Test: Reverse Futility Search and Context Isolation (tt_nonlinear)
+  PASS (eligible=6092, cutoffs=4060)
+Test: Gated Dynamic NMP Formulas
+  PASS
+Test: Log Quiet LMR Rules and Isolation
+  PASS
+Test 24: NNUE Perspective Symmetry With Runtime Weights Test
+  PASS
+
+=== Summary ===
+All tests PASSED
