@@ -134,7 +134,7 @@ bool isValidMove(const Move& move) {
 void setLeaf(SearchLeaf* leaf, const Position& pos, int score, bool inCheck = false, bool terminal = false) {
     if (leaf == nullptr) return;
     leaf->pos = pos;
-    leaf->score = score;
+    leaf->score = terminal ? score : evaluate(pos);
     leaf->valid = true;
     leaf->inCheck = inCheck;
     leaf->terminal = terminal;
@@ -464,7 +464,7 @@ TTEntry& ttEntry(uint64_t key) {
 }
 
 uint64_t searchTTKey(const Position& pos) {
-    if (!activeSearch->useSyzygy) return pos.state.hashKey;
+    if (!activeSearch->useSyzygy && !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
     uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
     if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
     return pos.state.hashKey ^ splitmix64(salt);
@@ -649,6 +649,9 @@ void prepareChildSearchNnue(SearchNnueState& state, int parentNnuePly, const Nnu
 int evaluateSearchPosition(const Position& pos, const SearchNnueState& state, int nnuePly) {
     int score = __builtin_popcountll(pos.occupancyAll) <= NNUE_REBUILD_PIECE_THRESHOLD
         ? evaluate(pos) : evaluateWithAccumulator(pos, searchNnueFrame(state, nnuePly));
+    if (activeSearch->searchParameters.rule50EvalDamping)
+        score = static_cast<int>(static_cast<int64_t>(score) *
+            (200 - std::clamp(pos.state.halfMove, 0, 100)) / 200);
     return activeSearch->useSyzygy ? std::clamp(score, -SEARCH_TB_SCORE + 1, SEARCH_TB_SCORE - 1) : score;
 }
 
@@ -817,14 +820,17 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
 
 int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
                uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
+    if (isDrawByFiftyMove(pos)) {
+        Move legal[MAX_MOVES];
+        const bool checked = inCheck(pos, pos.state.sideToMove);
+        const int score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
+        setLeaf(leaf, pos, score, checked, true);
+        return score;
+    }
     if (shouldStop()) {
         int score = evaluateSearchPosition(pos, nnueState, nnuePly);
         setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
         return score;
-    }
-    if (isDrawByFiftyMove(pos)) {
-        setLeaf(leaf, pos, 0, inCheck(pos, pos.state.sideToMove), true);
-        return 0;
     }
 
     countNode(nodes);
@@ -945,6 +951,13 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
               int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
     pvLength[ply] = 0;
+    if (allowDrawChecks && isDrawByFiftyMove(pos)) {
+        Move legal[MAX_MOVES];
+        const bool checked = inCheck(pos, pos.state.sideToMove);
+        const int score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
+        setLeaf(leaf, pos, score, checked, true);
+        return score;
+    }
     if (shouldStop()) {
         int score = evaluateSearchPosition(pos, nnueState, nnuePly);
         setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
@@ -1255,7 +1268,8 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     if (activeSearch->tt.empty()) activeSearch->tt.resize(TT_SIZE);
     const bool useTb = limits.useSyzygy && syzygyAvailable();
-    if (activeSearch->tbGeneration != syzygyGeneration() || activeSearch->useSyzygy != useTb) {
+    if (activeSearch->tbGeneration != syzygyGeneration() || activeSearch->useSyzygy != useTb ||
+        activeSearch->searchParameters.rule50EvalDamping != limits.parameters.rule50EvalDamping) {
         for (auto& entry : activeSearch->tt) entry = TTEntry{};
         for (auto& row : activeSearch->killers) std::fill(std::begin(row), std::end(row), Move{});
         for (auto& side : activeSearch->history) for (auto& from : side) std::fill(std::begin(from), std::end(from), 0);

@@ -136,6 +136,32 @@ class Syzygy(unittest.TestCase):
         meta=json.loads(Path(str(out)+'.metadata.json').read_text())
         self.assertEqual(meta['termination_counts'],{'maxplies':1})
 
+    def test_rule50_uci_and_training(self):
+        commands=['uci','setoption name Rule50EvalDamping value true',
+                  f'position fen {ROOK.replace("0 1", "50 1")}','go depth 1',
+                  'setoption name Rule50EvalDamping value invalid','go depth 1',
+                  'setoption name Rule50EvalDamping value false','go depth 1','quit']
+        r=subprocess.run([str(BIN/'chilo'),'--sync-search'],input='\n'.join(commands)+'\n',
+                         text=True,capture_output=True,timeout=30)
+        self.assertEqual(r.returncode,0,r.stderr)
+        self.assertIn('option name Rule50EvalDamping type check default false',r.stdout)
+        self.assertIn('invalid Rule50EvalDamping value',r.stdout)
+        self.assertIn('rule50_eval_damping true',r.stdout)
+        self.assertIn('rule50_eval_damping false',r.stdout)
+        book=self.path/'book.fen';book.write_text(ROOK.replace('0 1','50 1')+'\n')
+        out=self.path/'damped.csv'
+        self.run_cmd([BIN/'selfplay_collect','--fen-file',book,'--output',out,
+                      '--rule50-eval-damping','--depth','1','--max-plies','4',
+                      '--min-sample-depth','0','--min-sample-pieces','0',
+                      '--skip-draw-near-fifty','0','--sample-plies','0','--seed','1'])
+        self.assertTrue(json.loads(Path(str(out)+'.metadata.json').read_text())['rule50_eval_damping'])
+        lines=out.read_text().splitlines()[1:]
+        self.assertTrue(lines)
+        for line in lines:
+            fen,score,_=line.split(',')
+            raw=self.run_cmd([BIN/'eval_fen',fen]).stdout.strip()
+            self.assertEqual(int(score),int(raw))
+
     def test_partial_tables_and_failure(self):
         tables=self.path/'tables';tables.mkdir();shutil.copyfile(TABLES/'KRvK.rtbw',tables/'KRvK.rtbw')
         r=self.run_cmd([BIN/'syzygy_tests',tables,ROOK,ROOK.replace('R7','Q7')])

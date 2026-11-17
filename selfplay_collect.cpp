@@ -26,6 +26,7 @@ namespace {
 struct Options {
     SyzygyConfig syzygy;
     bool syzygyAdjudicate = false;
+    bool rule50EvalDamping = false;
     std::string fenFilePath;
     std::string outputPath;
     std::string debugOutputPath;
@@ -75,6 +76,7 @@ void printUsage() {
         << "Usage: selfplay_collect --fen-file <path> --output <path> [options]\n"
         << "Match mode: selfplay_collect --match-config <json> --run-dir <dir> [--resume]\n"
         << "Options:\n"
+        << "      --rule50-eval-damping     Damp search evals; retain raw NNUE labels\n"
         << "      --syzygy-path <dir>       Optional WDL table directory\n"
         << "      --syzygy-probe-limit <N>  Maximum pieces, 0..5 (default: 5)\n"
         << "      --syzygy-adjudicate       End games at eligible exact WDL outcomes\n"
@@ -134,7 +136,8 @@ bool parseArgs(int argc, char** argv, Options& options) {
             return argv[++i];
         };
 
-        if (arg == "--syzygy-path") {
+        if (arg == "--rule50-eval-damping") { options.rule50EvalDamping = true;
+        } else if (arg == "--syzygy-path") {
             const char* value = requireValue("--syzygy-path"); if (!value) return false;
             options.syzygy.path = value;
         } else if (arg == "--syzygy-probe-limit") {
@@ -402,6 +405,7 @@ int main(int argc, char** argv) {
     const std::string metadataPath = options.outputPath + ".metadata.json";
     if (fileExists(metadataPath)) { std::cerr << "Metadata already exists: " << metadataPath << "\n"; return 1; }
     nlohmann::json metadata = {{"schema", "chilo.selfplay_training_metadata.v1"},
+        {"rule50_eval_damping", options.rule50EvalDamping},
         {"syzygy", {{"path",options.syzygy.path},{"probe_limit",options.syzygy.probeLimit},{"adjudicate",options.syzygyAdjudicate}}},
         {"wdl_files",nlohmann::json::array()},{"termination_counts",nlohmann::json::object()}};
     try { for (const auto& f : syzygyFiles()) metadata["wdl_files"].push_back({{"name",f.name},{"bytes",f.bytes},{"sha256",f.sha256}}); }
@@ -476,6 +480,7 @@ int main(int argc, char** argv) {
                     }
                 }
                 SearchLimits searchLimits{options.depth, options.movetimeMs, nullptr, nullptr};
+                searchLimits.parameters.rule50EvalDamping = options.rule50EvalDamping;
                 searchLimits.useSyzygy = syzygyAvailable();
                 searchLimits.minSampleDepth = options.minSampleDepth;
                 searchLimits.collectRootMoveResults = ply < options.samplePlies;

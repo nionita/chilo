@@ -32,6 +32,18 @@ class PreparationTests(unittest.TestCase):
         with mock.patch.object(prep.subprocess, 'run'), mock.patch.object(prep, 'run', return_value='abc'):
             return prep.load_profile(self.path, self.profile['network']['sha256'], 'abc')
 
+    def test_rule50_damping(self):
+        self.assertNotIn('rule50_eval_damping', prep.parameters(self.load()))
+        for enabled in (False, True):
+            self.profile['search']['rule50_eval_damping'] = enabled
+            p = self.load()
+            self.assertEqual(prep.parameters(p)['rule50_eval_damping'], enabled)
+            self.assertEqual(prep.uci_options(p)['option.Rule50EvalDamping'], str(enabled).lower())
+        for invalid in (1, 'true', None):
+            self.profile['search']['rule50_eval_damping'] = invalid
+            with self.assertRaises(ValueError):
+                self.load()
+
     def test_qs_policy(self):
         self.assertEqual(prep.parameters(self.load())['qs_promotion_policy'], 'all')
         self.profile['search']['qs_promotion_policy'] = 'queen_only'
@@ -137,7 +149,7 @@ class PreparationTests(unittest.TestCase):
         p['search']['nmp_parameters'] = dict(reversed(list(p['search']['nmp_parameters'].items())))
         self.assertEqual(prep.nmp_diagnostic(p), diagnostic)
         stdout = ('option name LMR type combo\ninfo string LMR log_quiet passed_pawn_policy exclude_all '
-                  'pv_policy exclude\nlmr_reductions 5 null_try 4\nbestmove e2e4\n' + diagnostic + '\n')
+                  'pv_policy exclude rule50_eval_damping false\nlmr_reductions 5 null_try 4\nbestmove e2e4\n' + diagnostic + '\n')
         for valid, output in [(True, stdout), (False, stdout.replace('eval_offset -51', 'eval_offset -100')),
                               (False, stdout.replace('null_try 4', 'null_try 0')),
                               (False, stdout.replace(diagnostic, 'info string NMP legacy'))]:

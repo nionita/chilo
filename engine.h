@@ -266,6 +266,7 @@ enum class LmrPassedPawnPolicy { ExcludeAll, ExcludeRank67 };
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
+    bool rule50EvalDamping = false;
     QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
     LmrScheme lmrScheme = LmrScheme::LogQuiet;
     LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;

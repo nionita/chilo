@@ -59,6 +59,15 @@ int main(int argc, char** argv) {
             SearchContext fresh;auto clean=searchBestMove(fresh,p,limits);
             require(reused.score==clean.score,"clock-sensitive TT reuse");
         }
+        for(bool enabled:{true,false}) for(bool damping:{true,false,true}) {
+            limits.useSyzygy=enabled;limits.parameters.rule50EvalDamping=damping;
+            for(int clock:{0,50,99,1,97}) {
+                p=parseFEN(rook);p.state.halfMove=clock;
+                auto reused=searchBestMove(context,p,limits);
+                SearchContext fresh;auto clean=searchBestMove(fresh,p,limits);
+                require(reused.score==clean.score,"damping/TB/clock TT reuse");
+            }
+        }
         // Reconfigure while caller-owned contexts survive.
         require(configureSyzygy({"",5},error),"disable config");
         p=parseFEN(trade);result=searchBestMove(context,p,limits);
