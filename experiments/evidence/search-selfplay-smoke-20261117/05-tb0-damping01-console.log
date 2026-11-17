@@ -1,0 +1,16 @@
+match game=1 pair=1 start
+match game=2 pair=1 start
+match {"dd_pairs":0,"decision":"continue","draw_rate":0.5,"draws":1,"elo":190.848501887865,"elo_error95":null,"games":2,"llr":0.014183196911469647,"los":null,"losses":0,"lower_bound":-2.9444389791664403,"normalized_elo":null,"normalized_elo_error95":null,"pair_score_variance":0.0,"pairs":1,"pentanomial":[0,0,0,1,0],"score":0.75,"score_mean_variance":0.0,"upper_bound":2.9444389791664403,"wins":1,"wl_pairs":0}
+match game=3 pair=2 start
+match game=4 pair=2 start
+match {"dd_pairs":0,"decision":"continue","draw_rate":0.25,"draws":1,"elo":88.73949984654251,"elo_error95":136.27047271401554,"games":4,"llr":0.019939822269703304,"los":0.9213503964748575,"losses":1,"lower_bound":-2.9444389791664403,"normalized_elo":245.67405854855016,"normalized_elo_error95":340.48061728594234,"pair_score_variance":0.015625,"pairs":2,"pentanomial":[0,0,1,1,0],"score":0.625,"score_mean_variance":0.0078125,"upper_bound":2.9444389791664403,"wins":2,"wl_pairs":1}
+match game=5 pair=3 start
+match game=6 pair=3 start
+match {"dd_pairs":0,"decision":"continue","draw_rate":0.16666666666666666,"draws":1,"elo":58.45121427129517,"elo_error95":98.05366249737801,"games":6,"llr":0.02432372402921882,"los":0.8896643190400764,"losses":2,"lower_bound":-2.9444389791664403,"normalized_elo":173.71779276130061,"normalized_elo_error95":278.00125988613354,"pair_score_variance":0.013888888888888888,"pairs":3,"pentanomial":[0,0,2,1,0],"score":0.5833333333333333,"score_mean_variance":0.004629629629629629,"upper_bound":2.9444389791664403,"wins":3,"wl_pairs":2}
+match game=7 pair=4 start
+match game=8 pair=4 start
+match {"dd_pairs":0,"decision":"continue","draw_rate":0.25,"draws":2,"elo":88.73949984654251,"elo_error95":93.39954874090235,"games":8,"llr":0.03990572229596673,"los":0.9772498680518208,"losses":2,"lower_bound":-2.9444389791664403,"normalized_elo":245.67405854855016,"normalized_elo_error95":240.75615334547146,"pair_score_variance":0.015625,"pairs":4,"pentanomial":[0,0,2,2,0],"score":0.625,"score_mean_variance":0.00390625,"upper_bound":2.9444389791664403,"wins":4,"wl_pairs":2}
+match game=9 pair=5 start
+match game=10 pair=5 start
+match {"dd_pairs":1,"decision":"continue","draw_rate":0.4,"draws":4,"elo":70.43650362227247,"elo_error95":79.21226607107744,"games":10,"llr":0.044525430014032134,"los":0.9660554225690854,"losses":2,"lower_bound":-2.9444389791664403,"normalized_elo":200.59202882752916,"normalized_elo_error95":215.33884995273505,"pair_score_variance":0.015,"pairs":5,"pentanomial":[0,0,3,2,0],"score":0.6,"score_mean_variance":0.003,"upper_bound":2.9444389791664403,"wins":4,"wl_pairs":2}
+match finished: /home/nicu/Sources/chilo/build/search-selfplay-smoke-20261117/05-tb0-damping01/status.json

@@ -1,0 +1,80 @@
+{
+  "adjudication": {
+    "draw": {
+      "movecount": 0,
+      "movenumber": 34,
+      "score": 20
+    },
+    "maxmoves": 200,
+    "resign": {
+      "movecount": 0,
+      "score": 600
+    }
+  },
+  "budget": {
+    "mode": "fixed_nodes_per_move",
+    "nodes": 120000
+  },
+  "max_pairs": 5,
+  "openings": {
+    "order": "sequential",
+    "seed": 20261117
+  },
+  "players": [
+    {
+      "name": "A-damping0",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": false
+      }
+    },
+    {
+      "name": "B-damping0",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": false
+      }
+    }
+  ],
+  "schema": "chilo.selfplay_match.v1",
+  "sprt": {
+    "alpha": 0.05,
+    "beta": 0.05,
+    "elo0": 0.0,
+    "elo1": 5.0,
+    "model": "normalized"
+  },
+  "syzygy": {
+    "adjudicate": false,
+    "path": "",
+    "probe_limit": 0
+  }
+}

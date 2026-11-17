@@ -1,0 +1,642 @@
+{
+  "all_passed": true,
+  "suite_complete": true,
+  "total_games": 60,
+  "runs": [
+    {
+      "run": "01-tb0-damping00",
+      "tb": false,
+      "damping": [
+        false,
+        false
+      ],
+      "games": 10,
+      "plies": 760,
+      "total_nodes": 90490404,
+      "tb_probes": 0,
+      "tb_hits": 0,
+      "tb_cutoffs": 0,
+      "reasons": {
+        "stalemate": 2,
+        "checkmate": 4,
+        "insufficient_material": 2,
+        "fifty_move": 2
+      },
+      "terminal_resume_verified": true,
+      "changed_contract_rejected": [
+        "damping",
+        "tb"
+      ],
+      "games_detail": [
+        {
+          "game": 1,
+          "case": "middlegame",
+          "reason": "stalemate",
+          "plies": 166,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 2,
+          "case": "middlegame",
+          "reason": "stalemate",
+          "plies": 166,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 3,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 23,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 4,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 23,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 5,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 85,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 6,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 85,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 7,
+          "case": "KBNK",
+          "reason": "insufficient_material",
+          "plies": 96,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 8,
+          "case": "KBNK",
+          "reason": "insufficient_material",
+          "plies": 96,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 9,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 10,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 0
+        }
+      ]
+    },
+    {
+      "run": "02-tb1-damping00",
+      "tb": true,
+      "damping": [
+        false,
+        false
+      ],
+      "games": 10,
+      "plies": 634,
+      "total_nodes": 75123356,
+      "tb_probes": 2420196,
+      "tb_hits": 2420196,
+      "tb_cutoffs": 2335838,
+      "reasons": {
+        "checkmate": 6,
+        "fifty_move": 4
+      },
+      "terminal_resume_verified": true,
+      "changed_contract_rejected": [
+        "damping",
+        "tb"
+      ],
+      "games_detail": [
+        {
+          "game": 1,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 147,
+          "white_result": -1,
+          "tb_hits": 57693
+        },
+        {
+          "game": 2,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 147,
+          "white_result": -1,
+          "tb_hits": 57693
+        },
+        {
+          "game": 3,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 17,
+          "white_result": 1,
+          "tb_hits": 177189
+        },
+        {
+          "game": 4,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 17,
+          "white_result": 1,
+          "tb_hits": 177189
+        },
+        {
+          "game": 5,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 43,
+          "white_result": 1,
+          "tb_hits": 402117
+        },
+        {
+          "game": 6,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 43,
+          "white_result": 1,
+          "tb_hits": 402117
+        },
+        {
+          "game": 7,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 553006
+        },
+        {
+          "game": 8,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 553006
+        },
+        {
+          "game": 9,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 20093
+        },
+        {
+          "game": 10,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 20093
+        }
+      ]
+    },
+    {
+      "run": "03-tb0-damping11",
+      "tb": false,
+      "damping": [
+        true,
+        true
+      ],
+      "games": 10,
+      "plies": 620,
+      "total_nodes": 73455406,
+      "tb_probes": 0,
+      "tb_hits": 0,
+      "tb_cutoffs": 0,
+      "reasons": {
+        "checkmate": 6,
+        "fifty_move": 4
+      },
+      "terminal_resume_verified": true,
+      "changed_contract_rejected": [
+        "damping",
+        "tb"
+      ],
+      "games_detail": [
+        {
+          "game": 1,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 142,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 2,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 142,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 3,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 21,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 4,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 21,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 5,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 37,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 6,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 37,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 7,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 8,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 9,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 10,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 0
+        }
+      ]
+    },
+    {
+      "run": "04-tb1-damping11",
+      "tb": true,
+      "damping": [
+        true,
+        true
+      ],
+      "games": 10,
+      "plies": 772,
+      "total_nodes": 91492100,
+      "tb_probes": 3830042,
+      "tb_hits": 3830042,
+      "tb_cutoffs": 3216054,
+      "reasons": {
+        "checkmate": 6,
+        "fifty_move": 4
+      },
+      "terminal_resume_verified": true,
+      "changed_contract_rejected": [
+        "damping",
+        "tb"
+      ],
+      "games_detail": [
+        {
+          "game": 1,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 210,
+          "white_result": 1,
+          "tb_hits": 610786
+        },
+        {
+          "game": 2,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 210,
+          "white_result": 1,
+          "tb_hits": 610786
+        },
+        {
+          "game": 3,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 23,
+          "white_result": 1,
+          "tb_hits": 297348
+        },
+        {
+          "game": 4,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 23,
+          "white_result": 1,
+          "tb_hits": 297348
+        },
+        {
+          "game": 5,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 43,
+          "white_result": 1,
+          "tb_hits": 383543
+        },
+        {
+          "game": 6,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 43,
+          "white_result": 1,
+          "tb_hits": 383543
+        },
+        {
+          "game": 7,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 601517
+        },
+        {
+          "game": 8,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 601517
+        },
+        {
+          "game": 9,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 21827
+        },
+        {
+          "game": 10,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 21827
+        }
+      ]
+    },
+    {
+      "run": "05-tb0-damping01",
+      "tb": false,
+      "damping": [
+        false,
+        true
+      ],
+      "games": 10,
+      "plies": 703,
+      "total_nodes": 83911712,
+      "tb_probes": 0,
+      "tb_hits": 0,
+      "tb_cutoffs": 0,
+      "reasons": {
+        "checkmate": 6,
+        "threefold_repetition": 1,
+        "insufficient_material": 1,
+        "fifty_move": 2
+      },
+      "terminal_resume_verified": true,
+      "changed_contract_rejected": [
+        "damping",
+        "tb"
+      ],
+      "games_detail": [
+        {
+          "game": 1,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 358,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 2,
+          "case": "middlegame",
+          "reason": "threefold_repetition",
+          "plies": 14,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 3,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 21,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 4,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 21,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 5,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 57,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 6,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 41,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 7,
+          "case": "KBNK",
+          "reason": "checkmate",
+          "plies": 71,
+          "white_result": 1,
+          "tb_hits": 0
+        },
+        {
+          "game": 8,
+          "case": "KBNK",
+          "reason": "insufficient_material",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 9,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 0
+        },
+        {
+          "game": 10,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 0
+        }
+      ]
+    },
+    {
+      "run": "06-tb1-damping01",
+      "tb": true,
+      "damping": [
+        false,
+        true
+      ],
+      "games": 10,
+      "plies": 592,
+      "total_nodes": 70111779,
+      "tb_probes": 2683736,
+      "tb_hits": 2683736,
+      "tb_cutoffs": 2423133,
+      "reasons": {
+        "checkmate": 6,
+        "insufficient_material": 1,
+        "fifty_move": 3
+      },
+      "terminal_resume_verified": true,
+      "changed_contract_rejected": [
+        "damping",
+        "tb"
+      ],
+      "games_detail": [
+        {
+          "game": 1,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 93,
+          "white_result": -1,
+          "tb_hits": 169
+        },
+        {
+          "game": 2,
+          "case": "middlegame",
+          "reason": "checkmate",
+          "plies": 147,
+          "white_result": -1,
+          "tb_hits": 270594
+        },
+        {
+          "game": 3,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 25,
+          "white_result": 1,
+          "tb_hits": 231044
+        },
+        {
+          "game": 4,
+          "case": "knight_sacrifice",
+          "reason": "checkmate",
+          "plies": 29,
+          "white_result": 1,
+          "tb_hits": 275791
+        },
+        {
+          "game": 5,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 41,
+          "white_result": 1,
+          "tb_hits": 410724
+        },
+        {
+          "game": 6,
+          "case": "KBBK",
+          "reason": "checkmate",
+          "plies": 43,
+          "white_result": 1,
+          "tb_hits": 365365
+        },
+        {
+          "game": 7,
+          "case": "KBNK",
+          "reason": "insufficient_material",
+          "plies": 94,
+          "white_result": 0,
+          "tb_hits": 395019
+        },
+        {
+          "game": 8,
+          "case": "KBNK",
+          "reason": "fifty_move",
+          "plies": 100,
+          "white_result": 0,
+          "tb_hits": 690662
+        },
+        {
+          "game": 9,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 20838
+        },
+        {
+          "game": 10,
+          "case": "KRK_clock90",
+          "reason": "fifty_move",
+          "plies": 10,
+          "white_result": 0,
+          "tb_hits": 23530
+        }
+      ]
+    }
+  ]
+}

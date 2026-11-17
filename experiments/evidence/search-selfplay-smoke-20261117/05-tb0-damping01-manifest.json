@@ -1,0 +1,111 @@
+{
+  "contract": {
+    "executable": {
+      "sha256": "86b5255b3258640f4e9f9d2a9c172efc245209303c0d2b82e8af260727a100bc",
+      "size": 804320
+    },
+    "fastchess_reference": "072859b",
+    "openings": {
+      "sha256": "446ad988cf39021cc1bb1ec6dd7e561334af8155bf0983364674e0efd8e353cd",
+      "size": 196
+    },
+    "settings": {
+      "adjudication": {
+        "draw": {
+          "movecount": 0,
+          "movenumber": 34,
+          "score": 20
+        },
+        "maxmoves": 200,
+        "resign": {
+          "movecount": 0,
+          "score": 600
+        }
+      },
+      "budget": {
+        "mode": "fixed_nodes_per_move",
+        "nodes": 120000
+      },
+      "max_pairs": 5,
+      "openings": {
+        "order": "sequential",
+        "seed": 20261117
+      },
+      "players": [
+        {
+          "name": "A-damping0",
+          "parameters": {
+            "futility_margins": [
+              0,
+              40,
+              158,
+              488,
+              754
+            ],
+            "lmr_passed_pawn_policy": "exclude_all",
+            "lmr_pv_policy": "exclude",
+            "lmr_scheme": "log_quiet",
+            "qs_promotion_policy": "all",
+            "reverse_futility_enabled": false,
+            "reverse_futility_margin_model": "linear",
+            "reverse_futility_margin_per_depth": 150,
+            "reverse_futility_max_depth": 3,
+            "rule50_eval_damping": false
+          }
+        },
+        {
+          "name": "B-damping1",
+          "parameters": {
+            "futility_margins": [
+              0,
+              40,
+              158,
+              488,
+              754
+            ],
+            "lmr_passed_pawn_policy": "exclude_all",
+            "lmr_pv_policy": "exclude",
+            "lmr_scheme": "log_quiet",
+            "qs_promotion_policy": "all",
+            "reverse_futility_enabled": false,
+            "reverse_futility_margin_model": "linear",
+            "reverse_futility_margin_per_depth": 150,
+            "reverse_futility_max_depth": 3,
+            "rule50_eval_damping": true
+          }
+        }
+      ],
+      "schema": "chilo.selfplay_match.v1",
+      "sprt": {
+        "alpha": 0.05,
+        "beta": 0.05,
+        "elo0": 0.0,
+        "elo1": 5.0,
+        "model": "normalized"
+      },
+      "syzygy": {
+        "adjudicate": false,
+        "path": "",
+        "probe_limit": 0
+      }
+    },
+    "source_revision": "f1d24a390b12da537f23e72736519225a8012681",
+    "syzygy_wdl_files": [],
+    "weights": {
+      "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+      "size": 107868
+    }
+  },
+  "contract_sha256": "a5791c5efaa3c29610f1b2cc0e7376c0b9e6cccc3c8cd47171e3297eaf4241af",
+  "opening_order": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "opening_order_sha256": "7f2c5f390b0c7e30e5a644380decea0554bbb62cfc03eff193d13a8c1a117708",
+  "openings_path": "/home/nicu/Sources/chilo/experiments/evidence/search-selfplay-smoke-20261117/openings.fen",
+  "schema": "chilo.selfplay_match_manifest.v1",
+  "weights_path": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin"
+}

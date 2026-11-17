@@ -1,0 +1,1 @@
+states=252 maximum_absolute_llr=0.1028 boundary=2.94444

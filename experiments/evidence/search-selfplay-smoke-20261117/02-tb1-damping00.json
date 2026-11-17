@@ -1,0 +1,76 @@
+{
+  "schema": "chilo.selfplay_match.v1",
+  "players": [
+    {
+      "name": "A-damping0",
+      "parameters": {
+        "lmr_scheme": "log_quiet",
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "qs_promotion_policy": "all",
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "reverse_futility_enabled": false,
+        "rule50_eval_damping": false
+      }
+    },
+    {
+      "name": "B-damping0",
+      "parameters": {
+        "lmr_scheme": "log_quiet",
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "qs_promotion_policy": "all",
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "reverse_futility_enabled": false,
+        "rule50_eval_damping": false
+      }
+    }
+  ],
+  "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
+  "openings": {
+    "file": "/home/nicu/Sources/chilo/experiments/evidence/search-selfplay-smoke-20261117/openings.fen",
+    "order": "sequential",
+    "seed": 20261117
+  },
+  "budget": {
+    "mode": "fixed_nodes_per_move",
+    "nodes": 120000
+  },
+  "max_pairs": 5,
+  "sprt": {
+    "model": "normalized",
+    "elo0": 0,
+    "elo1": 5,
+    "alpha": 0.05,
+    "beta": 0.05
+  },
+  "adjudication": {
+    "resign": {
+      "movecount": 0,
+      "score": 600
+    },
+    "draw": {
+      "movenumber": 34,
+      "movecount": 0,
+      "score": 20
+    },
+    "maxmoves": 200
+  },
+  "syzygy": {
+    "path": "/home/nicu/Tune/syzygy/3-piece",
+    "probe_limit": 4,
+    "adjudicate": false
+  }
+}
