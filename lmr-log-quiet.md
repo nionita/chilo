@@ -296,3 +296,41 @@ prediction. Preparation and delivery do not launch the match.
 Uploaded to FTP `/PUBLIC/transf/lmr-pv-before-2k-480k-linux-20261115.tgz`;
 one download-back matched the source archive SHA-256 exactly. No remote file
 was overwritten and no match was launched.
+
+
+## PV-before 480k-node result — 2026-11-17
+
+The frozen budget follow-up accepted **H1** at 480,000 nodes/move after
+1,240 pairs / 2,480 games, before its 2,000-pair cap. Normalized SPRT [0,5],
+alpha/beta .05; LLR **2.961937** exceeded **2.944439**.
+
+| Metric | Result |
+|---|---:|
+| Elo +/- 95% error | +23.01 +/- 10.02 |
+| Normalized Elo +/- 95% error | +31.51 +/- 13.67 |
+| Wins / draws / losses | 790 / 1,064 / 626 |
+| Score / draw rate | 53.306% / 42.903% |
+| Pentanomial | [69,258,476,314,123] |
+| Total nodes | 121,237,378,824 |
+| Summed game time | 39.35 hours |
+
+The exact 120k executable and profiles were reused: only PV policy differs
+between players; spsa150b, legacy NMP, RFP off, passed-pawn exclusion and g4t4
+remain matched. Source is ba74f0d7ce6601bdbc8fd3a0d7b3fb31e1a9bf8a.
+Candidate PV reductions totaled 1,135,087,749 versus zero for control. Mean
+completed depths were 12.537 versus 12.146 on each side's own visited positions.
+These depth aggregates are descriptive, not paired-position measurements.
+
+The positive PV-before screen survives the fourfold node budget. The estimates
++14.68 +/- 8.01 at 120k and +23.01 +/- 10.02 at 480k do not establish that its
+advantage increases with budget. Do not pool their labels or infer timed strength.
+No new baseline is adopted and no further test was launched.
+
+Archive: `~/Tune/futility/lmr-pv-before-480k-results-20261117T012012Z.tgz`;
+SHA-256 `d213139930a014b4a0236c2c83cc11ac9d0aec009ea112c55721ccbf48f0bec0`.
+Summaries and verification receipt:
+`~/Tune/futility/validation/evaluations/selfplay/lmr-pv-before-480k-cloud/`.
+The source hash, original package/config/profiles, contract and schedule hashes,
+artifact receipt identities, terminal log, summary arithmetic and diagnostic
+totals were checked. This is summary verification, not a full journal backup
+or replay. Retain the raw journal and all frozen dependencies on the cloud.
