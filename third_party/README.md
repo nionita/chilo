@@ -17,3 +17,6 @@ Disservin/fastchess commit `072859b` (the installed fastchess 1.8.0 build).
 Its MIT notice is retained in `fastchess.LICENSE`. The same revision's
 `app/src/matchmaking/elo/elo_pentanomial.cpp` and match trackers are the
 reference for reporting and adjudication semantics.
+
+- `fathom/`: MIT-licensed Syzygy probe library, revision
+  `c9c6fef0dddc05d2e242c183acf5833149ab676d`; see `fathom/CHILO.md` and `fathom/LICENSE`.

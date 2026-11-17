@@ -103,6 +103,9 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " score ";
     printUCIScore(result.score);
     std::cout << " nodes " << result.nodes
+              << " tbhits " << result.stats.tbHits
+              << " tbprobes " << result.stats.tbProbes
+              << " tbcutoffs " << result.stats.tbCutoffs
               << " time " << result.elapsedMs
               << " nps " << nps
               << " qnodes " << result.stats.qnodes
@@ -342,6 +345,7 @@ int main(int argc, char** argv) {
     Position currentPos = parseFEN(STARTPOS_FEN);
     resetDrawHistory(currentPos);
     SearchParameters uciParameters{};
+    SyzygyConfig syzygyConfig;
     std::thread searchThread;
     std::atomic<bool> searchRunning{false};
 
@@ -384,6 +388,8 @@ int main(int argc, char** argv) {
             std::cout << "option name LMRPVPolicy type combo default "
                       << chilo_search_detail::lmrPvPolicyName(defaults.lmrPvPolicy)
                       << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
+            std::cout << "option name SyzygyPath type string default <empty>\n";
+            std::cout << "option name SyzygyProbeLimit type spin default 5 min 0 max 5\n";
             std::cout << "uciok\n";
             std::cout.flush();
         } else if (command == "isready") {
@@ -392,6 +398,26 @@ int main(int argc, char** argv) {
             std::cout << "readyok\n";
             std::cout.flush();
         } else if (command == "setoption") {
+            if (tokens.size() >= 3 && tokens[1] == "name" &&
+                (tokens[2] == "SyzygyPath" || tokens[2] == "SyzygyProbeLimit")) {
+                stopAndJoinSearch();
+                std::string error, value;
+                bool valid = tokens.size() >= 4 && tokens[3] == "value";
+                for (size_t i = 4; i < tokens.size(); ++i) { if (i > 4) value += " "; value += tokens[i]; }
+                if (tokens[2] == "SyzygyPath") syzygyConfig.path = value == "<empty>" ? "" : value;
+                else {
+                    try { size_t end = 0; int limit = std::stoi(value, &end);
+                        valid = valid && end == value.size() && limit >= 0 && limit <= 5;
+                        if (valid) syzygyConfig.probeLimit = limit;
+                    } catch (...) { valid = false; }
+                }
+                if (!valid) { configureSyzygy({}, error); error = "invalid Syzygy option value"; }
+                else configureSyzygy(syzygyConfig, error);
+                clearSearchCaches();
+                std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                std::cout << "info string " << (error.empty() ? "Syzygy WDL ready, largest " + std::to_string(syzygyLargest()) : error) << "\n" << std::flush;
+                continue;
+            }
             if (tokens.size() >= 3 && tokens[1] == "name" &&
                 (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy" || tokens[2] == "QSPromotions")) {
                 SearchParameters selected = uciParameters;
@@ -433,6 +459,7 @@ int main(int argc, char** argv) {
             stopAndJoinSearch();
             SearchLimits limits = parseGoCommand(tokens, currentPos);
             limits.parameters = uciParameters;
+            limits.useSyzygy = syzygyAvailable();
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 std::cout << "info string NMP ";

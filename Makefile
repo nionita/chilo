@@ -1,5 +1,5 @@
 CXX := g++
-CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic
+CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom
 EXTRA_CPPFLAGS ?=
 AVX2_CPPFLAGS := -DCHILO_AVX2 -mavx2
 WIN64_CXX := x86_64-w64-mingw32-g++-posix
@@ -14,7 +14,7 @@ WIN64_DIR := $(BUILD_DIR)/win64
 WIN64_AVX2_DIR := $(BUILD_DIR)/win64-avx2
 GENERATED_DIR := generated
 
-ENGINE_SRC := attack.cpp movegen.cpp make_unmake.cpp perft_lib.cpp eval.cpp search.cpp
+ENGINE_SRC := attack.cpp movegen.cpp make_unmake.cpp perft_lib.cpp eval.cpp search.cpp syzygy.cpp fathom.cpp
 ENGINE_NAMES := $(basename $(ENGINE_SRC))
 ENGINE_OBJ := $(addprefix $(RELEASE_DIR)/,$(addsuffix .o,$(ENGINE_NAMES)))
 ENGINE_AVX2_OBJ := $(addprefix $(RELEASE_AVX2_DIR)/,$(addsuffix .avx2.o,$(ENGINE_NAMES)))
@@ -45,7 +45,7 @@ FUTILITY_MARGIN_ANALYSIS_SRC := futility_margin_analysis.cpp
 FUTILITY_MARGIN_ANALYSIS_TEST_SRC := futility_margin_analysis_tests.cpp
 FUTILITY_MARGIN_TAIL_SRC := futility_margin_tail.cpp
 FUTILITY_MARGIN_TAIL_TEST_SRC := futility_margin_tail_tests.cpp
-ENGINE_HEADERS := engine.h chess_position.h chess_tables.h search_pruning.h search_nmp.h search_lmr.h $(GENERATED_DIR)/generated_nnue_weights.h
+ENGINE_HEADERS := $(wildcard third_party/fathom/*) engine.h chess_position.h chess_tables.h search_pruning.h search_nmp.h search_lmr.h $(GENERATED_DIR)/generated_nnue_weights.h
 VENV_PYTHON := .venv/bin/python
 RELEASE_BINS := $(RELEASE_DIR)/perft $(RELEASE_DIR)/perft_diag $(RELEASE_DIR)/engine_tests $(RELEASE_DIR)/chilo $(RELEASE_DIR)/selfplay_collect $(RELEASE_DIR)/eval_fen $(RELEASE_DIR)/nnue_eval_bench $(RELEASE_DIR)/futility_stats $(RELEASE_DIR)/futility_probe $(RELEASE_DIR)/move_ordering_probe
 RELEASE_AVX2_BINS := $(RELEASE_AVX2_DIR)/perft $(RELEASE_AVX2_DIR)/perft_diag $(RELEASE_AVX2_DIR)/engine_tests $(RELEASE_AVX2_DIR)/chilo $(RELEASE_AVX2_DIR)/selfplay_collect $(RELEASE_AVX2_DIR)/eval_fen $(RELEASE_AVX2_DIR)/nnue_eval_bench $(RELEASE_AVX2_DIR)/futility_stats $(RELEASE_AVX2_DIR)/futility_probe $(RELEASE_AVX2_DIR)/move_ordering_probe
@@ -388,3 +388,13 @@ $(WIN64_AVX2_DIR)/%.win64-avx2.o: %.cpp $(ENGINE_HEADERS) | $(WIN64_AVX2_DIR)
 clean:
 	rm -rf $(BUILD_DIR)
 	rm -f perft perft_diag engine_tests chilo selfplay_collect eval_fen nnue_eval_bench futility_stats futility_probe move_ordering_probe perft_tests perft_debug perft_diag_debug engine_tests_debug chilo_debug selfplay_collect_debug eval_fen_debug futility_stats_debug futility_probe_debug move_ordering_probe_debug perft_tests_debug perft_validate perft_diag_validate engine_tests_validate chilo_validate selfplay_collect_validate eval_fen_validate futility_stats_validate futility_probe_validate move_ordering_probe_validate perft_tests_validate perft.exe perft_diag.exe engine_tests.exe chilo.exe selfplay_collect.exe eval_fen.exe nnue_eval_bench.exe futility_stats.exe futility_probe.exe move_ordering_probe.exe perft_tests.exe attack.o movegen.o make_unmake.o perft_lib.o eval.o search.o attack.debug.o movegen.debug.o make_unmake.debug.o perft_lib.debug.o eval.debug.o search.debug.o attack.validate.o movegen.validate.o make_unmake.validate.o perft_lib.validate.o eval.validate.o search.validate.o attack.win64.o movegen.win64.o make_unmake.win64.o perft_lib.win64.o eval.win64.o search.win64.o
+
+$(RELEASE_DIR)/syzygy_tests: syzygy_tests.cpp $(ENGINE_OBJ) | $(RELEASE_DIR)
+	$(CXX) $(CXXFLAGS) $(EXTRA_CPPFLAGS) -O3 -DNDEBUG -o $@ $< $(ENGINE_OBJ)
+
+$(VALIDATE_DIR)/syzygy_tests: syzygy_tests.cpp $(ENGINE_VALIDATE_OBJ) | $(VALIDATE_DIR)
+	$(CXX) $(CXXFLAGS) $(EXTRA_CPPFLAGS) -O0 -g -DCHESS_VALIDATE_STATE -o $@ $< $(ENGINE_VALIDATE_OBJ)
+
+.PHONY: syzygy-tests
+syzygy-tests: $(RELEASE_DIR)/syzygy_tests $(RELEASE_DIR)/chilo $(RELEASE_DIR)/selfplay_collect
+	$(VENV_PYTHON) -m unittest scripts.test_syzygy

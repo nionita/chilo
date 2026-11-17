@@ -23,9 +23,11 @@ import tinibo
 import run_nmp_depth_pilot as pilot
 
 SCHEMA='chilo.nmp_bo.v1'
-SOURCES=['attack.cpp','movegen.cpp','make_unmake.cpp','perft_lib.cpp','eval.cpp','search.cpp','chilo.cpp']
+SOURCES=['attack.cpp','movegen.cpp','make_unmake.cpp','perft_lib.cpp','eval.cpp','search.cpp','syzygy.cpp','fathom.cpp','chilo.cpp']
 HEADERS=['engine.h','chess_position.h','chess_tables.h','search_pruning.h','search_nmp.h',
-         'generated/generated_nnue_weights.h']
+         'generated/generated_nnue_weights.h','search_lmr.h','third_party/picosha2.h',
+         'third_party/fathom/tbprobe.h','third_party/fathom/tbprobe.c',
+         'third_party/fathom/tbconfig.h','third_party/fathom/tbchess.c','third_party/fathom/stdendian.h']
 FIXED=['-DCHILO_FUTILITY_MAX_DEPTH=5','-DCHILO_FUTILITY_MARGINS=0,19,68,134,204,249,0,0',
        '-DCHILO_RFP_ENABLED=1','-DCHILO_RFP_TT_NONLINEAR=0','-DCHILO_RFP_MAX_DEPTH=6',
        '-DCHILO_RFP_MARGIN_PER_DEPTH=100','-DCHILO_NMP_GATED_DYNAMIC=1',
@@ -117,7 +119,7 @@ def build_engine(root,source,compiler,params,source_id):
         return exe,r['sha256']
     offset,mult,base=params
     output=directory/'chilo.tmp'
-    command=[compiler,'-std=c++17','-Wall','-Wextra','-pedantic','-O3','-DNDEBUG','-DCHILO_AVX2','-mavx2',
+    command=[compiler,'-Ithird_party/fathom','-std=c++17','-Wall','-Wextra','-pedantic','-O3','-DNDEBUG','-DCHILO_AVX2','-mavx2',
              *FIXED,f'-DCHILO_NMP_EVAL_OFFSET={offset}',f'-DCHILO_NMP_EVAL_DEPTH_MULTIPLIER={mult}',
              f'-DCHILO_NMP_REDUCTION_BASE={base}',f'-DCHILO_VERSION_OVERRIDE=0.7.6-nmpbo-{offset}_{mult}_{base}',
              '-o',str(output),*SOURCES]

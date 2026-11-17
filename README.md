@@ -934,3 +934,8 @@ make clean           # remove build artifacts
 - Use `build/release/chilo` or `build/validate/chilo_validate` when testing UCI integration or shallow playing strength.
 - Use `file build/win64/chilo.exe` after `make windows64` if you want a quick confirmation that the output is a PE32+ Windows binary.
 - Use `file build/win64-avx2/chilo.exe` after `make windows64-avx2` for the AVX2 Windows binary.
+
+Optional Syzygy WDL probing and selfplay adjudication are described in
+[the Syzygy guide](experiments/syzygy-wdl.md). Tables are configured explicitly;
+`SyzygyPath` defaults to disabled. The engine supports WDL collections through
+five pieces; the local tests use the supplied three-piece tables.

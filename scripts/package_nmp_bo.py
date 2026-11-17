@@ -35,10 +35,15 @@ def main():
     if common.sha(a.corpus/'development.fen')!=manifest['partitions']['development']['fen_sha256']:
         p.error('corpus hash mismatch')
     for folder in ('scripts','config','inputs','source/generated','lib/tinibo'):(stage/folder).mkdir(parents=True)
-    sources=['attack.cpp','movegen.cpp','make_unmake.cpp','perft_lib.cpp','eval.cpp','search.cpp','chilo.cpp',
+    sources=['attack.cpp','movegen.cpp','make_unmake.cpp','perft_lib.cpp','eval.cpp','search.cpp','syzygy.cpp','fathom.cpp','chilo.cpp',
              'engine.h','chess_position.h','chess_tables.h','search_pruning.h','search_nmp.h',
-             'generated/generated_nnue_weights.h']
-    for name in sources:shutil.copy2(REPO/name,stage/'source'/name)
+             'generated/generated_nnue_weights.h','search_lmr.h','third_party/picosha2.h',
+             'third_party/fathom/tbprobe.h','third_party/fathom/tbprobe.c',
+             'third_party/fathom/tbconfig.h','third_party/fathom/tbchess.c','third_party/fathom/stdendian.h',
+             'third_party/fathom/LICENSE','third_party/fathom/CHILO.md']
+    for name in sources:
+        (stage/'source'/name).parent.mkdir(parents=True,exist_ok=True)
+        shutil.copy2(REPO/name,stage/'source'/name)
     for name in ('run_nmp_bo.py','run_nmp_depth_pilot.py','verify_nmp_bo_runtime.py'):
         shutil.copy2(REPO/'scripts'/name,stage/'scripts'/name)
     for path in (a.tinibo/'tinibo').glob('*.py'):shutil.copy2(path,stage/'lib/tinibo'/path.name)

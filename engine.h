@@ -13,6 +13,21 @@
 #include "chess_position.h"
 #include "chess_tables.h"
 
+// Shared immutable mappings. Configure only with all searches stopped.
+struct SyzygyConfig { std::string path; int probeLimit = 5; };
+struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
+enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
+bool configureSyzygy(const SyzygyConfig&, std::string& error);
+bool syzygyAvailable();
+uint64_t syzygyGeneration();
+int syzygyLargest();
+bool syzygyEligible(const Position&);
+SyzygyWdl probeSyzygyWdl(const Position&);
+// Call only after checking for Unavailable; middle categories are rule-50 draws.
+int syzygyOutcome(SyzygyWdl);
+std::vector<SyzygyFile> syzygyFiles();
+constexpr int SEARCH_TB_SCORE = 28000;
+
 constexpr int MAX_SEARCH_DEPTH = 64;
 constexpr int MAX_FUTILITY_DEPTH = 7;
 constexpr int MAX_REVERSE_FUTILITY_DEPTH = 10;
@@ -296,6 +311,7 @@ struct SearchLimits {
     uint64_t nodeLimit = 0;
     SearchParameters parameters{};
     bool isolateTranspositionTable = false;
+    bool useSyzygy = false;
     // Run the ordinary root PVS with no preferred root move and retain the
     // final target-depth prefix/quiet telemetry in this caller-owned object.
     // This is an analysis-only hook; ordinary searches leave it null.
@@ -317,6 +333,7 @@ struct SearchLimits {
 };
 
 struct SearchStats {
+    uint64_t tbProbes = 0, tbHits = 0, tbCutoffs = 0;
     uint64_t lmrReductions = 0;
     uint64_t lmrResearches = 0;
     uint64_t lmrInCheckReductions = 0;
