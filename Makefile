@@ -74,11 +74,11 @@ windows64: $(WIN64_BINS)
 
 windows64-avx2: $(WIN64_AVX2_BINS)
 
-tests: $(RELEASE_DIR)/engine_tests
+tests: $(RELEASE_DIR)/engine_tests $(RELEASE_DIR)/search_entry_tests
 
 tests-debug: $(DEBUG_DIR)/engine_tests_debug
 
-tests-validate: $(VALIDATE_DIR)/engine_tests_validate
+tests-validate: $(VALIDATE_DIR)/engine_tests_validate $(VALIDATE_DIR)/search_entry_tests
 
 perft: $(RELEASE_DIR)/perft
 perft_diag: $(RELEASE_DIR)/perft_diag
@@ -398,3 +398,15 @@ $(VALIDATE_DIR)/syzygy_tests: syzygy_tests.cpp $(ENGINE_VALIDATE_OBJ) | $(VALIDA
 .PHONY: syzygy-tests
 syzygy-tests: $(RELEASE_DIR)/syzygy_tests $(RELEASE_DIR)/chilo $(RELEASE_DIR)/selfplay_collect
 	$(VENV_PYTHON) -m unittest scripts.test_syzygy
+
+# Tests include search.cpp with spies for external work; do not link search.o.
+$(RELEASE_DIR)/search_entry_tests: search_entry_tests.cpp search.cpp $(ENGINE_HEADERS) $(filter-out $(RELEASE_DIR)/search.o,$(ENGINE_OBJ)) | $(RELEASE_DIR)
+	$(CXX) $(CXXFLAGS) $(EXTRA_CPPFLAGS) -O2 -o $@ search_entry_tests.cpp $(filter-out $(RELEASE_DIR)/search.o,$(ENGINE_OBJ))
+
+$(VALIDATE_DIR)/search_entry_tests: search_entry_tests.cpp search.cpp $(ENGINE_HEADERS) $(filter-out $(VALIDATE_DIR)/search.validate.o,$(ENGINE_VALIDATE_OBJ)) | $(VALIDATE_DIR)
+	$(CXX) $(CXXFLAGS) $(EXTRA_CPPFLAGS) -O0 -g -DCHESS_VALIDATE_STATE -o $@ search_entry_tests.cpp $(filter-out $(VALIDATE_DIR)/search.validate.o,$(ENGINE_VALIDATE_OBJ))
+
+.PHONY: search-entry-tests
+search-entry-tests: $(RELEASE_DIR)/search_entry_tests $(VALIDATE_DIR)/search_entry_tests
+	$(RELEASE_DIR)/search_entry_tests
+	$(VALIDATE_DIR)/search_entry_tests

@@ -767,6 +767,29 @@ void noteNullMoveCutoff(SearchStats& stats, int depth) {
     else stats.nullMoveCutoffsD4p++;
 }
 
+// Search uses a twofold cycle shortcut; the root requires actual threefold.
+bool hasRepetition(const Position& pos, int requiredOccurrences) {
+    if (!activeSearch->drawHistoryInitialized) return false;
+    int occurrences = 1;
+    for (int i = activeSearch->lastValid - 2; i >= activeSearch->lastIrreversible; i -= 2) {
+        if (activeSearch->drawHistory[i] == pos.state.hashKey && ++occurrences >= requiredOccurrences) return true;
+    }
+    return false;
+}
+
+// Cheap rule checks precede stop fallback, TB probing, TT and NNUE inference.
+// Null subtrees contain synthetic turns and cannot establish a rule draw.
+bool searchEntryDraw(const Position& pos, int ply, SearchLeaf* leaf, int& score,
+                     int requiredOccurrences = 2) {
+    if (activeSearch->nullDepth) return false;
+    if (!isDrawByFiftyMove(pos) && !hasRepetition(pos, requiredOccurrences)) return false;
+    const bool checked = inCheck(pos, pos.state.sideToMove);
+    Move legal[MAX_MOVES];
+    score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
+    setLeaf(leaf, pos, score, checked, true);
+    return true;
+}
+
 // Exact tablebase outcomes provide bounds on numeric search values. Keep the
 // ordinary root search and mate-distance machinery; never fabricate a PV/leaf.
 struct TbBounds { int lower = -INF_SCORE, upper = INF_SCORE; bool cutoff = false; int score = 0; };
@@ -774,18 +797,11 @@ TbBounds tablebaseBounds(Position& pos, int ply, int alpha, int beta, uint64_t& 
                         SearchStats& stats, SearchLeaf* leaf, bool qs) {
     TbBounds bounds;
     if (!activeSearch->useSyzygy || activeSearch->nullDepth || shouldStop()) return bounds;
-    const bool ruleDraw = pos.state.halfMove >= 100 || isDrawByRepetition(pos);
-    if (!syzygyEligible(pos) && !ruleDraw) return bounds;
+    if (!syzygyEligible(pos)) return bounds;
     Move legal[MAX_MOVES];
     if (genLegalMoves(pos, legal) == 0) {
         bounds.cutoff = true; bounds.score = terminalScore(pos, ply);
         setLeaf(leaf, pos, bounds.score, inCheck(pos,pos.state.sideToMove), true);
-        countNode(nodes); if (qs) ++stats.qnodes;
-        return bounds;
-    }
-    if (ruleDraw) {
-        bounds.cutoff = true; bounds.score = 0;
-        setLeaf(leaf, pos, 0, inCheck(pos,pos.state.sideToMove), true);
         countNode(nodes); if (qs) ++stats.qnodes;
         return bounds;
     }
@@ -809,9 +825,24 @@ TbBounds tablebaseBounds(Position& pos, int ply, int alpha, int beta, uint64_t& 
 int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
                uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf);
 int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
+               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf, bool probeHorizonTt = false) {
+    int drawScore = 0;
+    if (searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
+    if (shouldStop()) {
+        int score = evaluateSearchPosition(pos, nnueState, nnuePly);
+        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
+        return score;
+    }
     const auto bounds = tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, true);
     if (bounds.cutoff) return bounds.score;
+    // Preserve alpha-beta's non-PV horizon TT cutoffs, after entry/TB checks.
+    Move ttMove{};
+    int ttScore = 0;
+    bool ttHit = false;
+    if (probeHorizonTt && probeTT(searchTTKey(pos), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+        if (leaf) leaf->valid = false;
+        return std::clamp(ttScore, bounds.lower, bounds.upper);
+    }
     int score = quiescenceBody(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf);
     int bounded = std::clamp(score, bounds.lower, bounds.upper);
     if (bounded != score && leaf) leaf->valid = false;
@@ -820,19 +851,6 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
 
 int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
                uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
-    if (isDrawByFiftyMove(pos)) {
-        Move legal[MAX_MOVES];
-        const bool checked = inCheck(pos, pos.state.sideToMove);
-        const int score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
-        setLeaf(leaf, pos, score, checked, true);
-        return score;
-    }
-    if (shouldStop()) {
-        int score = evaluateSearchPosition(pos, nnueState, nnuePly);
-        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
-        return score;
-    }
-
     countNode(nodes);
     stats.qnodes++;
     bool inCheckNow = inCheck(pos, pos.state.sideToMove);
@@ -894,8 +912,12 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
         bool childUsesNnue = childPieceCountAfterMove(pos, move) > NNUE_REBUILD_PIECE_THRESHOLD;
         NnueMoveDelta nnueDelta{};
         if (childUsesNnue) nnueDelta = makeNnueMoveDelta(pos, move);
+        HistoryMoveInfo moveInfo = historyMoveInfo(pos, move);
         UndoState undoState;
         doMove(pos, move, undoState);
+        int savedLastValid = 0, savedLastIrreversible = 0;
+        pushSearchHistory(pos.state.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
+                          savedLastValid, savedLastIrreversible);
         int childNnuePly = nnuePly;
         if (childUsesNnue) {
             prepareChildSearchNnue(nnueState, nnuePly, nnueDelta);
@@ -903,6 +925,7 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
         }
         SearchLeaf childLeaf{};
         int score = -quiescence(pos, nnueState, ply + 1, childNnuePly, -beta, -alpha, nodes, stats, &childLeaf);
+        popSearchHistory(savedLastValid, savedLastIrreversible);
         undo(pos, move, undoState);
 
         if (shouldStop()) return alpha;
@@ -937,7 +960,17 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
               int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
-    const auto bounds = depth > 0 ? tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, false) : TbBounds{};
+    pvLength[ply] = 0;
+    // Quiescence owns its entry checks; do not repeat them at the horizon.
+    if (depth <= 0) return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf, !isPv);
+    int drawScore = 0;
+    if (allowDrawChecks && searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
+    if (shouldStop()) {
+        int score = evaluateSearchPosition(pos, nnueState, nnuePly);
+        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
+        return score;
+    }
+    const auto bounds = tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, false);
     if (bounds.cutoff) { pvLength[ply] = 0; return bounds.score; }
     int score = alphaBetaBody(pos, nnueState, depth, ply, nnuePly, alpha, beta,
         isPv, allowNull, allowDrawChecks, nodes, stats, pvTable, pvLength, leaf);
@@ -950,24 +983,6 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
               int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
-    pvLength[ply] = 0;
-    if (allowDrawChecks && isDrawByFiftyMove(pos)) {
-        Move legal[MAX_MOVES];
-        const bool checked = inCheck(pos, pos.state.sideToMove);
-        const int score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
-        setLeaf(leaf, pos, score, checked, true);
-        return score;
-    }
-    if (shouldStop()) {
-        int score = evaluateSearchPosition(pos, nnueState, nnuePly);
-        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
-        return score;
-    }
-    if (allowDrawChecks && (isDrawByFiftyMove(pos) || isDrawByRepetition(pos))) {
-        setLeaf(leaf, pos, 0, inCheck(pos, pos.state.sideToMove), true);
-        return 0;
-    }
-
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
@@ -975,8 +990,6 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
     }
-
-    if (depth <= 0) return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf);
 
     countNode(nodes);
     const int alphaOriginal = alpha;
@@ -1322,6 +1335,12 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     result.hasMove = false;
     clearBestMoveEval(result);
 
+    if (searchEntryDraw(pos, 0, nullptr, result.score, 3)) {
+        result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now() - startTime).count();
+        return result;
+    }
+
     Move rootMoves[MAX_MOVES];
     int rootCount = genLegalMoves(pos, rootMoves);
     if (rootCount == 0) {
@@ -1570,11 +1589,7 @@ bool isDrawByFiftyMove(const Position& pos) {
 }
 
 bool isDrawByRepetition(const Position& pos) {
-    if (!activeSearch->drawHistoryInitialized || activeSearch->lastValid - activeSearch->lastIrreversible < 2) return false;
-    for (int i = activeSearch->lastValid - 2; i >= activeSearch->lastIrreversible; i -= 2) {
-        if (activeSearch->drawHistory[i] == pos.state.hashKey) return true;
-    }
-    return false;
+    return hasRepetition(pos, 2);
 }
 
 SearchContext::SearchContext() : impl_(new Impl) {}

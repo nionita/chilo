@@ -1,0 +1,214 @@
+// Compile search in this test translation unit to exercise entry paths directly
+// and count external work without adding instrumentation to production APIs.
+#include "engine.h"
+#include <iostream>
+#include <stdexcept>
+#include <string>
+
+int countedEvaluate(const Position&);
+int countedAccumulatorEvaluate(const Position&, const NnueAccumulator&);
+void countedInitAccumulator(const Position&, NnueAccumulator&);
+bool countedSyzygyEligible(const Position&);
+SyzygyWdl countedSyzygyProbe(const Position&);
+#define evaluate countedEvaluate
+#define evaluateWithAccumulator countedAccumulatorEvaluate
+#define initNnueAccumulator countedInitAccumulator
+#define syzygyEligible countedSyzygyEligible
+#define probeSyzygyWdl countedSyzygyProbe
+#include "search.cpp"
+#undef evaluate
+#undef evaluateWithAccumulator
+#undef initNnueAccumulator
+#undef syzygyEligible
+#undef probeSyzygyWdl
+
+namespace {
+int evalCalls = 0, initCalls = 0, eligibilityCalls = 0, probeCalls = 0;
+bool forceEligible = false, inspectHistory = false, stopOnEval = false;
+int resetEvaluations = 0;
+void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
+void inspectEvalHistory(const Position& pos) {
+    if (stopOnEval) activeSearch->stopRequested.store(true);
+    if (!inspectHistory) return;
+    require(activeSearch->drawHistory[activeSearch->lastValid] == pos.state.hashKey,
+            "QS evaluation must see the current position in history");
+    if (pos.state.halfMove == 0) {
+        ++resetEvaluations;
+        require(activeSearch->lastIrreversible == activeSearch->lastValid,
+                "QS irreversible move must reset the history boundary");
+    }
+}
+void counters() { evalCalls = initCalls = eligibilityCalls = probeCalls = 0; resetEvaluations = 0; }
+void setup(const Position& p, bool tb = false) {
+    clearSearchCaches();
+    activeSearch->tt.resize(TT_SIZE);
+    activeSearch->stopRequested.store(false);
+    activeSearch->nodesSearched = activeSearch->nodeLimit = 0;
+    activeSearch->useDeadline = false;
+    activeSearch->useSyzygy = tb;
+    activeSearch->nullDepth = 0;
+    activeSearch->searchParameters = SearchParameters{};
+    activeSearch->isolateTranspositionTable = false;
+    forceEligible = tb;
+    inspectHistory = stopOnEval = false;
+    resetDrawHistory(p);
+    counters();
+}
+void repeatCurrent(const Position& p, int occurrences = 2) {
+    // Fixtures isolate the history lookup from move generation.
+    for (int i = 1; i < occurrences; ++i) {
+        appendDrawHistory(p.state.hashKey ^ 1, false, true);
+        appendDrawHistory(p.state.hashKey, false, true);
+    }
+}
+int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats, int beta = INF_SCORE) {
+    SearchNnueState state;
+    initSearchNnueState(p, state);
+    counters();
+    uint64_t nodes = 0;
+    Move pv[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
+    int lengths[MAX_SEARCH_DEPTH + 1] = {};
+    if (depth < 0) return quiescence(p, state, 1, 0, -INF_SCORE, beta, nodes, stats, &leaf);
+    return alphaBeta(p, state, depth, 1, 0, -INF_SCORE, beta, false, false,
+                     activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf);
+}
+void testDrawBeforeWork() {
+    for (bool tb : {false, true}) for (bool stopped : {false, true})
+    for (bool repetition : {false, true}) for (int depth : {-1, 0, 2}) {
+        auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+        if (!repetition) p.state.halfMove = 100;
+        setup(p, tb);
+        if (repetition) repeatCurrent(p);
+        storeTT(searchTTKey(p), 10, 1, 1234, TT_EXACT, Move{});
+        activeSearch->stopRequested.store(stopped);
+        SearchLeaf leaf; SearchStats stats{};
+        require(enter(p, depth, leaf, stats) == 0, "entry draw score");
+        require(leaf.valid && leaf.terminal && leaf.score == 0, "terminal draw payload");
+        require(evalCalls == 0 && eligibilityCalls == 0 && probeCalls == 0, "draw must precede NNUE and TB eligibility/probe");
+    }
+    // A non-draw stopped node may evaluate, but cannot enter TB processing.
+    auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+    for (int depth : {-1, 0, 2}) {
+        setup(p, true); activeSearch->stopRequested.store(true);
+        SearchLeaf leaf; SearchStats stats{}; enter(p, depth, leaf, stats);
+        require(evalCalls > 0 && eligibilityCalls == 0 && probeCalls == 0, "stop must precede TB");
+        require(leaf.valid && !leaf.terminal && leaf.score == evaluate(p), "raw stopped payload");
+    }
+}
+void testHorizonTt() {
+    auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+    for (bool tb : {false, true}) {
+        setup(p, tb);
+        storeTT(searchTTKey(p), 10, 1, 1234, TT_EXACT, Move{});
+        SearchLeaf leaf; SearchStats stats{};
+        require(enter(p, 0, leaf, stats) == (tb ? SEARCH_TB_SCORE : 1234), "horizon TT cutoff retains TB bounds");
+        require(evalCalls == 0 && !leaf.valid, "TT horizon has no fabricated evaluation payload");
+        require(tb ? probeCalls == 1 : probeCalls == 0, "TB must precede horizon TT cutoff");
+    }
+}
+void testMateAndEscapableCheck() {
+    for (bool tb : {false, true}) for (bool stopped : {false, true})
+    for (int depth : {-1, 0, 2}) for (bool mate : {false, true}) {
+        auto p = parseFEN(mate ? "7k/5K2/8/8/8/8/8/7R b - - 100 1"
+                              : "7k/8/5K2/8/8/8/8/7R b - - 100 1");
+        setup(p, tb); activeSearch->stopRequested.store(stopped);
+        SearchLeaf leaf; SearchStats stats{};
+        const int score = enter(p, depth, leaf, stats);
+        require(mate ? score == -SEARCH_MATE_SCORE + 1 : score == 0, "mate precedence / checked draw");
+        require(leaf.valid && leaf.terminal && leaf.inCheck, "checked terminal payload");
+        require(evalCalls == 0 && eligibilityCalls == 0 && probeCalls == 0, "boundary must avoid NNUE and TB");
+    }
+}
+void testQuiescenceHistory() {
+    auto p = parseFEN("7k/8/5K2/8/8/8/8/7R b - - 10 1");
+    setup(p);
+    Move move{}; require(parseUCIMove(p, "h8g8", move), "quiet evasion fixture");
+    auto child = p; UndoState u; doMove(child, move, u);
+    activeSearch->drawHistory[0] ^= 1; // The starting checked position itself has not repeated.
+    appendDrawHistory(child.state.hashKey, false, true);
+    appendDrawHistory(p.state.hashKey, false, true);
+    const auto before = positionToFEN(p); const auto history = getDrawHistoryState();
+    for (int beta : {-1, INF_SCORE}) {
+        SearchLeaf leaf; SearchStats stats{};
+        require(enter(p, -1, leaf, stats, beta) == (beta < 0 ? beta : 0), "QS quiet evasion reaches repeated position");
+        require(stats.qMovesSearched == 1 && leaf.valid && leaf.terminal && leaf.pos.state.hashKey == child.state.hashKey,
+                "QS repeated evasion leaf");
+        require(evalCalls == 0, "QS repeated child avoids inference");
+        auto after = getDrawHistoryState();
+        require(positionToFEN(p) == before && after.lastValid == history.lastValid &&
+                after.lastReal == history.lastReal && after.lastIrreversible == history.lastIrreversible,
+                "QS repetition return restores position/history");
+
+    }
+    DrawHistoryState after{};
+    // Captures and quiet promotions reset the boundary; no earlier occurrence
+    // may cut off their child. Also exercise sibling/evasion history restoration.
+    for (bool stopped : {false, true}) for (const char* fen : {"7k/r7/8/8/8/8/8/R1K5 w - - 10 1",
+                            "7k/P7/8/8/8/8/8/2K5 w - - 10 1"}) {
+        p = parseFEN(fen); setup(p); inspectHistory = true; stopOnEval = stopped;
+        const auto initial = positionToFEN(p); const auto h = getDrawHistoryState();
+        SearchLeaf retained; SearchStats st{}; enter(p, -1, retained, st);
+        require(resetEvaluations > 0, "QS must exercise irreversible child evaluations");
+        after = getDrawHistoryState();
+        require(positionToFEN(p) == initial && after.lastValid == h.lastValid &&
+                after.lastReal == h.lastReal && after.lastIrreversible == h.lastIrreversible,
+                "QS irreversible moves restore all history indices");
+    }
+    inspectHistory = false;
+}
+void testNullSubtrees() {
+    for (int depth : {-1, 0, 2}) {
+        auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 100 1");
+        setup(p, true); repeatCurrent(p);
+        activeSearch->nullDepth = 1; activeSearch->stopRequested.store(true);
+        SearchLeaf leaf; SearchStats stats{};
+        enter(p, depth, leaf, stats);
+        require(evalCalls > 0 && leaf.valid && !leaf.terminal, "synthetic null clock/history cannot claim draw");
+        require(probeCalls == 0 && eligibilityCalls == 0, "stopped null subtree skips TB");
+    }
+    auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+    setup(p, true); activeSearch->nullDepth = 1;
+    SearchLeaf leaf; SearchStats stats{}; enter(p, -1, leaf, stats);
+    require(evalCalls > 0 && probeCalls == 0 && eligibilityCalls == 0, "running null subtree skips TB");
+    setup(p, true); SearchLeaf ordinary; SearchStats ordinaryStats{}; enter(p, -1, ordinary, ordinaryStats);
+    require(probeCalls == 1 && ordinaryStats.tbHits == 1, "TB test spy must be active outside null subtree");
+}
+void testRoot() {
+    for (bool tb : {false, true}) {
+        SearchLimits limits{2, 0, nullptr, nullptr}; limits.useSyzygy = tb;
+        for (bool checked : {false, true}) for (bool mate : {false, true}) {
+            auto p = parseFEN(mate ? "7k/5K2/8/8/8/8/8/7R b - - 100 1"
+                                  : checked ? "7k/8/5K2/8/8/8/8/7R b - - 100 1"
+                                            : "7k/8/8/8/8/8/8/R1K5 w - - 100 1");
+            setup(p, tb);
+            auto result = searchBestMove(p, limits);
+            require(result.completed && !result.hasMove && !result.bestMoveHasEval && result.depth == 0 &&
+                    result.nodes == 0 && result.pvLength == 0 && result.rootMoveResults.empty(), "terminal root result");
+            require(mate ? result.score == -SEARCH_MATE_SCORE : result.score == 0, "root mate precedence");
+            require(initCalls == 0 && evalCalls == 0 && probeCalls == 0 && eligibilityCalls == 0, "root terminal before NNUE init/TB");
+        }
+        auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 10 1");
+        setup(p, tb); repeatCurrent(p, 3);
+        auto result = searchBestMove(p, limits);
+        require(!result.hasMove && result.score == 0 && evalCalls == 0 && initCalls == 0, "root threefold exit");
+        setup(p, tb); repeatCurrent(p, 2);
+        result = searchBestMove(p, limits);
+        require(result.hasMove && result.depth > 0 && initCalls > 0, "second root occurrence remains searchable");
+    }
+}
+}
+
+int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
+int countedAccumulatorEvaluate(const Position& pos, const NnueAccumulator& acc) {
+    ++evalCalls; inspectEvalHistory(pos); return evaluateWithAccumulator(pos, acc);
+}
+void countedInitAccumulator(const Position& pos, NnueAccumulator& acc) { ++initCalls; initNnueAccumulator(pos, acc); }
+bool countedSyzygyEligible(const Position& pos) { ++eligibilityCalls; return forceEligible || syzygyEligible(pos); }
+SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::Win; }
+
+int main() {
+    try {
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot();
+        std::cout << "Search entry ordering/history tests passed\n";
+    } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
+}
