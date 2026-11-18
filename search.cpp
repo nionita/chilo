@@ -466,11 +466,12 @@ TTEntry& ttEntry(uint64_t key) {
 
 uint64_t searchTTKey(const Position& pos) {
     const auto policy = activeSearch->syzygyPolicy;
-    if (policy == SyzygySearchPolicy::Legacy && !activeSearch->useSyzygy &&
+    const bool filtersInterior = policy == SyzygySearchPolicy::TreeNnue;
+    if (!filtersInterior && !activeSearch->useSyzygy &&
         !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
     uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
     if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
-    if (policy != SyzygySearchPolicy::Legacy) {
+    if (filtersInterior) {
         salt ^= 0xa374ef36bb041fe5ULL * static_cast<uint64_t>(policy);
         // The admissible moves and their scores can depend on which boards
         // have occurred since the last irreversible move.
@@ -1650,7 +1651,9 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         else clearBestMoveEval(result);
 
         // Restricted minimax values cannot serve as unrestricted TT scores.
-        if (!rootCandidatesReduced && !(ranking.status == SyzygyRootStatus::Ranked && restricted >= 0))
+        const bool restrictedScore = restricted >= 0 &&
+            (policy == SyzygySearchPolicy::RootNnue || ranking.status == SyzygyRootStatus::Ranked);
+        if (!rootCandidatesReduced && !restrictedScore)
             storeTT(searchTTKey(pos), depth, 0, bestScore, TT_EXACT, bestMove);
 
         if (limits.futilityMarginSiteResult != nullptr && depth == maxDepth) {

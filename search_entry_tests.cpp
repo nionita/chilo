@@ -335,6 +335,65 @@ void testSyzygyTreeFilterContracts() {
     require(configureSyzygy({}, error), "reset WDL tree fixture tables");
 }
 
+void testRootNnueTTPolicy() {
+    auto pos = parseFEN("8/8/3R4/k1K5/4b3/8/8/8 w - - 0 71");
+    setup(pos);
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::Legacy;
+    const auto ordinaryKey = searchTTKey(pos);
+    storeTT(ordinaryKey, 6, 1, 123, TT_EXACT, Move{});
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::RootNnue;
+    activeSearch->drawHistory[0] ^= 1;
+    appendDrawHistory(pos.state.hashKey, false, true);
+    auto laterClock = pos;
+    laterClock.state.halfMove = 10;
+    Move hint{};
+    int score = 0;
+    bool hit = false;
+    require(searchTTKey(laterClock) == ordinaryKey &&
+            probeTT(searchTTKey(laterClock), 1, 1, -INF_SCORE, INF_SCORE, hint, score, hit) &&
+            score == 123, "root NNUE uses ordinary reusable position keys");
+
+    activeSearch->searchParameters.rule50EvalDamping = true;
+    const auto dampedKey = searchTTKey(laterClock);
+    require(dampedKey != searchTTKey(pos), "root NNUE with damping keys the clock");
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::Legacy;
+    require(searchTTKey(laterClock) == dampedKey, "root NNUE uses ordinary damping keys");
+
+    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
+    if (!tables) return;
+    std::string error;
+    require(configureSyzygy({tables, 4}, error), "load root NNUE tables");
+    SearchLimits limits{2, 0, nullptr, nullptr};
+    limits.useSyzygy = true;
+    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::RootNnue;
+    setup(pos);
+    auto result = searchBestMove(pos, limits);
+    auto hasExact = [](const Position& root) {
+        const auto key = searchTTKey(root);
+        const auto& entry = ttEntry(key);
+        return entry.key == key && entry.flag == TT_EXACT;
+    };
+    require(result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
+            result.syzygyRoot.admittedMoves < result.syzygyRoot.legalMoves && !hasExact(pos),
+            "filtered root NNUE must not publish an unrestricted exact score");
+
+    auto outside = parseFEN("5R2/8/8/8/5pk1/2r5/5K2/8 w - - 10 166");
+    setup(outside);
+    Move legal[MAX_MOVES];
+    require(genLegalMoves(outside, legal) > 1, "uncovered fixture must have multiple moves");
+    limits.restrictRootMove = true;
+    limits.rootMove = legal[0];
+    result = searchBestMove(outside, limits);
+    require(result.syzygyRoot.status == SyzygyRootStatus::Unavailable &&
+            result.depth == 2 && movesEqual(result.bestMove, legal[0]) && !hasExact(outside),
+            "restricted root NNUE must not publish an exact score on ranking fallback");
+    limits.restrictRootMove = false;
+    result = searchBestMove(outside, limits);
+    require(result.depth == 2 && hasExact(outside),
+            "root NNUE with its full legal set may publish an exact score");
+    require(configureSyzygy({}, error), "reset root NNUE fixture tables");
+}
+
 }
 
 int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
@@ -347,7 +406,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts(); testRootNnueTTPolicy();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

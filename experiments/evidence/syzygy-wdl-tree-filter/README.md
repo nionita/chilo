@@ -72,3 +72,7 @@ python experiments/evidence/syzygy-wdl-tree-filter/replay.py \
   --weights "$run/weights.bin" --tables "$HOME/Tune/syzygy/3-5-piece"
 CHILO_SYZYGY_PATH="$HOME/Tune/syzygy/3-5-piece" make search-entry-tests
 ```
+
+The later [root-only TT fix](../syzygy-root-nnue-tt/README.md) restores ordinary
+interior reuse in `root_nnue`. The results above retain their original TT
+policy and describe the original build.
