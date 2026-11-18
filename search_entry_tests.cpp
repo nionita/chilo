@@ -315,6 +315,23 @@ void testSyzygyTreeFilterContracts() {
     require(activeSearch->stopRequested.load() && positionToFEN(pos) == fen &&
             getDrawHistoryState().lastValid == 0,
             "interrupted tree ranking must restore the board and history");
+    auto mate = parseFEN("7k/6Q1/5K2/8/8/8/8/8 b - - 100 1");
+    auto stalemate = parseFEN("7k/5Q2/6K1/8/8/8/8/8 b - - 8 34");
+    for (auto* terminal : {&mate, &stalemate}) {
+        setup(*terminal);
+        activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
+        stats = {};
+        const auto terminalScore = enter(*terminal, 2, leaf, stats);
+        require((terminal == &mate ? terminalScore < -SEARCH_MATE_THRESHOLD : terminalScore == 0) &&
+                stats.tbRankAttempts == 0 && leaf.valid && leaf.terminal,
+                "mate at clock 100 and stalemate must resolve before ranking");
+    }
+    setup(pos);
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
+    repeatCurrent(pos);
+    stats = {};
+    require(enter(pos, 2, leaf, stats) == 0 && stats.tbRankAttempts == 0,
+            "recursive repetition resolves before ranking");
     require(configureSyzygy({}, error), "reset WDL tree fixture tables");
 }
 

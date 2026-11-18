@@ -274,3 +274,7 @@ table keeps admitting moves like both queen checks in round 1257.
 The first experiment is implemented as `SyzygyRootFilter` with historical
 interior WDL and filtering at all root halfmove clocks. See the
 [fixture results and replay command](evidence/syzygy-wdl-root-filter/README.md).
+
+The follow-up [tree filtering experiment](evidence/syzygy-wdl-tree-filter/README.md)
+compares NNUE scoring below a filtered root with NNUE scoring and WDL class
+filtering throughout main search.

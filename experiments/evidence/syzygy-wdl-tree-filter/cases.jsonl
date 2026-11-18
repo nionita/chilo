@@ -1,0 +1,30 @@
+{"common_moves": ["c3d4"], "divergence_fen": "8/3Q4/4rk2/8/3K4/8/8/8 b - - 50 96", "group": "conversion", "round": 8, "start_fen": "8/3Q4/4rk2/8/8/2K5/8/8 w - - 49 96"}
+{"common_moves": ["d4d6"], "divergence_fen": "2r5/8/k2Q4/4K3/8/8/8/8 b - - 32 86", "group": "conversion", "round": 161, "start_fen": "2r5/8/k7/4K3/3Q4/8/8/8 w - - 31 86"}
+{"common_moves": ["h2g1"], "divergence_fen": "4r3/8/5R2/8/5p2/5k2/8/6K1 b - - 18 102", "group": "transition", "round": 215, "start_fen": "4r3/8/5R2/8/5p2/5k2/7K/8 w - - 17 102"}
+{"common_moves": ["c6d6", "g2f4", "a4b4"], "divergence_fen": "8/8/3K4/8/1R3n2/4k3/8/8 b - - 24 84", "group": "conversion", "round": 504, "start_fen": "8/8/2K5/8/R7/4k3/6n1/8 w - - 21 83"}
+{"common_moves": ["a3a4"], "divergence_fen": "8/8/8/2K5/R5k1/6p1/7p/8 b - - 3 57", "group": "transition", "round": 508, "start_fen": "8/8/8/2K5/6k1/R5p1/7p/8 w - - 2 57"}
+{"common_moves": [], "divergence_fen": "b7/4k3/8/8/8/r4NR1/5K2/8 b - - 2 69", "group": "transition", "round": 660, "start_fen": "b7/4k3/8/8/8/r4NR1/5K2/8 b - - 2 69"}
+{"common_moves": ["e5d5"], "divergence_fen": "8/n7/r7/2BK4/6k1/8/8/8 b - - 5 55", "group": "transition", "round": 665, "start_fen": "8/n7/r7/2B1K3/6k1/8/8/8 w - - 4 55"}
+{"common_moves": [], "divergence_fen": "8/8/7n/3Bb1k1/8/7R/8/3K4 w - - 3 65", "group": "transition", "round": 685, "start_fen": "8/8/7n/3Bb1k1/8/7R/8/3K4 w - - 3 65"}
+{"common_moves": ["g8h8", "h2g1", "e3e2"], "divergence_fen": "7R/8/5r2/8/8/6p1/4K3/6k1 b - - 11 63", "group": "transition", "round": 736, "start_fen": "6R1/8/5r2/8/8/4K1p1/7k/8 w - - 8 62"}
+{"common_moves": [], "divergence_fen": "8/8/k7/P1K5/8/5b2/5R2/8 b - - 10 63", "group": "transition", "round": 752, "start_fen": "8/8/k7/P1K5/8/5b2/5R2/8 b - - 10 63"}
+{"common_moves": [], "divergence_fen": "8/8/8/4r3/8/1K6/3kp3/4R3 w - - 22 99", "group": "transition", "round": 753, "start_fen": "8/8/8/4r3/8/1K6/3kp3/4R3 w - - 22 99"}
+{"common_moves": ["c3e1", "d1e2"], "divergence_fen": "8/8/8/6R1/2k5/8/1K2b3/4B3 w - - 1 84", "group": "transition", "round": 843, "start_fen": "8/8/8/6R1/2k5/2B5/1K6/3bq3 w - - 0 83"}
+{"common_moves": ["g8g6", "d6e5", "b5a6"], "divergence_fen": "8/8/KN4R1/4k3/8/8/8/6b1 b - - 0 82", "group": "transition", "round": 860, "start_fen": "6R1/8/rN1k4/1K6/8/8/8/6b1 w - - 0 81"}
+{"common_moves": [], "divergence_fen": "4Q3/8/1k1K4/8/8/2r5/8/8 w - - 39 165", "group": "conversion", "round": 887, "start_fen": "4Q3/8/1k1K4/8/8/2r5/8/8 w - - 39 165"}
+{"common_moves": ["g6g5", "f8f6"], "divergence_fen": "8/7k/5r2/6R1/6K1/2nR4/8/8 w - - 53 74", "group": "transition", "round": 909, "start_fen": "5r2/7k/6R1/8/6K1/2nR4/8/8 w - - 51 73"}
+{"common_moves": ["b8b4", "g4g3", "g7f6", "h1f3", "f6e5"], "divergence_fen": "8/8/8/4k3/1r6/5BK1/8/8 w - - 5 69", "group": "conversion", "round": 954, "start_fen": "1r6/6k1/8/8/6K1/8/8/7B b - - 0 66"}
+{"common_moves": ["f1f5", "h3g3"], "divergence_fen": "8/8/3R4/5r2/2k5/3p2K1/8/8 b - - 1 63", "group": "transition", "round": 989, "start_fen": "8/8/3R4/5P2/2k5/3p3K/8/5r2 b - - 0 62"}
+{"common_moves": ["e7e1", "b6b5", "f5e6", "h6g6", "d4e3"], "divergence_fen": "6n1/8/4K1k1/1r6/8/4B3/8/4R3 b - - 11 53", "group": "transition", "round": 993, "start_fen": "6n1/4R3/1r5k/5K2/3B4/8/8/8 w - - 6 51"}
+{"common_moves": [], "divergence_fen": "3b4/1R1k4/8/8/8/8/4K3/8 b - - 7 51", "group": "conversion", "round": 1034, "start_fen": "3b4/1R1k4/8/8/8/8/4K3/8 b - - 7 51"}
+{"common_moves": [], "divergence_fen": "5r2/8/8/3B4/6K1/4k3/8/8 b - - 64 85", "group": "conversion", "round": 1152, "start_fen": "5r2/8/8/3B4/6K1/4k3/8/8 b - - 64 85"}
+{"common_moves": ["e2f2", "e4e5", "a4a2"], "divergence_fen": "8/8/8/4k3/3n4/8/R4K2/1r6 b - - 79 93", "group": "transition", "round": 1179, "start_fen": "8/8/8/8/R2nk3/8/4K3/1r6 w - - 76 92"}
+{"common_moves": [], "divergence_fen": "8/1K6/PP5r/8/8/8/5k2/8 b - - 8 65", "group": "transition", "round": 1241, "start_fen": "8/1K6/PP5r/8/8/8/5k2/8 b - - 8 65"}
+{"common_moves": ["f1g2"], "divergence_fen": "8/8/8/8/4k3/R7/6K1/3q4 b - - 26 81", "group": "conversion", "round": 1257, "start_fen": "8/8/8/8/4k3/R7/8/3q1K2 w - - 25 81"}
+{"common_moves": [], "divergence_fen": "6r1/8/5RN1/1k6/4K3/8/8/8 b - - 82 94", "group": "transition", "round": 1264, "start_fen": "6r1/8/5RN1/1k6/4K3/8/8/8 b - - 82 94"}
+{"common_moves": [], "divergence_fen": "8/1K1k4/1B6/1P6/8/8/5b2/8 b - - 13 83", "group": "transition", "round": 1273, "start_fen": "8/1K1k4/1B6/1P6/8/8/5b2/8 b - - 13 83"}
+{"common_moves": [], "divergence_fen": "8/8/2krp3/4Q3/8/8/2K5/8 w - - 17 69", "group": "transition", "round": 1307, "start_fen": "8/8/2krp3/4Q3/8/8/2K5/8 w - - 17 69"}
+{"common_moves": ["g5f6"], "divergence_fen": "8/8/4RK2/8/3k4/8/8/7q b - - 71 87", "group": "conversion", "round": 1462, "start_fen": "8/8/4R3/6K1/3k4/8/8/7q w - - 70 87"}
+{"common_moves": ["g1d4", "c6b5"], "divergence_fen": "8/8/8/1kr5/3QK3/8/8/8 w - - 11 88", "group": "conversion", "round": 1505, "start_fen": "8/8/2k5/2r5/4K3/8/8/6Q1 w - - 9 87"}
+{"common_moves": ["e6d5", "c3b4"], "divergence_fen": "8/8/8/3B4/1k1b2p1/8/6R1/5K2 w - - 61 107", "group": "transition", "round": 1605, "start_fen": "8/8/4B3/8/3b2p1/2k5/6R1/5K2 w - - 59 106"}
+{"common_moves": ["e4c6", "e5e6", "c6c3"], "divergence_fen": "8/8/4RK2/6P1/6k1/2q5/8/8 w - - 10 60", "group": "transition", "round": 1630, "start_fen": "8/8/5K2/4R1P1/4q1k1/8/8/8 b - - 7 58"}
