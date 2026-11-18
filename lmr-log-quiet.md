@@ -9,7 +9,7 @@ normal engine defaults. The first cloud fixed-node screen accepted H1 on
 
 The operator adopted this LMR as the provisional starting point for further
 search experiments, without claiming timed or longer-control acceptance.
-The working profile is `search-01-logquiet`; `search-00-legacy` retains the
+The initial working profile was `search-01-logquiet`; `search-00-legacy` retains the
 preceding reference. See `search-experiments.md`, `AGENTS.md` and the profile
 specifications in `experiments/profiles/` for shared-tool integration,
 combinations, checkpoint validation and immutable source/profile references.
@@ -334,3 +334,47 @@ The source hash, original package/config/profiles, contract and schedule hashes,
 artifact receipt identities, terminal log, summary arithmetic and diagnostic
 totals were checked. This is summary verification, not a full journal backup
 or replay. Retain the raw journal and all frozen dependencies on the cloud.
+
+## PV-before timed SPRT and baseline adoption — 2026-11-18
+
+PV-before accepted **H1** against `search-01-logquiet` at **10+0.1** after
+4,124 color reversed pairs (8,248 games) in 28:07:54. The local fastchess
+run used two workers, seed 20261117, a 15,000-pair cap, and normalized SPRT
+[0,2] with alpha/beta .05. Both players used the same binary from source
+`f4374cc4bb060f178fa7649fb107f75819a68c7c`. Only the PV policy differed.
+
+| Metric | Result |
+|---|---:|
+| Elo +/- 95% error | +17.50 +/- 5.80 |
+| Normalized Elo +/- 95% error | +22.67 +/- 7.50 |
+| Wins / draws / losses | 2,687 / 3,289 / 2,272 |
+| Score | 52.52% |
+| Pentanomial | [309, 879, 1484, 992, 460] |
+| LLR / H1 boundary | 2.95 / 2.94444 |
+
+Frozen evidence is in `~/Tune/futility/lmr-pv-before-timed-10+0.1-15k-20261117/`.
+The preparation hashes verified. The PGN headers give 4,124 complete rounds
+with swapped colors and matching FENs, and the counts agree with the saved
+state and terminal report. Elo and LLR are fastchess values. The separately
+interrupted `-run01` tournament ran briefly while the original was active.
+The original continued and its results use only its own PGN and state.
+
+| Evidence file | SHA-256 |
+|---|---|
+| `preparation.json` | `b9e115fd0f0effc58ac55a3998ffa9e9ed7171fcedc2d7e37efca5a79cafc97e` |
+| `run/games.pgn` | `01db884ea9f474a14157ae73aa986f9c2b2be0fe7e853ec04f9341c7630caf7f` |
+| `run/fastchess_state.json` | `fe97d13bc0a5d710252b6c93547e51f4be897f2af41d2da598135cc1b552063c` |
+| `launcher.log` | `01cb68e6f1b00b530692b0d9258fc2db1247667308ae642eda9f2b6` |
+
+The operator adopted the tested settings as `search-02-pv-before`. See
+`experiments/profiles/search-02-pv-before.json` and
+`baseline/search-02-pv-before`. Longer time controls remain to be measured.
+
+### Next LMR comparison
+
+Screen PV-after (`subtract_one_after_clip`) against `search-02-pv-before` at
+120k nodes/move using the cloud normalized [0,5] preset. PV-after searches one
+extra ply precisely when the nominal reduction exceeds the depth cap. This
+isolates whether preserving that ply at PV nodes pays for its extra search cost.
+Keep the passed pawn policy and all other settings matched. The existing
+`exp-lmr-pv-after-clip` profile already expresses the candidate settings.

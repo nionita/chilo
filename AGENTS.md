@@ -41,11 +41,12 @@
   before timed acceptance. Code availability, a selected experimental profile,
   and time-control-specific strength evidence are separate things. Perft and
   full-state restoration checks remain required for relevant engine changes.
-- The operator adopted `search-01-logquiet` as the provisional working baseline:
-  logarithmic quiet LMR, spsa150b `[0,40,158,488,754]` at depths 1–5, legacy
-  NMP, RFP off, and the frozen g4t4 net. Its fixed-node H1 result does not imply
-  timed or longer-control acceptance. `search-00-legacy` retains the preceding
-  LMR reference. See `experiments/profiles/` for explicit profile specifications.
+- The operator adopted `search-02-pv-before` as the working baseline on
+  2026-11-18: logarithmic quiet LMR with `subtract_one_before_clip` at PV
+  nodes, all passed pawn moves protected, spsa150b `[0,40,158,488,754]` at
+  depths 1–5, legacy NMP, RFP off, all QS promotions and the frozen g4t4 net.
+  `search-01-logquiet` and `search-00-legacy` retain their reference roles.
+  See `experiments/profiles/` for explicit profile specifications.
 - Branches and tags identify source, not all behaviour. Pin the profile and
   its hash, source commit, build flags, executable/net/book hashes and match
   settings in each run receipt. Baseline tags are immutable; an update gets a
@@ -68,17 +69,15 @@
   compiled UCI diagnostics and NMP counters. Cloud selfplay preparation rejects
   gated NMP because it has no per-player NMP selection. See
   `experiments/nmp-parameter-followup.md`; the historical SPRT finished
-  game-cap inconclusive at 52,000 games and remains frozen; no new baseline
-  is adopted.
+  game-cap inconclusive at 52,000 games and remains frozen.
 - Logarithmic LMR has independent `lmr_passed_pawn_policy` (`exclude_all` /
   `exclude_rank_6_7`) and `lmr_pv_policy` (`exclude` / `subtract_one_before_clip` /
   `subtract_one_after_clip`). Omission preserves the initial profile. The first
   ordered legal move and root remain unreduced in all combinations. Policies
   propagate through API, selfplay, UCI and preparation; legacy LMR ignores them.
-  `exp-lmr-pv-before-clip` accepted H1 at 120k nodes/move against
-  `search-01-logquiet` (2026-11-15); this is fixed-node evidence only. Other
-  policy choices gain no strength evidence from it. No new baseline is adopted;
-  see `lmr-log-quiet.md` for the closeout and frozen evidence.
+  PV-before accepted H1 against `search-01-logquiet` at 120k and 480k
+  nodes/move and at 10+0.1. See `lmr-log-quiet.md` for the evidence and
+  the proposed PV-after comparison against the adopted profile.
 - Both fixed-depth tools accept explicit per-engine UCI options and share
   `scripts/fixed_depth_common.py`; freeze that module with either runner.
   `benchmark_fixed_depth.py` uses repeatable `--baseline-option` and

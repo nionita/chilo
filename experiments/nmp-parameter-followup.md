@@ -72,7 +72,8 @@ establish strength on the newer log-LMR/RFP-off framework.
 
 ## Current-framework comparison
 
-The working baseline stays `search-01-logquiet`: conservative log quiet LMR,
+The original current-framework comparison was specified on `search-01-logquiet`:
+conservative log quiet LMR,
 spsa150b `[0,40,158,488,754]`, legacy NMP, RFP off and the same frozen g4t4.
 The historical +3 Elo does not establish an NMP gain on this newer basis.
 
@@ -87,7 +88,8 @@ The next independently scoped parameter candidate is BO `[-51,5,4]` against
 legacy NMP on this basis. The bootstrap profile is also available for a matched
 current-framework retest if selected. Comparing BO directly against bootstrap
 would answer a different question and requires an explicit opponent choice.
-Do not combine the NMP change with PV-before or passed-pawn changes in this test.
+For a new comparison on the adopted `search-02-pv-before` baseline, make fresh
+profiles with PV-before on both sides and vary only the NMP tuple.
 
 `../search-experiments.md` documents timed preparation, verification, start and
 resume. A proposed comparable test uses 6+0.1, concurrency 2, normalized [0,2],

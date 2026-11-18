@@ -1,0 +1,14 @@
+[
+  {
+    "architecture": "scalar",
+    "roots": 1000,
+    "exact_equivalence": true,
+    "pv_reductions": 531707
+  },
+  {
+    "architecture": "avx2",
+    "roots": 1000,
+    "exact_equivalence": true,
+    "pv_reductions": 531707
+  }
+]

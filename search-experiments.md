@@ -6,15 +6,14 @@ conclusions. No engine defaults change as part of adopting this workflow.
 
 ## Working baseline and evidence
 
-Use `search-01-logquiet` as the provisional basis for further search experiments:
-logarithmic quiet-move LMR, spsa150b futility, legacy NMP, RFP off and frozen
-g4t4. Preserve `search-00-legacy` as the preceding LMR reference. The operator
-may advance the working baseline on promising screening evidence without
-waiting for a timed SPRT on every individual change.
+Use `search-02-pv-before` as the working baseline for further search experiments.
+It adds PV-before reductions to `search-01-logquiet`, with passed pawn moves
+protected, spsa150b futility, legacy NMP, RFP off, all QS promotions and frozen
+g4t4. Keep `search-01-logquiet` and `search-00-legacy` as earlier references.
 
-This decision concerns the experimental starting point. The LMR cloud screen
-accepted H1 at fixed 120k nodes/move (+11.09 +/- 4.58 Elo, 13,510 games);
-timed and longer-control strength remain unvalidated. See `lmr-log-quiet.md`.
+The operator adopted PV-before on 2026-11-18 after H1 at 10+0.1
+(+17.50 +/- 5.80 Elo, 8,248 games), following H1 at both fixed node budgets of
+120k and 480k. See `lmr-log-quiet.md` for the individual results and evidence.
 The historical NMP bootstrap test finished game-cap inconclusive at 52,000
 games (LLR 2.49 within +/-2.94) on a different c07/RFP-enabled basis; it does
 not change these profiles, and its artifacts remain frozen. See
@@ -37,6 +36,7 @@ establishes safety or strength across all time controls.
 | `exp/nmp-variation` | Initial topic pointer for a new NMP idea on the adopted baseline |
 | `baseline/search-00-legacy` | Immutable source snapshot; select `search-00-legacy.json` |
 | `baseline/search-01-logquiet` | Immutable source snapshot; select `search-01-logquiet.json` |
+| `baseline/search-02-pv-before` | Adopted PV-before checkpoint; select `search-02-pv-before.json` |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 The topic branches initially point to the same integration commit as `develop`.
@@ -52,10 +52,9 @@ points to the original result notes; it is not a timed-strength acceptance tag.
 
 ## Explicit profiles
 
-`experiments/profiles/search-00-legacy.json` and `search-01-logquiet.json` are
-committed specifications consumed by `scripts/prepare_search_match.py`.
-They are not passed directly to match runners.
-Their search settings differ only in LMR selection. Margin arrays list depths
+The `experiments/profiles/search-*.json` files are committed specifications
+consumed by `scripts/prepare_search_match.py`. The three baseline profiles vary
+only in their LMR scheme or PV policy. Margin arrays list depths
 1–5: the leading zero in `[0,40,158,488,754]` is intentional, not a depth-zero
 placeholder. The frozen network is selected by SHA-256, not a mutable alias.
 
@@ -251,13 +250,10 @@ startup. Historical result contracts and the existing NMP process were untouched
 ## Fixed-depth policy comparisons
 
 The logarithmic scheme exposes independent passed-pawn and PV settings; see
-`lmr-log-quiet.md` for the exact formulas and rank rules. Defaults preserve
-`search-01-logquiet`. New single-change profiles live under
-`experiments/profiles/exp-lmr-*.json`; they are selectable experiments, not
-adopted baselines. PV-before accepted H1 in the 120k-node cloud screen on
-2026-11-15; see `lmr-log-quiet.md` for the exact result and remaining
-timed/higher-budget uncertainty. This provides no strength evidence for the
-other policies. Both match presets materialize their explicit settings, and
+`lmr-log-quiet.md` for the exact formulas and rank rules. Omitted policies preserve the original `search-01-logquiet` configuration.
+PV-before is selected explicitly by `search-02-pv-before`. The next proposed
+comparison uses `exp-lmr-pv-after-clip` against that profile. To test passed pawn
+eligibility separately, build a candidate that keeps PV-before on both sides. Both match presets materialize their explicit settings, and
 LMR-only differences continue to share one executable.
 
 Both fixed-depth tools can compare multiple settings of the same binary.

@@ -6,10 +6,9 @@ This file is a compact current-state note, not a full chronological bug log. For
 
 `develop` retains shared tools and selectable search implementations; focused
 ideas use `exp/*` branches. Read `search-experiments.md` and `AGENTS.md` before
-choosing a baseline or merging experiments. `search-01-logquiet` is the adopted
-provisional working profile; `search-00-legacy` preserves the reference. Both
-profiles require explicit configuration and do not change source defaults.
-UCI LMR selection and profile materialization remain pending.
+choosing a baseline or merging experiments. `search-02-pv-before` is the adopted
+working profile. Use `scripts/prepare_search_match.py` to apply its settings
+explicitly. `search-01-logquiet` and `search-00-legacy` are earlier references.
 
 ## Current Engine Shape
 

@@ -10,6 +10,9 @@ promotion destination at visited QS nodes.
 Candidate: `experiments/profiles/exp-qs-queen-only.json`.
 Control: `experiments/profiles/search-01-logquiet.json`.
 Both use the same committed engine framework and all other settings.
+This pairing is the original screen contract. A fresh test on
+`search-02-pv-before` should enable PV-before on both sides and vary only QS
+promotion policy.
 
 Validated: state-validation engine suite (including promotion fixtures and perft),
 19 profile tests, and 22 selfplay configuration/recovery tests.
