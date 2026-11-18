@@ -132,8 +132,14 @@ void printSearchInfo(const SearchResult& result, void*) {
     std::cout << " nodes " << result.nodes
               << " tbhits " << result.stats.tbHits
               << " tbprobes " << result.stats.tbProbes
-              << " tbcutoffs " << result.stats.tbCutoffs
-              << " time " << result.elapsedMs
+              << " tbcutoffs " << result.stats.tbCutoffs;
+    if (result.stats.tbRankAttempts) {
+        std::cout << " tbrankattempts " << result.stats.tbRankAttempts
+                  << " tbrankcomplete " << result.stats.tbRankComplete
+                  << " tbrankfallbacks " << result.stats.tbRankFallbacks
+                  << " tbmovesexcluded " << result.stats.tbMovesExcluded;
+    }
+    std::cout << " time " << result.elapsedMs
               << " nps " << nps
               << " qnodes " << result.stats.qnodes
               << " qcheck " << result.stats.qcheckNodes
@@ -417,6 +423,7 @@ int main(int argc, char** argv) {
                       << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "option name Rule50EvalDamping type check default false\n";
             std::cout << "option name SyzygyRootFilter type check default false\n";
+            std::cout << "option name SyzygySearchPolicy type combo default legacy var legacy var root_nnue var tree_nnue\n";
             std::cout << "option name SyzygyPath type string default <empty>\n";
             std::cout << "option name SyzygyProbeLimit type spin default 5 min 0 max 5\n";
             std::cout << "uciok\n";
@@ -448,7 +455,7 @@ int main(int argc, char** argv) {
                 continue;
             }
             if (tokens.size() >= 3 && tokens[1] == "name" &&
-                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy" || tokens[2] == "QSPromotions" || tokens[2] == "Rule50EvalDamping" || tokens[2] == "SyzygyRootFilter")) {
+                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy" || tokens[2] == "QSPromotions" || tokens[2] == "Rule50EvalDamping" || tokens[2] == "SyzygyRootFilter" || tokens[2] == "SyzygySearchPolicy")) {
                 SearchParameters selected = uciParameters;
                 bool valid = tokens.size() == 5 && tokens[3] == "value";
                 if (valid && tokens[2] == "LMR") {
@@ -462,6 +469,11 @@ int main(int argc, char** argv) {
                 } else if (valid && tokens[2] == "SyzygyRootFilter") {
                     valid = tokens[4] == "true" || tokens[4] == "false";
                     if (valid) selected.syzygyRootFilter = tokens[4] == "true";
+                } else if (valid && tokens[2] == "SyzygySearchPolicy") {
+                    if (tokens[4] == "legacy") selected.syzygySearchPolicy = SyzygySearchPolicy::Legacy;
+                    else if (tokens[4] == "root_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::RootNnue;
+                    else if (tokens[4] == "tree_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::TreeNnue;
+                    else valid = false;
                 } else if (valid && tokens[2] == "QSPromotions") {
                     valid = tokens[4] == "all" || tokens[4] == "queen_only";
                     if (valid) selected.qsPromotionPolicy = tokens[4] == "all" ? QsPromotionPolicy::All : QsPromotionPolicy::QueenOnly;
@@ -476,7 +488,8 @@ int main(int argc, char** argv) {
                            selected.lmrPvPolicy != uciParameters.lmrPvPolicy ||
                            selected.qsPromotionPolicy != uciParameters.qsPromotionPolicy ||
                            selected.rule50EvalDamping != uciParameters.rule50EvalDamping ||
-                           selected.syzygyRootFilter != uciParameters.syzygyRootFilter) {
+                           selected.syzygyRootFilter != uciParameters.syzygyRootFilter ||
+                           selected.syzygySearchPolicy != uciParameters.syzygySearchPolicy) {
                     stopAndJoinSearch();
                     clearSearchCaches();
                     uciParameters = selected;

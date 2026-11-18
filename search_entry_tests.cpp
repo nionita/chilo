@@ -241,8 +241,10 @@ void testSyzygyRootFilterContracts() {
             "root ranking must honor caller restriction");
     limits.restrictRootMove = false;
     limits.collectRootMoveScores = true;
+    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::TreeNnue;
     result = searchBestMove(pos, limits);
     require(result.syzygyRoot.status == SyzygyRootStatus::Analysis &&
+            activeSearch->syzygyPolicy == SyzygySearchPolicy::Legacy && activeSearch->useSyzygy &&
             result.rootMoveResults.size() == static_cast<unsigned>(count),
             "all-root score contract must bypass filtering");
     limits.collectRootMoveScores = false;
@@ -251,6 +253,69 @@ void testSyzygyRootFilterContracts() {
     require(result.syzygyRoot.status == SyzygyRootStatus::Analysis &&
             result.syzygyRoot.admittedMoves == count, "leaf collection must bypass filtering");
     require(configureSyzygy({}, error), "reset WDL fixture tables");
+}
+
+void testSyzygyTreeFilterContracts() {
+    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
+    if (!tables) return;
+    std::string error;
+    require(configureSyzygy({tables, 4}, error), "load WDL tree fixture tables");
+
+    // The defender can draw with Kg2 but loses after Kg3.
+    const char* fen = "8/8/7R/5K2/8/7k/8/7q b - - 1 78";
+    auto pos = parseFEN(fen);
+    for (bool pv : {false, true}) {
+        setup(pos);
+        activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
+        SearchNnueState nnue;
+        initSearchNnueState(pos, nnue);
+        SearchStats stats{};
+        SearchLeaf leaf;
+        uint64_t nodes = 0;
+        Move line[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
+        int lengths[MAX_SEARCH_DEPTH + 1] = {};
+        const auto history = getDrawHistoryState();
+        alphaBeta(pos, nnue, 1, 1, 0, -INF_SCORE, pv ? INF_SCORE : 0, pv, true,
+                  true, nodes, stats, line, lengths, &leaf);
+        require(stats.tbRankAttempts == 1 && stats.tbRankComplete == 1 &&
+                stats.tbMovesExcluded == 1 && stats.tbCutoffs == 0,
+                "PV and scout must filter the same defender replies");
+        require(lengths[1] > 0 && moveToUCI(line[1][0]) == "h3g2",
+                "retain the draw-preserving defense");
+        const auto after = getDrawHistoryState();
+        require(positionToFEN(pos) == fen && history.lastValid == after.lastValid &&
+                history.lastIrreversible == after.lastIrreversible,
+                "interior ranking restores the board and history");
+    }
+
+    setup(pos);
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
+    const uint64_t originalKey = searchTTKey(pos);
+    storeTT(originalKey, 6, 1, 123, TT_EXACT, Move{});
+    Move hint{};
+    int score = 0;
+    bool hit = false;
+    require(probeTT(originalKey, 1, 1, -INF_SCORE, INF_SCORE, hint, score, hit) && score == 123,
+            "warm score is reusable for identical reversible history");
+    activeSearch->drawHistory[0] ^= 1;
+    appendDrawHistory(pos.state.hashKey, false, true);
+    require(searchTTKey(pos) != originalKey &&
+            !probeTT(searchTTKey(pos), 1, 1, -INF_SCORE, INF_SCORE, hint, score, hit),
+            "different reversible history must miss a warm score for the same board");
+    const auto treeKey = searchTTKey(pos);
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::RootNnue;
+    require(searchTTKey(pos) != treeKey, "search policies must have distinct TT keys");
+
+    setup(pos);
+    activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
+    activeSearch->nodeLimit = 1;
+    SearchLeaf leaf;
+    SearchStats stats{};
+    enter(pos, 2, leaf, stats);
+    require(activeSearch->stopRequested.load() && positionToFEN(pos) == fen &&
+            getDrawHistoryState().lastValid == 0,
+            "interrupted tree ranking must restore the board and history");
+    require(configureSyzygy({}, error), "reset WDL tree fixture tables");
 }
 
 }
@@ -265,7 +330,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

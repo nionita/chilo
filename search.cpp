@@ -93,7 +93,8 @@ struct SearchContext::Impl {
     uint64_t nodeLimit = 0;
     SearchParameters searchParameters{};
     bool isolateTranspositionTable = false;
-    bool useSyzygy = false;
+    bool useSyzygy = false; // Legacy score bounds and cutoffs only.
+    SyzygySearchPolicy syzygyPolicy = SyzygySearchPolicy::Legacy;
     uint64_t tbGeneration = 0;
     int nullDepth = 0;
 #ifdef CHILO_FUTILITY_SITE_COLLECT
@@ -464,9 +465,20 @@ TTEntry& ttEntry(uint64_t key) {
 }
 
 uint64_t searchTTKey(const Position& pos) {
-    if (!activeSearch->useSyzygy && !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
+    const auto policy = activeSearch->syzygyPolicy;
+    if (policy == SyzygySearchPolicy::Legacy && !activeSearch->useSyzygy &&
+        !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
     uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
     if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
+    if (policy != SyzygySearchPolicy::Legacy) {
+        salt ^= 0xa374ef36bb041fe5ULL * static_cast<uint64_t>(policy);
+        // The admissible moves and their scores can depend on which boards
+        // have occurred since the last irreversible move.
+        for (int i = activeSearch->lastIrreversible; i <= activeSearch->lastValid; ++i) {
+            salt ^= activeSearch->drawHistory[i];
+            salt = splitmix64(salt);
+        }
+    }
     return pos.state.hashKey ^ splitmix64(salt);
 }
 
@@ -659,6 +671,10 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
     target.tbProbes += source.tbProbes;
     target.tbHits += source.tbHits;
     target.tbCutoffs += source.tbCutoffs;
+    target.tbRankAttempts += source.tbRankAttempts;
+    target.tbRankComplete += source.tbRankComplete;
+    target.tbRankFallbacks += source.tbRankFallbacks;
+    target.tbMovesExcluded += source.tbMovesExcluded;
     target.lmrReductions += source.lmrReductions;
     target.lmrResearches += source.lmrResearches;
     target.lmrInCheckReductions += source.lmrInCheckReductions;
@@ -787,6 +803,57 @@ bool searchEntryDraw(const Position& pos, int ply, SearchLeaf* leaf, int& score,
     Move legal[MAX_MOVES];
     score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
     setLeaf(leaf, pos, score, checked, true);
+    return true;
+}
+
+// WDL ranking is theoretical. Adjudicate immediate outcomes using
+// the actual child position and game history before comparing move classes.
+SyzygyRootMove classifySyzygyMove(Position& pos, Move move, SyzygyWdl theoretical,
+                                 int repetitionOccurrences) {
+    SyzygyRootMove row{move, theoretical, syzygyOutcome(theoretical)};
+    const auto moveInfo = historyMoveInfo(pos, move);
+    UndoState state;
+    doMove(pos, move, state);
+    int savedLastValid = 0, savedLastIrreversible = 0;
+    pushSearchHistory(pos.state.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
+                      savedLastValid, savedLastIrreversible);
+    Move replies[MAX_MOVES];
+    if (genLegalMoves(pos, replies) == 0) {
+        const bool mate = inCheck(pos, pos.state.sideToMove);
+        row.outcome = mate ? 1 : 0;
+        row.source = mate ? SyzygyRootOutcome::Mate : SyzygyRootOutcome::Stalemate;
+    } else if (isDrawByFiftyMove(pos)) {
+        row.outcome = 0;
+        row.source = SyzygyRootOutcome::FiftyMove;
+    } else if (hasRepetition(pos, repetitionOccurrences)) {
+        row.outcome = 0;
+        row.source = SyzygyRootOutcome::Repetition;
+    }
+    popSearchHistory(savedLastValid, savedLastIrreversible);
+    undo(pos, move, state);
+    return row;
+}
+
+// Called only with a nonempty legal set. On failure the caller retains it.
+bool filterSyzygyMoves(Position& pos, Move* moves, int& moveCount, SearchStats& stats) {
+    ++stats.tbRankAttempts;
+    SyzygyWdl ranks[MAX_MOVES];
+    if (rankSyzygyRootWdl(pos, moves, moveCount, ranks) != SyzygyRootStatus::Ranked) {
+        ++stats.tbRankFallbacks;
+        return false;
+    }
+    ++stats.tbRankComplete;
+    int bestClass = -2;
+    int classes[MAX_MOVES];
+    for (int i = 0; i < moveCount; ++i) {
+        classes[i] = classifySyzygyMove(pos, moves[i], ranks[i], 2).outcome;
+        bestClass = std::max(bestClass, classes[i]);
+    }
+    int kept = 0;
+    for (int i = 0; i < moveCount; ++i)
+        if (classes[i] == bestClass) moves[kept++] = moves[i];
+    stats.tbMovesExcluded += moveCount - kept;
+    moveCount = kept;
     return true;
 }
 
@@ -986,7 +1053,8 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
-    if (!isPv && probeTT(searchTTKey(pos), depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    const uint64_t ttKey = searchTTKey(pos);
+    if (!isPv && probeTT(ttKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
     }
@@ -994,10 +1062,24 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     countNode(nodes);
     const int alphaOriginal = alpha;
     const bool inCheckNow = inCheck(pos, pos.state.sideToMove);
+    Move moves[MAX_MOVES];
+    int moveCount = -1;
+    bool ranked = false;
+    if (activeSearch->syzygyPolicy == SyzygySearchPolicy::TreeNnue &&
+        activeSearch->nullDepth == 0 && syzygyRootEligible(pos)) {
+        moveCount = genLegalMoves(pos, moves);
+        if (moveCount == 0) {
+            int score = terminalScore(pos, ply);
+            setLeaf(leaf, pos, score, inCheckNow, true);
+            return score;
+        }
+        ranked = filterSyzygyMoves(pos, moves, moveCount, stats);
+        if (shouldStop()) return alpha;
+    }
 
     int staticEval = 0;
     bool haveStaticEval = false;
-    if (activeSearch->searchParameters.reverseFutilityEnabled &&
+    if (!ranked && activeSearch->searchParameters.reverseFutilityEnabled &&
         chilo_search_detail::reverseFutilityEligible(
             activeSearch->searchParameters.reverseFutilityEnabled, depth, ply,
             isPv, inCheckNow, beta, hasNonPawnMaterial(pos, pos.state.sideToMove),
@@ -1024,7 +1106,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         }
     }
 
-    bool tryNullMove = allowNull && !isPv && !inCheckNow && depth >= 2
+    bool tryNullMove = !ranked && allowNull && !isPv && !inCheckNow && depth >= 2
                     && hasNonPawnMaterial(pos, pos.state.sideToMove);
     int nullChildDepth = depth - 1 - (depth > 10 ? DEEP_NULL_MOVE_REDUCTION : NULL_MOVE_REDUCTION);
     if constexpr (CHILO_NMP_GATED_DYNAMIC != 0) {
@@ -1049,14 +1131,13 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         if (shouldStop()) return alpha;
         if (score >= beta) {
             noteNullMoveCutoff(stats, depth);
-            storeTT(searchTTKey(pos), depth, ply, beta, TT_LOWER, ttMove);
+            storeTT(ttKey, depth, ply, beta, TT_LOWER, ttMove);
             if (leaf != nullptr) leaf->valid = false;
             return beta;
         }
     }
 
-    Move moves[MAX_MOVES];
-    int moveCount = genLegalMoves(pos, moves);
+    if (moveCount < 0) moveCount = genLegalMoves(pos, moves);
     if (moveCount == 0) {
         int score = terminalScore(pos, ply);
         setLeaf(leaf, pos, score, inCheckNow, true);
@@ -1199,7 +1280,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         if (score >= beta) {
             if (!isPv) noteNonPvCutoff(stats, i, cutoffMoveType);
             if (quiet) noteQuietBetaCutoff(pos.state.sideToMove, ply, move, depth);
-            storeTT(searchTTKey(pos), depth, ply, beta, TT_LOWER, move);
+            storeTT(ttKey, depth, ply, beta, TT_LOWER, move);
             if (leaf != nullptr) {
                 if (childLeaf.valid) *leaf = childLeaf;
                 else leaf->valid = false;
@@ -1209,7 +1290,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     }
 
     TTFlag flag = alpha > alphaOriginal ? TT_EXACT : TT_UPPER;
-    storeTT(searchTTKey(pos), depth, ply, alpha, flag, bestMove);
+    storeTT(ttKey, depth, ply, alpha, flag, bestMove);
     if (leaf != nullptr) {
         if (bestLeaf.valid) *leaf = bestLeaf;
         else leaf->valid = false;
@@ -1278,37 +1359,20 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
     return result;
 }
 
-// The root ranking is theoretical. Adjudicate immediate outcomes using
-// the actual child position and game history before comparing move classes.
-SyzygyRootMove classifySyzygyRootMove(Position& pos, Move move, SyzygyWdl theoretical) {
-    SyzygyRootMove row{move, theoretical, syzygyOutcome(theoretical)};
-    const auto moveInfo = historyMoveInfo(pos, move);
-    UndoState state;
-    doMove(pos, move, state);
-    int savedLastValid = 0, savedLastIrreversible = 0;
-    pushSearchHistory(pos.state.hashKey, moveIsIrreversible(moveInfo, packCastling(pos)),
-                      savedLastValid, savedLastIrreversible);
-    Move replies[MAX_MOVES];
-    if (genLegalMoves(pos, replies) == 0) {
-        const bool mate = inCheck(pos, pos.state.sideToMove);
-        row.outcome = mate ? 1 : 0;
-        row.source = mate ? SyzygyRootOutcome::Mate : SyzygyRootOutcome::Stalemate;
-    } else if (isDrawByFiftyMove(pos)) {
-        row.outcome = 0;
-        row.source = SyzygyRootOutcome::FiftyMove;
-    } else if (hasRepetition(pos, 3)) {
-        row.outcome = 0;
-        row.source = SyzygyRootOutcome::Repetition;
-    }
-    popSearchHistory(savedLastValid, savedLastIrreversible);
-    undo(pos, move, state);
-    return row;
-}
-
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     if (activeSearch->tt.empty()) activeSearch->tt.resize(TT_SIZE);
     const bool useTb = limits.useSyzygy && syzygyAvailable();
-    if (activeSearch->tbGeneration != syzygyGeneration() || activeSearch->useSyzygy != useTb ||
+    const bool analysis = limits.collectRootMoveScores || limits.collectRootMoveResults ||
+        limits.collectBestMoveLeaf || limits.sampleCallback || limits.futilityMarginSiteResult
+#ifdef CHILO_FUTILITY_SITE_COLLECT
+        || limits.futilitySiteCallback
+#endif
+        ;
+    const auto requestedPolicy = limits.parameters.syzygySearchPolicy;
+    const auto policy = useTb && !analysis ? requestedPolicy : SyzygySearchPolicy::Legacy;
+    const bool useLegacyTb = useTb && policy == SyzygySearchPolicy::Legacy;
+    if (activeSearch->tbGeneration != syzygyGeneration() || activeSearch->useSyzygy != useLegacyTb ||
+        activeSearch->syzygyPolicy != policy ||
         activeSearch->searchParameters.rule50EvalDamping != limits.parameters.rule50EvalDamping ||
         activeSearch->searchParameters.syzygyRootFilter != limits.parameters.syzygyRootFilter) {
         for (auto& entry : activeSearch->tt) entry = TTEntry{};
@@ -1316,7 +1380,8 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         for (auto& side : activeSearch->history) for (auto& from : side) std::fill(std::begin(from), std::end(from), 0);
     }
     activeSearch->tbGeneration = syzygyGeneration();
-    activeSearch->useSyzygy = useTb;
+    activeSearch->useSyzygy = useLegacyTb;
+    activeSearch->syzygyPolicy = policy;
     activeSearch->nullDepth = 0;
     activeSearch->stopRequested.store(false, std::memory_order_relaxed);
     activeSearch->nodesSearched = 0;
@@ -1363,7 +1428,8 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     result.hasMove = false;
     clearBestMoveEval(result);
 
-    const bool rootFilter = limits.parameters.syzygyRootFilter;
+    const bool rootFilter = limits.parameters.syzygyRootFilter ||
+        requestedPolicy != SyzygySearchPolicy::Legacy;
     if (searchEntryDraw(pos, 0, nullptr, result.score, 3)) {
         if (rootFilter) result.syzygyRoot.status = SyzygyRootStatus::Terminal;
         result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -1406,11 +1472,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     if (rootFilter) {
         ranking.legalMoves = rootCount;
         ranking.allowedMoves = ranking.admittedMoves = allowedCount;
-        if (collectRootScores || limits.collectBestMoveLeaf || limits.sampleCallback || limits.futilityMarginSiteResult
-#ifdef CHILO_FUTILITY_SITE_COLLECT
-            || limits.futilitySiteCallback
-#endif
-        ) {
+        if (analysis) {
             ranking.status = SyzygyRootStatus::Analysis;
         } else if (!useTb) {
             ranking.status = SyzygyRootStatus::Unavailable;
@@ -1422,7 +1484,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                 ranking.moves.reserve(allowedCount);
                 for (int i = 0; i < rootCount; ++i) {
                     if (restricted >= 0 && i != restricted) continue;
-                    auto row = classifySyzygyRootMove(pos, rootMoves[i], ranks[i]);
+                    auto row = classifySyzygyMove(pos, rootMoves[i], ranks[i], 3);
                     bestClass = std::max(bestClass, row.outcome);
                     ranking.moves.push_back(row);
                 }

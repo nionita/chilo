@@ -17,6 +17,7 @@
 struct SyzygyConfig { std::string path; int probeLimit = 5; };
 struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
 enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
+enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue };
 enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, Ranked };
 enum class SyzygyRootOutcome { Theoretical, Mate, Stalemate, FiftyMove, Repetition };
 struct SyzygyRootMove {
@@ -39,6 +40,7 @@ bool syzygyAvailable();
 uint64_t syzygyGeneration();
 int syzygyLargest();
 bool syzygyEligible(const Position&);
+bool syzygyRootEligible(const Position&);
 SyzygyWdl probeSyzygyWdl(const Position&);
 SyzygyRootStatus rankSyzygyRootWdl(const Position&, const Move* legal, int count, SyzygyWdl* ranks);
 // Call only after checking for Unavailable; middle categories are rule-50 draws.
@@ -286,6 +288,7 @@ enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 struct SearchParameters {
     bool rule50EvalDamping = false;
     bool syzygyRootFilter = false;
+    SyzygySearchPolicy syzygySearchPolicy = SyzygySearchPolicy::Legacy;
     QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
     LmrScheme lmrScheme = LmrScheme::LogQuiet;
     LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
@@ -354,6 +357,7 @@ struct SearchLimits {
 
 struct SearchStats {
     uint64_t tbProbes = 0, tbHits = 0, tbCutoffs = 0;
+    uint64_t tbRankAttempts = 0, tbRankComplete = 0, tbRankFallbacks = 0, tbMovesExcluded = 0;
     uint64_t lmrReductions = 0;
     uint64_t lmrResearches = 0;
     uint64_t lmrInCheckReductions = 0;

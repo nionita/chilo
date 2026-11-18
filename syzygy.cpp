@@ -31,9 +31,12 @@ bool configureSyzygy(const SyzygyConfig& requested, std::string& error) {
 bool syzygyAvailable() { return largest != 0; }
 uint64_t syzygyGeneration() { return generation; }
 int syzygyLargest() { return static_cast<int>(largest); }
-bool syzygyEligible(const Position& pos) {
-    return largest && pos.state.halfMove == 0 && pos.state.castlingRights == 0 &&
+bool syzygyRootEligible(const Position& pos) {
+    return largest && pos.state.castlingRights == 0 &&
         __builtin_popcountll(pos.occupancyAll) <= static_cast<int>(largest);
+}
+bool syzygyEligible(const Position& pos) {
+    return pos.state.halfMove == 0 && syzygyRootEligible(pos);
 }
 SyzygyWdl probeSyzygyWdl(const Position& pos) {
     if (!syzygyEligible(pos)) return SyzygyWdl::Unavailable;
@@ -53,9 +56,7 @@ SyzygyWdl probeSyzygyWdl(const Position& pos) {
 }
 SyzygyRootStatus rankSyzygyRootWdl(const Position& pos, const Move* legal, int count,
                                    SyzygyWdl* ranks) {
-    if (!largest || pos.state.castlingRights ||
-        __builtin_popcountll(pos.occupancyAll) > static_cast<int>(largest))
-        return SyzygyRootStatus::Unavailable;
+    if (!syzygyRootEligible(pos)) return SyzygyRootStatus::Unavailable;
     if (count <= 0 || count >= TB_MAX_MOVES) return SyzygyRootStatus::Incomplete;
 
     const auto pieces = [&](int type) {
