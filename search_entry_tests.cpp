@@ -1,6 +1,7 @@
 // Compile search in this test translation unit to exercise entry paths directly
 // and count external work without adding instrumentation to production APIs.
 #include "engine.h"
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -196,6 +197,62 @@ void testRoot() {
         require(result.hasMove && result.depth > 0 && initCalls > 0, "second root occurrence remains searchable");
     }
 }
+void testSyzygyRootFilterContracts() {
+    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
+    if (!tables) return;
+    std::string error;
+    require(configureSyzygy({tables, 4}, error), "load WDL root fixture tables");
+    auto pos = parseFEN("8/8/3R4/k1K5/4b3/8/8/8 w - - 0 71");
+    auto fen = positionToFEN(pos);
+    setup(pos);
+    Move legal[MAX_MOVES];
+    const int count = genLegalMoves(pos, legal);
+    Move kd4{};
+    for (int i = 0; i < count; ++i)
+        if (moveToUCI(legal[i]) == "c5d4") kd4 = legal[i];
+    require(isValidMove(kd4), "Kd4 must be legal");
+    SearchLimits limits{2, 0, nullptr, nullptr};
+    limits.useSyzygy = true;
+    limits.parameters.syzygyRootFilter = true;
+    auto result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
+            result.syzygyRoot.admittedMoves < count && !movesEqual(result.bestMove, kd4),
+            "playing root must reject Kd4");
+    const auto& entry = ttEntry(searchTTKey(pos));
+    require(entry.key != searchTTKey(pos) || entry.flag != TT_EXACT,
+            "filtered root must not store unrestricted exact score");
+    const auto before = getDrawHistoryState();
+    limits.nodeLimit = 1;
+    result = searchBestMove(pos, limits);
+    require(result.hasMove && result.depth == 0 && !result.completed &&
+            result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
+            !movesEqual(result.bestMove, kd4), "warm interrupted root must retain admissible fallback");
+    const auto after = getDrawHistoryState();
+    require(positionToFEN(pos) == fen && before.lastReal == after.lastReal &&
+            before.lastValid == after.lastValid && before.lastIrreversible == after.lastIrreversible,
+            "root ranking must restore board and history");
+
+    limits.nodeLimit = 0;
+    limits.restrictRootMove = true;
+    limits.rootMove = kd4;
+    result = searchBestMove(pos, limits);
+    require(movesEqual(result.bestMove, kd4) && result.syzygyRoot.legalMoves == count &&
+            result.syzygyRoot.allowedMoves == 1 && result.syzygyRoot.admittedMoves == 1,
+            "root ranking must honor caller restriction");
+    limits.restrictRootMove = false;
+    limits.collectRootMoveScores = true;
+    result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.status == SyzygyRootStatus::Analysis &&
+            result.rootMoveResults.size() == static_cast<unsigned>(count),
+            "all-root score contract must bypass filtering");
+    limits.collectRootMoveScores = false;
+    limits.collectBestMoveLeaf = true;
+    result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.status == SyzygyRootStatus::Analysis &&
+            result.syzygyRoot.admittedMoves == count, "leaf collection must bypass filtering");
+    require(configureSyzygy({}, error), "reset WDL fixture tables");
+}
+
 }
 
 int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
@@ -208,7 +265,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

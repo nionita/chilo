@@ -17,12 +17,30 @@
 struct SyzygyConfig { std::string path; int probeLimit = 5; };
 struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
 enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
+enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, Ranked };
+enum class SyzygyRootOutcome { Theoretical, Mate, Stalemate, FiftyMove, Repetition };
+struct SyzygyRootMove {
+    Move move{};
+    SyzygyWdl theoretical = SyzygyWdl::Unavailable;
+    int outcome = 0;
+    SyzygyRootOutcome source = SyzygyRootOutcome::Theoretical;
+    bool admitted = false;
+};
+struct SyzygyRootResult {
+    SyzygyRootStatus status = SyzygyRootStatus::Disabled;
+    int legalMoves = 0;
+    int allowedMoves = 0;
+    int admittedMoves = 0;
+    int selectedOutcome = 0;
+    std::vector<SyzygyRootMove> moves;
+};
 bool configureSyzygy(const SyzygyConfig&, std::string& error);
 bool syzygyAvailable();
 uint64_t syzygyGeneration();
 int syzygyLargest();
 bool syzygyEligible(const Position&);
 SyzygyWdl probeSyzygyWdl(const Position&);
+SyzygyRootStatus rankSyzygyRootWdl(const Position&, const Move* legal, int count, SyzygyWdl* ranks);
 // Call only after checking for Unavailable; middle categories are rule-50 draws.
 int syzygyOutcome(SyzygyWdl);
 std::vector<SyzygyFile> syzygyFiles();
@@ -267,6 +285,7 @@ enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
     bool rule50EvalDamping = false;
+    bool syzygyRootFilter = false;
     QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
     LmrScheme lmrScheme = LmrScheme::LogQuiet;
     LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
@@ -397,6 +416,7 @@ struct SearchResult {
     int bestMoveEvalPieceCount;
     std::string bestMoveEvalFen;
     std::vector<RootMoveResult> rootMoveResults;
+    SyzygyRootResult syzygyRoot;
 };
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits);

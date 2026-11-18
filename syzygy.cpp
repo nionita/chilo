@@ -51,6 +51,55 @@ SyzygyWdl probeSyzygyWdl(const Position& pos) {
         default: return SyzygyWdl::Unavailable;
     }
 }
+SyzygyRootStatus rankSyzygyRootWdl(const Position& pos, const Move* legal, int count,
+                                   SyzygyWdl* ranks) {
+    if (!largest || pos.state.castlingRights ||
+        __builtin_popcountll(pos.occupancyAll) > static_cast<int>(largest))
+        return SyzygyRootStatus::Unavailable;
+    if (count <= 0 || count >= TB_MAX_MOVES) return SyzygyRootStatus::Incomplete;
+
+    const auto pieces = [&](int type) {
+        return pos.pieceBitboards[WHITE][type] | pos.pieceBitboards[BLACK][type];
+    };
+    TbRootMoves probe;
+    if (!tb_probe_root_wdl(pos.occupancy[WHITE], pos.occupancy[BLACK],
+            pieces(5), pieces(4), pieces(3), pieces(2), pieces(1), pieces(0),
+            pos.state.halfMove, pos.state.castlingRights,
+            pos.state.enPassant < 0 ? 0 : pos.state.enPassant,
+            pos.state.sideToMove == WHITE, true, &probe) ||
+        probe.size != static_cast<unsigned>(count))
+        return SyzygyRootStatus::Incomplete;
+
+    std::fill_n(ranks, count, SyzygyWdl::Unavailable);
+    for (unsigned i = 0; i < probe.size; ++i) {
+        const auto& entry = probe.moves[i];
+        SyzygyWdl wdl;
+        switch (entry.tbRank) {
+            case -1000: wdl = SyzygyWdl::Loss; break;
+            case -899: wdl = SyzygyWdl::BlessedLoss; break;
+            case 0: wdl = SyzygyWdl::Draw; break;
+            case 899: wdl = SyzygyWdl::CursedWin; break;
+            case 1000: wdl = SyzygyWdl::Win; break;
+            default: return SyzygyRootStatus::Incomplete;
+        }
+        int match = -1;
+        for (int j = 0; j < count; ++j) {
+            const Move move = legal[j];
+            const auto promo = move.promotion();
+            // Piece indices run N/B/R/Q from 1 through 4. Fathom uses Q/R/B/N.
+            const int tbPromo = promo == EMPTY ? TB_PROMOTES_NONE : 5 - pieceTypeIndex(promo);
+            if (move.from() != TB_MOVE_FROM(entry.move) || move.to() != TB_MOVE_TO(entry.move) ||
+                tbPromo != TB_MOVE_PROMOTES(entry.move)) continue;
+            if (match >= 0) return SyzygyRootStatus::Incomplete;
+            match = j;
+        }
+        if (match < 0 || ranks[match] != SyzygyWdl::Unavailable)
+            return SyzygyRootStatus::Incomplete;
+        ranks[match] = wdl;
+    }
+    return SyzygyRootStatus::Ranked;
+}
+
 int syzygyOutcome(SyzygyWdl result) {
     return result == SyzygyWdl::Win ? 1 : result == SyzygyWdl::Loss ? -1 : 0;
 }
