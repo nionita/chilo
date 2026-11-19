@@ -278,3 +278,7 @@ interior WDL and filtering at all root halfmove clocks. See the
 The follow-up [tree filtering experiment](evidence/syzygy-wdl-tree-filter/README.md)
 compares NNUE scoring below a filtered root with NNUE scoring and WDL class
 filtering throughout main search.
+
+The separate [clock-aware DTZ experiment](evidence/syzygy-dtz-root/README.md)
+tests shortest winning distances at the actual playing root with ordinary
+NNUE and TT reuse below it.

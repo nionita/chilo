@@ -97,6 +97,7 @@ void printSyzygyRootInfo(const SearchResult& result) {
         case SyzygyRootStatus::Analysis: status = "analysis"; break;
         case SyzygyRootStatus::Unavailable: break;
         case SyzygyRootStatus::Incomplete: status = "incomplete"; break;
+        case SyzygyRootStatus::ClockBoundary: status = "clock_boundary"; break;
         case SyzygyRootStatus::Ranked: status = "ranked"; break;
     }
     std::cout << "info string syzygyroot " << status << " legal " << root.legalMoves
@@ -108,9 +109,13 @@ void printSyzygyRootInfo(const SearchResult& result) {
     static constexpr const char* source[] = {"theoretical", "mate", "stalemate", "fifty_move", "repetition"};
     for (const auto& row : root.moves) {
         std::cout << "info string syzygyrootmove " << moveToUCI(row.move)
-                  << " theoretical " << wdl[static_cast<int>(row.theoretical)]
-                  << " outcome " << row.outcome << " source " << source[static_cast<int>(row.source)]
-                  << " admitted " << row.admitted << '\n';
+                  << (root.dtz ? " table " : " theoretical ") << wdl[static_cast<int>(row.theoretical)]
+                  << " outcome " << row.outcome << " source "
+                  << (root.dtz && row.source == SyzygyRootOutcome::Theoretical
+                        ? "dtz" : source[static_cast<int>(row.source)])
+                  << " admitted " << row.admitted;
+        if (root.dtz) std::cout << " dtz " << row.distance;
+        std::cout << '\n';
     }
 }
 
@@ -423,7 +428,7 @@ int main(int argc, char** argv) {
                       << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "option name Rule50EvalDamping type check default false\n";
             std::cout << "option name SyzygyRootFilter type check default false\n";
-            std::cout << "option name SyzygySearchPolicy type combo default legacy var legacy var root_nnue var tree_nnue\n";
+            std::cout << "option name SyzygySearchPolicy type combo default legacy var legacy var root_nnue var tree_nnue var root_dtz\n";
             std::cout << "option name SyzygyPath type string default <empty>\n";
             std::cout << "option name SyzygyProbeLimit type spin default 5 min 0 max 5\n";
             std::cout << "uciok\n";
@@ -473,6 +478,7 @@ int main(int argc, char** argv) {
                     if (tokens[4] == "legacy") selected.syzygySearchPolicy = SyzygySearchPolicy::Legacy;
                     else if (tokens[4] == "root_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::RootNnue;
                     else if (tokens[4] == "tree_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::TreeNnue;
+                    else if (tokens[4] == "root_dtz") selected.syzygySearchPolicy = SyzygySearchPolicy::RootDtz;
                     else valid = false;
                 } else if (valid && tokens[2] == "QSPromotions") {
                     valid = tokens[4] == "all" || tokens[4] == "queen_only";

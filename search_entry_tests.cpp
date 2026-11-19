@@ -394,6 +394,63 @@ void testRootNnueTTPolicy() {
     require(configureSyzygy({}, error), "reset root NNUE fixture tables");
 }
 
+void testDtzRootContracts() {
+    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
+    if (!tables) return;
+    std::string error;
+    require(configureSyzygy({tables, 4}, error), "load DTZ root fixture tables");
+    auto pos = parseFEN("8/8/8/8/4k3/R7/6K1/3q4 b - - 26 81");
+    const auto fen = positionToFEN(pos);
+    setup(pos);
+    const auto legacyKey = searchTTKey(pos);
+    SearchLimits limits{2, 0, nullptr, nullptr};
+    limits.useSyzygy = true;
+    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::RootDtz;
+    auto result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.dtz && result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
+            result.syzygyRoot.admittedMoves < result.syzygyRoot.allowedMoves &&
+            result.stats.tbProbes == 0 && !activeSearch->useSyzygy && searchTTKey(pos) == legacyKey,
+            "DTZ filters the root with ordinary NNUE search and TT keys");
+    const auto& entry = ttEntry(legacyKey);
+    require(entry.key != legacyKey || entry.flag != TT_EXACT,
+            "DTZ-filtered root must not publish an unrestricted score");
+    const auto before = getDrawHistoryState();
+    limits.nodeLimit = 1;
+    result = searchBestMove(pos, limits);
+    bool admitted = false;
+    for (const auto& row : result.syzygyRoot.moves)
+        admitted |= row.admitted && movesEqual(row.move, result.bestMove);
+    const auto after = getDrawHistoryState();
+    require(admitted && result.depth == 0 && !result.completed && positionToFEN(pos) == fen &&
+            before.lastReal == after.lastReal && before.lastValid == after.lastValid &&
+            before.lastIrreversible == after.lastIrreversible,
+            "warm one-node DTZ search must use an admitted fallback and restore history");
+
+    limits.nodeLimit = 0;
+    limits.restrictRootMove = true;
+    for (const auto& row : result.syzygyRoot.moves)
+        if (moveToUCI(row.move) == "d1e2") limits.rootMove = row.move;
+    require(isValidMove(limits.rootMove), "locate restricted queen move");
+    result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.admittedMoves == 1 && movesEqual(result.bestMove, limits.rootMove),
+            "DTZ ranking must honor a restricted root");
+    require(entry.key != legacyKey || entry.flag != TT_EXACT,
+            "restricted DTZ search must not publish an unrestricted score");
+
+    limits.restrictRootMove = false;
+    limits.collectRootMoveScores = true;
+    result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.status == SyzygyRootStatus::Analysis && result.stats.tbProbes == 0 &&
+            result.rootMoveResults.size() == static_cast<unsigned>(result.syzygyRoot.legalMoves),
+            "all-root analysis must preserve full ordinary scores");
+    limits.collectRootMoveScores = false;
+    limits.collectBestMoveLeaf = true;
+    result = searchBestMove(pos, limits);
+    require(result.syzygyRoot.status == SyzygyRootStatus::Analysis && result.stats.tbProbes == 0,
+            "root leaf collection must use ordinary NNUE");
+    require(configureSyzygy({}, error), "reset DTZ fixture tables");
+}
+
 }
 
 int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
@@ -406,7 +463,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts(); testRootNnueTTPolicy();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts(); testRootNnueTTPolicy(); testDtzRootContracts();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

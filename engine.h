@@ -17,8 +17,8 @@
 struct SyzygyConfig { std::string path; int probeLimit = 5; };
 struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
 enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
-enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue };
-enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, Ranked };
+enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue, RootDtz };
+enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, ClockBoundary, Ranked };
 enum class SyzygyRootOutcome { Theoretical, Mate, Stalemate, FiftyMove, Repetition };
 struct SyzygyRootMove {
     Move move{};
@@ -26,6 +26,7 @@ struct SyzygyRootMove {
     int outcome = 0;
     SyzygyRootOutcome source = SyzygyRootOutcome::Theoretical;
     bool admitted = false;
+    int distance = 0;
 };
 struct SyzygyRootResult {
     SyzygyRootStatus status = SyzygyRootStatus::Disabled;
@@ -33,6 +34,7 @@ struct SyzygyRootResult {
     int allowedMoves = 0;
     int admittedMoves = 0;
     int selectedOutcome = 0;
+    bool dtz = false;
     std::vector<SyzygyRootMove> moves;
 };
 bool configureSyzygy(const SyzygyConfig&, std::string& error);
@@ -43,6 +45,8 @@ bool syzygyEligible(const Position&);
 bool syzygyRootEligible(const Position&);
 SyzygyWdl probeSyzygyWdl(const Position&);
 SyzygyRootStatus rankSyzygyRootWdl(const Position&, const Move* legal, int count, SyzygyWdl* ranks);
+SyzygyRootStatus rankSyzygyRootDtz(const Position&, const Move* legal, int count,
+                                  SyzygyWdl* ranks, int* distances);
 // Call only after checking for Unavailable; middle categories are rule-50 draws.
 int syzygyOutcome(SyzygyWdl);
 std::vector<SyzygyFile> syzygyFiles();
