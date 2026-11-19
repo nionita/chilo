@@ -282,3 +282,6 @@ filtering throughout main search.
 The separate [clock-aware DTZ experiment](evidence/syzygy-dtz-root/README.md)
 tests shortest winning distances at the actual playing root with ordinary
 NNUE and TT reuse below it.
+
+The [transition WDL experiment](evidence/syzygy-dtz-transition-wdl/README.md)
+adds legacy interior cutoffs only when DTZ cannot rank the playing root.
