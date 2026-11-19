@@ -451,6 +451,65 @@ void testDtzRootContracts() {
     require(configureSyzygy({}, error), "reset DTZ fixture tables");
 }
 
+void testDtzTransitionWdl() {
+    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
+    if (!tables) return;
+    std::string error;
+    require(configureSyzygy({tables, 4}, error), "load transition WDL fixture tables");
+    auto covered = parseFEN("8/8/8/8/4k3/R7/6K1/3q4 b - - 26 81");
+    auto transition = parseFEN("8/8/6p1/5P1p/8/4K2k/8/8 b - - 0 64");
+    setup(covered);
+    SearchLimits limits{2, 0, nullptr, nullptr};
+    limits.useSyzygy = true;
+    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::RootDtzWdl;
+    const auto ranked = searchBestMove(covered, limits);
+    require(ranked.syzygyRoot.status == SyzygyRootStatus::Ranked &&
+            ranked.syzygyRoot.interiorMode == SyzygyInteriorMode::Nnue &&
+            ranked.stats.tbProbes == 0 && searchTTKey(covered) == covered.state.hashKey,
+            "ranked DTZ roots use ordinary NNUE and keys");
+
+    const uint64_t marker = covered.state.hashKey ^ 0x73a6cf01ULL;
+    storeTT(marker, 5, 1, 123, TT_EXACT, Move{});
+    const auto fallback = searchBestMove(transition, limits);
+    require(fallback.syzygyRoot.status == SyzygyRootStatus::Unavailable &&
+            fallback.syzygyRoot.interiorMode == SyzygyInteriorMode::LegacyWdl &&
+            fallback.stats.tbProbes != 0 && searchTTKey(transition) != transition.state.hashKey,
+            "unranked DTZ root uses the original WDL scoring and keys");
+    require(ttEntry(marker).key != marker, "switch to legacy WDL invalidates warm NNUE entries");
+
+    storeTT(marker, 5, 1, 123, TT_EXACT, Move{});
+    searchBestMove(transition, limits);
+    require(ttEntry(marker).key == marker, "consecutive unranked roots retain the WDL TT");
+    searchBestMove(covered, limits);
+    require(ttEntry(marker).key != marker && searchTTKey(covered) == covered.state.hashKey,
+            "switch back to NNUE invalidates warm WDL entries");
+
+    Move moves[MAX_MOVES];
+    const int count = genLegalMoves(transition, moves);
+    require(count > 1, "transition fixture has multiple moves");
+    limits.restrictRootMove = true;
+    limits.rootMove = moves[0];
+    const auto restricted = searchBestMove(transition, limits);
+    const auto key = searchTTKey(transition);
+    require(movesEqual(restricted.bestMove, moves[0]) &&
+            restricted.syzygyRoot.admittedMoves == 1 &&
+            (ttEntry(key).key != key || ttEntry(key).flag != TT_EXACT),
+            "unranked restricted search avoids unrestricted exact TT score");
+    limits.restrictRootMove = false;
+    limits.collectRootMoveScores = true;
+    const auto analysis = searchBestMove(transition, limits);
+    require(analysis.syzygyRoot.status == SyzygyRootStatus::Analysis &&
+            analysis.syzygyRoot.interiorMode == SyzygyInteriorMode::Nnue &&
+            analysis.stats.tbProbes == 0 && analysis.rootMoveResults.size() == static_cast<unsigned>(count),
+            "transition policy keeps all-move analysis on ordinary NNUE");
+    limits.collectRootMoveScores = false;
+    limits.useSyzygy = false;
+    const auto disabled = searchBestMove(transition, limits);
+    require(disabled.stats.tbProbes == 0 && disabled.syzygyRoot.interiorMode == SyzygyInteriorMode::Nnue,
+            "disabled tables must not activate legacy WDL");
+    require(configureSyzygy({}, error), "reset transition WDL fixture tables");
+}
+
 }
 
 int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
@@ -463,7 +522,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts(); testRootNnueTTPolicy(); testDtzRootContracts();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts(); testRootNnueTTPolicy(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

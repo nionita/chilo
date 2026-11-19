@@ -17,9 +17,10 @@
 struct SyzygyConfig { std::string path; int probeLimit = 5; };
 struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
 enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
-enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue, RootDtz };
+enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue, RootDtz, RootDtzWdl };
 enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, ClockBoundary, Ranked };
 enum class SyzygyRootOutcome { Theoretical, Mate, Stalemate, FiftyMove, Repetition };
+enum class SyzygyInteriorMode { Unreported, Nnue, LegacyWdl };
 struct SyzygyRootMove {
     Move move{};
     SyzygyWdl theoretical = SyzygyWdl::Unavailable;
@@ -35,6 +36,7 @@ struct SyzygyRootResult {
     int admittedMoves = 0;
     int selectedOutcome = 0;
     bool dtz = false;
+    SyzygyInteriorMode interiorMode = SyzygyInteriorMode::Unreported;
     std::vector<SyzygyRootMove> moves;
 };
 bool configureSyzygy(const SyzygyConfig&, std::string& error);

@@ -1371,19 +1371,26 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         ;
     const auto requestedPolicy = limits.parameters.syzygySearchPolicy;
     const auto policy = useTb && !analysis ? requestedPolicy : SyzygySearchPolicy::Legacy;
-    const bool useLegacyTb = useTb && policy == SyzygySearchPolicy::Legacy &&
-        requestedPolicy != SyzygySearchPolicy::RootDtz;
-    if (activeSearch->tbGeneration != syzygyGeneration() || activeSearch->useSyzygy != useLegacyTb ||
+    const bool transitionWdl = requestedPolicy == SyzygySearchPolicy::RootDtzWdl;
+    const bool dtzRoot = transitionWdl || requestedPolicy == SyzygySearchPolicy::RootDtz;
+    const bool waitForRootRanking = useTb && !analysis && transitionWdl;
+    const auto generation = syzygyGeneration();
+    const bool resetTbContext = activeSearch->tbGeneration != generation ||
         activeSearch->syzygyPolicy != policy ||
         activeSearch->searchParameters.rule50EvalDamping != limits.parameters.rule50EvalDamping ||
-        activeSearch->searchParameters.syzygyRootFilter != limits.parameters.syzygyRootFilter) {
-        for (auto& entry : activeSearch->tt) entry = TTEntry{};
-        for (auto& row : activeSearch->killers) std::fill(std::begin(row), std::end(row), Move{});
-        for (auto& side : activeSearch->history) for (auto& from : side) std::fill(std::begin(from), std::end(from), 0);
-    }
-    activeSearch->tbGeneration = syzygyGeneration();
-    activeSearch->useSyzygy = useLegacyTb;
-    activeSearch->syzygyPolicy = policy;
+        activeSearch->searchParameters.syzygyRootFilter != limits.parameters.syzygyRootFilter;
+    auto activateTablebaseSearch = [&](bool useLegacyTb) {
+        if (resetTbContext || activeSearch->useSyzygy != useLegacyTb) {
+            for (auto& entry : activeSearch->tt) entry = TTEntry{};
+        }
+        activeSearch->tbGeneration = generation;
+        activeSearch->useSyzygy = useLegacyTb;
+        activeSearch->syzygyPolicy = policy;
+    };
+    // A transition search must commit to one scoring and TT policy before
+    // searching any move. Root ranking itself does not use the TT.
+    if (!waitForRootRanking)
+        activateTablebaseSearch(useTb && policy == SyzygySearchPolicy::Legacy && !dtzRoot);
     activeSearch->nullDepth = 0;
     activeSearch->stopRequested.store(false, std::memory_order_relaxed);
     activeSearch->nodesSearched = 0;
@@ -1430,8 +1437,8 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     result.hasMove = false;
     clearBestMoveEval(result);
 
-    const bool dtzRoot = requestedPolicy == SyzygySearchPolicy::RootDtz;
     result.syzygyRoot.dtz = dtzRoot;
+    if (transitionWdl) result.syzygyRoot.interiorMode = SyzygyInteriorMode::Nnue;
     const bool rootFilter = limits.parameters.syzygyRootFilter ||
         requestedPolicy != SyzygySearchPolicy::Legacy;
     if (searchEntryDraw(pos, 0, nullptr, result.score, 3)) {
@@ -1522,6 +1529,11 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     if (restricted >= 0 && ranking.status != SyzygyRootStatus::Ranked) {
         rootMoves[0] = rootMoves[restricted];
         rootCount = 1;
+    }
+    if (waitForRootRanking) {
+        const bool useInteriorWdl = ranking.status != SyzygyRootStatus::Ranked;
+        activateTablebaseSearch(useInteriorWdl);
+        if (useInteriorWdl) ranking.interiorMode = SyzygyInteriorMode::LegacyWdl;
     }
 
     result.bestMove = rootMoves[0];

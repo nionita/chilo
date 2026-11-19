@@ -104,6 +104,8 @@ void printSyzygyRootInfo(const SearchResult& result) {
               << " allowed " << root.allowedMoves << " admitted " << root.admittedMoves;
     if (root.status == SyzygyRootStatus::Ranked)
         std::cout << " selected " << root.selectedOutcome;
+    if (root.interiorMode != SyzygyInteriorMode::Unreported)
+        std::cout << " interior_wdl " << (root.interiorMode == SyzygyInteriorMode::LegacyWdl);
     std::cout << '\n';
     static constexpr const char* wdl[] = {"unavailable", "loss", "blessed_loss", "draw", "cursed_win", "win"};
     static constexpr const char* source[] = {"theoretical", "mate", "stalemate", "fifty_move", "repetition"};
@@ -428,7 +430,7 @@ int main(int argc, char** argv) {
                       << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "option name Rule50EvalDamping type check default false\n";
             std::cout << "option name SyzygyRootFilter type check default false\n";
-            std::cout << "option name SyzygySearchPolicy type combo default legacy var legacy var root_nnue var tree_nnue var root_dtz\n";
+            std::cout << "option name SyzygySearchPolicy type combo default legacy var legacy var root_nnue var tree_nnue var root_dtz var root_dtz_wdl\n";
             std::cout << "option name SyzygyPath type string default <empty>\n";
             std::cout << "option name SyzygyProbeLimit type spin default 5 min 0 max 5\n";
             std::cout << "uciok\n";
@@ -479,6 +481,7 @@ int main(int argc, char** argv) {
                     else if (tokens[4] == "root_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::RootNnue;
                     else if (tokens[4] == "tree_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::TreeNnue;
                     else if (tokens[4] == "root_dtz") selected.syzygySearchPolicy = SyzygySearchPolicy::RootDtz;
+                    else if (tokens[4] == "root_dtz_wdl") selected.syzygySearchPolicy = SyzygySearchPolicy::RootDtzWdl;
                     else valid = false;
                 } else if (valid && tokens[2] == "QSPromotions") {
                     valid = tokens[4] == "all" || tokens[4] == "queen_only";
