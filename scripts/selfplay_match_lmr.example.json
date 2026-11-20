@@ -12,7 +12,8 @@
           754
         ],
         "reverse_futility_enabled": false,
-        "lmr_scheme": "log_quiet"
+        "lmr_scheme": "log_quiet",
+        "lmr_pv_policy": "exclude"
       }
     },
     {
@@ -26,7 +27,8 @@
           754
         ],
         "reverse_futility_enabled": false,
-        "lmr_scheme": "legacy"
+        "lmr_scheme": "legacy",
+        "lmr_pv_policy": "exclude"
       }
     }
   ],

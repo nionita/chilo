@@ -370,12 +370,20 @@ int main(int argc, char** argv) {
         if (command == "uci") {
             joinCompletedSearch();
             std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+            const SearchParameters defaults{};
             std::cout << "id name Chilo " << CHILO_VERSION << "\n";
             std::cout << "id author Nicu Ionita, Codex & Kilo\n";
-            std::cout << "option name LMR type combo default legacy var legacy var log_quiet\n";
-            std::cout << "option name LMRPassedPawnPolicy type combo default exclude_all var exclude_all var exclude_rank_6_7\n";
-            std::cout << "option name QSPromotions type combo default all var all var queen_only\n";
-            std::cout << "option name LMRPVPolicy type combo default exclude var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
+            std::cout << "option name LMR type combo default " << chilo_search_detail::lmrSchemeName(defaults.lmrScheme)
+                      << " var legacy var log_quiet\n";
+            std::cout << "option name LMRPassedPawnPolicy type combo default "
+                      << chilo_search_detail::lmrPassedPawnPolicyName(defaults.lmrPassedPawnPolicy)
+                      << " var exclude_all var exclude_rank_6_7\n";
+            std::cout << "option name QSPromotions type combo default "
+                      << (defaults.qsPromotionPolicy == QsPromotionPolicy::All ? "all" : "queen_only")
+                      << " var all var queen_only\n";
+            std::cout << "option name LMRPVPolicy type combo default "
+                      << chilo_search_detail::lmrPvPolicyName(defaults.lmrPvPolicy)
+                      << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "uciok\n";
             std::cout.flush();
         } else if (command == "isready") {
@@ -438,7 +446,7 @@ int main(int argc, char** argv) {
                 } else {
                     std::cout << "legacy\n";
                 }
-                std::cout << "info string LMR " << (uciParameters.lmrScheme == LmrScheme::Legacy ? "legacy" : "log_quiet") << " passed_pawn_policy " << chilo_search_detail::lmrPassedPawnPolicyName(uciParameters.lmrPassedPawnPolicy)
+                std::cout << "info string LMR " << chilo_search_detail::lmrSchemeName(uciParameters.lmrScheme) << " passed_pawn_policy " << chilo_search_detail::lmrPassedPawnPolicyName(uciParameters.lmrPassedPawnPolicy)
                           << " qs_promotions " << (uciParameters.qsPromotionPolicy == QsPromotionPolicy::All ? "all" : "queen_only")
                           << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
             }

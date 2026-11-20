@@ -12,10 +12,9 @@ Small chess engine project with:
 
 Use [search-experiments.md](search-experiments.md) for the shared `develop`
 branch, short-lived `exp/*` topics, immutable baseline tags and explicit search
-profiles. The operator-adopted working baseline uses logarithmic LMR with
-spsa150b/legacy-NMP/RFP-off/g4t4; it remains provisional for timed strength.
-Available implementations, selected profiles and measured strength are tracked
-separately. Source defaults remain unchanged. Agent rules are in `AGENTS.md`.
+profiles. Ordinary builds from `develop` use the adopted `search-02-pv-before`
+profile with embedded g4t4, log-quiet LMR, PV-before, spsa150b futility, legacy
+NMP, and RFP off. Agent rules are in `AGENTS.md`.
 
 ## Files
 
@@ -243,9 +242,9 @@ Supported commands:
 - `uci`
 - `isready`
 - `ucinewgame`
-- `setoption name LMR value legacy` (default) or `log_quiet`
+- `setoption name LMR value log_quiet` (default) or `legacy`
 - `setoption name LMRPassedPawnPolicy value exclude_all` (default) or `exclude_rank_6_7`
-- `setoption name LMRPVPolicy value exclude` (default), `subtract_one_before_clip` or `subtract_one_after_clip`
+- `setoption name LMRPVPolicy value subtract_one_before_clip` (default), `exclude` or `subtract_one_after_clip`
 - `position startpos moves ...`
 - `position fen <fen> moves ...`
 - `go depth N`
@@ -267,7 +266,7 @@ Current engine behavior:
 - transposition table with hash-based cutoffs and TT-move ordering
 - TT probe before the quiescence handoff so deeper stored entries can skip frontier QS
 - killer/history quiet-move ordering plus SEE-based capture bucketing
-- PVS, null-move pruning, 3-tier LMR, and configurable futility pruning through depth 7 (the engine default remains depths 1-3 with margins `120,320,550`)
+- PVS, null-move pruning, logarithmic quiet LMR, and configurable futility pruning through depth 7 (default margins `0,40,158,488,754` at depths 1–5)
 - repetition-draw detection in main search and 50-move draw detection in main search + QS
 - quiescence search with SEE-filtered captures and MVV-LVA ordering
 - UCI LMR selection persists across searches and new games; switching schemes stops search and clears TT/heuristics while retaining position/repetition history

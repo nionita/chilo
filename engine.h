@@ -205,11 +205,11 @@ struct RootMoveResult {
 };
 
 #ifndef CHILO_FUTILITY_MAX_DEPTH
-#define CHILO_FUTILITY_MAX_DEPTH 3
+#define CHILO_FUTILITY_MAX_DEPTH 5
 #endif
 
 #ifndef CHILO_FUTILITY_MARGINS
-#define CHILO_FUTILITY_MARGINS 0, 120, 320, 550, 0, 0, 0, 0
+#define CHILO_FUTILITY_MARGINS 0, 0, 40, 158, 488, 754, 0, 0
 #endif
 
 #ifndef CHILO_RFP_ENABLED
@@ -252,9 +252,9 @@ enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
     QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
-    LmrScheme lmrScheme = LmrScheme::Legacy;
+    LmrScheme lmrScheme = LmrScheme::LogQuiet;
     LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
-    LmrPvPolicy lmrPvPolicy = LmrPvPolicy::Exclude;
+    LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;

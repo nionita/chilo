@@ -94,7 +94,7 @@ class Matches(unittest.TestCase):
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
     def test_lmr_per_player_and_resume_contract(self):
-        self.config["players"][0]["parameters"]["lmr_scheme"] = "log_quiet"
+        self.config["players"][1]["parameters"]["lmr_scheme"] = "legacy"
         self.config["budget"]["nodes"] = 12000
         for player in self.config["players"]:
             player["parameters"]["futility_margins"] = []
@@ -110,7 +110,7 @@ class Matches(unittest.TestCase):
         self.assertGreater(reductions[0], 0)
         self.assertGreater(reductions[1], 0)
         before = (self.root / "run/games.jsonl").read_bytes()
-        self.config["players"][1]["parameters"]["lmr_scheme"] = "legacy"
+        self.config["players"][0]["parameters"]["lmr_scheme"] = "log_quiet"
         self.save()
         self.run_match(resume=True)
         self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())
@@ -127,12 +127,11 @@ class Matches(unittest.TestCase):
         manifest = json.loads((self.root / 'run/manifest.json').read_text())
         players = manifest['contract']['settings']['players']
         self.assertEqual(players[0]['parameters']['lmr_pv_policy'], 'subtract_one_after_clip')
-        self.assertEqual(players[1]['parameters']['lmr_pv_policy'], 'exclude')
+        self.assertEqual(players[1]['parameters']['lmr_scheme'], 'log_quiet')
+        self.assertEqual(players[1]['parameters']['lmr_pv_policy'], 'subtract_one_before_clip')
         for game in self.games():
             for move in game['moves']:
                 self.assertIn('lmr_pv_reductions', move)
-                if move['player'] == 1:
-                    self.assertEqual(move['lmr_pv_reductions'], 0)
         self.run_match(resume=True)
         first['lmr_pv_policy'] = 'subtract_one_before_clip'
         self.save()

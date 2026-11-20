@@ -2,14 +2,15 @@
 
 Adopted 2026-11-14. This is the current workflow; `AGENTS.md` contains the
 agent-facing rules. Historical experiments retain their original settings and
-conclusions. No engine defaults change as part of adopting this workflow.
+conclusions.
 
 ## Working baseline and evidence
 
 Use `search-02-pv-before` as the working baseline for further search experiments.
 It adds PV-before reductions to `search-01-logquiet`, with passed pawn moves
 protected, spsa150b futility, legacy NMP, RFP off, all QS promotions and frozen
-g4t4. Keep `search-01-logquiet` and `search-00-legacy` as earlier references.
+g4t4. This profile supplies the defaults for ordinary builds from `develop`.
+Keep `search-01-logquiet` and `search-00-legacy` as earlier references.
 
 The operator adopted PV-before on 2026-11-18 after H1 at 10+0.1
 (+17.50 +/- 5.80 Elo, 8,248 games), following H1 at both fixed node budgets of
@@ -58,8 +59,10 @@ only in their LMR scheme or PV policy. Margin arrays list depths
 1–5: the leading zero in `[0,40,158,488,754]` is intentional, not a depth-zero
 placeholder. The frozen network is selected by SHA-256, not a mutable alias.
 
-Source defaults still use legacy LMR and ordinary default futility margins.
-Selecting the working profile must explicitly apply all of its parameters.
+Fresh experiments can use the adopted defaults and override the settings
+under test. Match preparation still records the full effective configuration.
+Fixed-node match JSON requires explicit weights and futility margins. Omitted
+LMR settings inherit the engine defaults in new builds.
 `SearchLimits.parameters` and per-player selfplay match JSON already support
 LMR/futility/RFP selection. Gated/dynamic NMP remains compile-time selectable.
 UCI now advertises `LMR` with `legacy` and `log_quiet`. The preparation tool
@@ -72,8 +75,9 @@ The materializer resolves supported settings into build flags/runtime
 parameters, qualifies the engines, and freezes runnable configs and artifact
 hashes. It rejects unsupported settings and compile overrides. Profile definitions do not own a
 single time control, opening seed or test budget: each measurement records those
-separately. New baseline choices get new IDs/tags; do not edit a tagged profile
-in place or change an already fingerprinted run.
+separately. A new adoption gets a new profile ID and tag and updates the
+corresponding build defaults. Keep tagged profiles and fingerprinted runs as
+frozen records.
 
 ## Prepare, inspect, start and resume
 

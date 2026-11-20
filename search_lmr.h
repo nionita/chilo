@@ -26,6 +26,9 @@ inline constexpr std::array<int, MAX_MOVES> logQuietReductions = {
     13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
 };
 
+inline const char* lmrSchemeName(LmrScheme scheme) {
+    return scheme == LmrScheme::LogQuiet ? "log_quiet" : "legacy";
+}
 inline const char* lmrPassedPawnPolicyName(LmrPassedPawnPolicy policy) {
     return policy == LmrPassedPawnPolicy::ExcludeAll ? "exclude_all" : "exclude_rank_6_7";
 }

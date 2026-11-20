@@ -270,9 +270,11 @@ class UciTests(unittest.TestCase):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
         if not binary.exists():
             self.skipTest('build AVX2 chilo first')
-        text = 'uci\nsetoption name LMR value log_quiet\ngo depth 5\nucinewgame\nposition startpos\ngo depth 5\nsetoption name LMR value bad\ngo depth 5\nsetoption name LMR value legacy\ngo depth 5\nquit\n'
+        text = 'uci\ngo depth 5\nucinewgame\nposition startpos\ngo depth 5\nsetoption name LMR value bad\ngo depth 5\nsetoption name LMR value legacy\ngo depth 5\nquit\n'
         result = subprocess.run([str(binary), '--sync-search'], input=text, text=True, capture_output=True, timeout=60, check=True)
-        self.assertIn('option name LMR type combo default legacy var legacy var log_quiet', result.stdout)
+        self.assertIn('option name LMR type combo default log_quiet var legacy var log_quiet', result.stdout)
+        self.assertIn('option name LMRPVPolicy type combo default subtract_one_before_clip', result.stdout)
+        self.assertIn('pv_policy subtract_one_before_clip', result.stdout)
         self.assertEqual(result.stdout.count('info string LMR log_quiet'), 3)
         self.assertEqual(result.stdout.count('info string LMR legacy'), 1)
         self.assertIn('invalid LMR value', result.stdout)
@@ -320,7 +322,7 @@ class UciTests(unittest.TestCase):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
         if not binary.exists():
             self.skipTest('build AVX2 chilo first')
-        text = 'position startpos moves g1f3 g8f6 f3g1 f6g8\ngo depth 60\nsetoption name LMR value log_quiet\ngo depth 60\nsetoption name LMR value legacy\nisready\nquit\n'
+        text = 'setoption name LMR value legacy\nposition startpos moves g1f3 g8f6 f3g1 f6g8\ngo depth 60\nsetoption name LMR value log_quiet\ngo depth 60\nsetoption name LMR value legacy\nisready\nquit\n'
         result = subprocess.run([str(binary), '--async-search'], input=text, text=True, capture_output=True, timeout=10, check=True)
         self.assertIn('readyok', result.stdout)
         self.assertEqual(result.stdout.count('bestmove '), 2)

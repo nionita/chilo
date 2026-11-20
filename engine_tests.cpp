@@ -1309,13 +1309,13 @@ int testFixedNodeSearchLimits() {
     SearchParameters defaults;
     const std::array<int, MAX_FUTILITY_DEPTH + 1> compiledMargins = {CHILO_FUTILITY_MARGINS};
 #ifdef CHILO_TEST_DEFAULT_FUTILITY_DEPTH
-    if (defaults.futilityMaxDepth != 3) {
+    if (defaults.futilityMaxDepth != 5) {
         std::cout << "  FAIL (ordinary source futility depth changed)\n";
         return 1;
     }
 #endif
 #ifdef CHILO_TEST_DEFAULT_FUTILITY_MARGINS
-    const std::array<int, MAX_FUTILITY_DEPTH + 1> ordinaryMargins = {0,120,320,550,0,0,0,0};
+    const std::array<int, MAX_FUTILITY_DEPTH + 1> ordinaryMargins = {0,0,40,158,488,754,0,0};
     if (defaults.futilityMargins != ordinaryMargins) {
         std::cout << "  FAIL (ordinary source futility margins changed)\n";
         return 1;
@@ -1657,29 +1657,32 @@ int testLogQuietLmr() {
     Position pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     const auto original = positionToFEN(pos);
     const auto hash = pos.state.hashKey;
-    SearchContext defaultContext, logContext, explicitContext;
+    SearchContext defaultContext, explicitContext, legacyContext;
     SearchLimits limits{};
     limits.depth = 7;
     limits.nodeLimit = 30000;
-    const auto control = searchBestMove(defaultContext,pos,limits);
+    const auto defaultResult = searchBestMove(defaultContext,pos,limits);
     limits.parameters.lmrScheme = LmrScheme::LogQuiet;
-    const auto candidate = searchBestMove(logContext,pos,limits);
+    limits.parameters.lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
+    const auto candidate = searchBestMove(explicitContext,pos,limits);
     limits.parameters.lmrScheme = LmrScheme::Legacy;
-    const auto repeat = searchBestMove(explicitContext,pos,limits);
+    const auto legacy = searchBestMove(legacyContext,pos,limits);
     if (!candidate.hasMove || !candidate.stats.lmrReductions || candidate.nodes > 30000 ||
         candidate.stats.lmrResearches > candidate.stats.lmrReductions ||
-        control.nodes != repeat.nodes || control.score != repeat.score ||
-        moveToUCI(control.bestMove) != moveToUCI(repeat.bestMove) ||
+        defaultResult.nodes != candidate.nodes || defaultResult.score != candidate.score ||
+        moveToUCI(defaultResult.bestMove) != moveToUCI(candidate.bestMove) ||
+        defaultResult.stats.lmrPvReductions != candidate.stats.lmrPvReductions ||
+        legacy.stats.lmrPvReductions ||
         positionToFEN(pos) != original || pos.state.hashKey != hash || !hashConsistent(pos)) {
         std::cout << "  FAIL (search integration, legacy isolation or state restoration)\n";
         return 1;
     }
     limits.parameters.lmrScheme = LmrScheme::LogQuiet;
-    SearchContext explicitDefault;
-    const auto same = searchBestMove(explicitDefault,pos,limits);
-    if (same.nodes != candidate.nodes || same.score != candidate.score || same.stats.lmrPvReductions ||
-        same.stats.lmrPassedPawnReductions) {
-        std::cout << "  FAIL (omitted policy defaults)\n";
+    limits.parameters.lmrPvPolicy = LmrPvPolicy::Exclude;
+    SearchContext excludedPvContext;
+    const auto excludedPv = searchBestMove(excludedPvContext,pos,limits);
+    if (excludedPv.stats.lmrPvReductions || defaultResult.stats.lmrPassedPawnReductions) {
+        std::cout << "  FAIL (PV exclusion or default passed-pawn protection)\n";
         return 1;
     }
     for (auto pvPolicy : {LmrPvPolicy::SubtractOneBeforeClip, LmrPvPolicy::SubtractOneAfterClip}) {

@@ -1,8 +1,8 @@
 # Futility Margin Tuning
 
-This is the persistent record for futility-margin experiments. The current
-source defaults remain `120,320,550` through depth three. Proxy tuning only
-selects SPRT candidates; it does not establish playing strength.
+This is the persistent record for futility-margin experiments. Ordinary builds
+use the adopted spsa150b margins `0,40,158,488,754` at depths 1–5. Proxy tuning
+selects SPRT candidates. Playing strength is measured in matches.
 
 ## Shared search workflow — 2026-11-14
 

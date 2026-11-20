@@ -45,19 +45,22 @@
   2026-11-18: logarithmic quiet LMR with `subtract_one_before_clip` at PV
   nodes, all passed pawn moves protected, spsa150b `[0,40,158,488,754]` at
   depths 1–5, legacy NMP, RFP off, all QS promotions and the frozen g4t4 net.
+  Ordinary builds from `develop` use this profile by default. When a new
+  working baseline is adopted, update the corresponding build defaults in
+  the same integration change.
   `search-01-logquiet` and `search-00-legacy` retain their reference roles.
   See `experiments/profiles/` for explicit profile specifications.
 - Branches and tags identify source, not all behaviour. Pin the profile and
   its hash, source commit, build flags, executable/net/book hashes and match
   settings in each run receipt. Baseline tags are immutable; an update gets a
   new profile ID/tag. The two initial baseline tags intentionally identify the
-  same source, with different named profiles. Source defaults remain legacy
-  LMR; do not silently equate a normal build with the adopted working profile.
+  same source, with different named profiles. Record the effective settings
+  even when a new experiment uses the current defaults.
 - `scripts/prepare_search_match.py` materializes supported profiles from the
   current clean committed checkout into isolated Linux AVX2 engines, frozen
   inputs/runners, runnable configs and a hash receipt. The profile source ref
   records provenance; minimum implementation commits must be ancestors. UCI
-  `LMR` selects `legacy` or `log_quiet`; normal defaults remain legacy. Use
+  `LMR` selects `legacy` or `log_quiet`. Use
   the prepared `launch.py` for verification, start and resume. Preparation and
   dry runs never authorize matches. See `search-experiments.md` for commands.
   Initial tagged profile files retain their historical pending-support notes;

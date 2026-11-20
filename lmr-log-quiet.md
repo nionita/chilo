@@ -1,5 +1,8 @@
 # Logarithmic quiet-move LMR experiment
 
+This record describes the defaults in effect during the experiments below.
+See `search-experiments.md` for the current `develop` defaults.
+
 Branch: `lmr-log-quiet`, based on the current NMP tools, with legacy NMP
 and RFP off. Legacy LMR remains the default; this experiment changes no
 normal engine defaults. The first cloud fixed-node screen accepted H1 on
