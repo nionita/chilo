@@ -6,10 +6,11 @@ description: Manage the lifecycle of Chilo search experiments, from a new select
 # Chilo search experiment
 
 Keep local development moving while long strength tests retain their exact
-contracts. Read the current checkout's `AGENTS.md` and `search-experiments.md`
-first. In the usual workspace these are under `/home/nicu/Sources/chilo`.
-Those files own branch, baseline and testing policy; do not infer current
-adoption or running-test status from this skill or a historical session.
+contracts. Read `AGENTS.md` and `search-experiments.md` first. In the usual
+workspace these are under `/home/nicu/Sources/chilo`. On an older experiment
+checkout, read the versions on `develop` for the current workflow and adopted
+baseline. Use the experiment source and receipts for the settings it actually
+ran.
 
 Work on the requested lifecycle stage. Use [the experiment note](assets/experiment-note.md)
 when starting an idea or handing it over; adapt an existing note rather than
@@ -117,9 +118,11 @@ log-LMR/RFP-off baseline. Propose a fresh matched comparison where needed.
 Baseline adoption is an explicit operator decision, separate from integration
 and from release selection. On adoption create a new profile ID and immutable
 checkpoint/tag under current repo conventions; retain old profiles and tags.
-Update the working-baseline notes and each active experiment's next comparison
-explicitly. Existing runs retain their original basis and evidence. Where
-interaction matters, compare B, B+A, B+C and B+A+C rather than adding Elo gains.
+Update the matching default build settings on `develop` and verify the plain
+build against the adopted profile. Update the baseline notes and each active
+experiment's next comparison. Existing runs retain their original basis and
+evidence. Where interaction matters, compare B, B+A, B+C and B+A+C rather
+than adding Elo gains.
 Keep periodic longer-control validation in view without launching it implicitly.
 
 Finish with what changed, what was verified, the evidence/preparation paths, and

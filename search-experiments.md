@@ -20,6 +20,9 @@ games (LLR 2.49 within +/-2.94) on a different c07/RFP-enabled basis; it does
 not change these profiles, and its artifacts remain frozen. See
 `experiments/nmp-parameter-followup.md` for the final evidence.
 
+The [2026-11-20 search handoff](experiments/search-handoff-20261120.md)
+records the Syzygy results, audited match configurations, and open experiments.
+
 Search methods interact. An aggressive reduction can behave differently after
 history, ordering, pruning or network changes. Fixed-node and short-control
 results therefore guide exploration; periodic longer-control comparisons assess

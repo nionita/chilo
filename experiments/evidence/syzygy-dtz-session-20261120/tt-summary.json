@@ -1,0 +1,41 @@
+{
+  "source_commit": "0cc6a77",
+  "depth": 12,
+  "positions": 100,
+  "totals": {
+    "root_dtz": {
+      "nodes": 120545755,
+      "lookups": 95595323,
+      "matching_entries": 17704014,
+      "move_hints": 16241573,
+      "score_returns": 6408582,
+      "tbprobes": 0,
+      "tbhits": 0,
+      "tbcutoffs": 0
+    },
+    "root_dtz_wdl": {
+      "nodes": 120545755,
+      "lookups": 95595323,
+      "matching_entries": 17704014,
+      "move_hints": 16241573,
+      "score_returns": 6408582,
+      "tbprobes": 0,
+      "tbhits": 0,
+      "tbcutoffs": 0
+    },
+    "original_root_dtz_wdl": {
+      "nodes": 132987147,
+      "lookups": 104612085,
+      "matching_entries": 16973440,
+      "move_hints": 15586033,
+      "score_returns": 5714330,
+      "tbprobes": 0,
+      "tbhits": 0,
+      "tbcutoffs": 0
+    }
+  },
+  "positions_differing_from_dtz_only": {
+    "root_dtz_wdl": 0,
+    "original_root_dtz_wdl": 100
+  }
+}

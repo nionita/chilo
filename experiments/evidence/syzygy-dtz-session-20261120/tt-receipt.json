@@ -1,0 +1,12 @@
+{
+  "depth": 12,
+  "positions": 100,
+  "source_base": "8f13af3",
+  "positions_sha256": "34fd44a1e6f35c59cfa4dabb8f72e65831ed04aad146c96a4475973c9356b5d7",
+  "prior_results_sha256": "6d2e76d37b6659df893e0eb9d958fe6e68c27f9978f9fb43604fabcf0f414b1b",
+  "weights_sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+  "instrumented_sha256": "2cdfab0fa810bcca202c0b3f2cdd296f045fbbcfe083b12e0f0477a37f1f6f76",
+  "production_sha256": "74039b26df6d59ed77dc83f5debf0e8193ee7e496f7e2e10974666c1fc3909fc",
+  "table_manifest_sha256": "46dd9289d74ff1fe43bfd1ba31b143dc224ca242061f2ad29b95de021b3833d1",
+  "instrumentation_parity_checks": 8
+}

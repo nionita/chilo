@@ -1,0 +1,11 @@
+{
+  "seed": 20261119,
+  "depth": 12,
+  "positions": 100,
+  "pgn_sha256": "01db884ea9f474a14157ae73aa986f9c2b2be0fe7e853ec04f9341c7630caf7f",
+  "weights_sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+  "instrumented_sha256": "0d9965c2c417ba92e2676bd6c2e0a61041cd4ee9cb1b4be7bc73364c00542878",
+  "source_sha256": "5da72da6502ea9c9f9173bfca932f18e2b4ddd417730f4c1611b5a04d09d4ab7",
+  "table_manifest_sha256": "46dd9289d74ff1fe43bfd1ba31b143dc224ca242061f2ad29b95de021b3833d1",
+  "instrumentation_parity_checks": 8
+}

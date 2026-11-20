@@ -31,13 +31,14 @@ Status labels:
 
 ## Search Decisions
 
-- **CURRENT (2026-11-14)**: use `develop` for shared engine/tool integration,
+- **CURRENT (2026-11-20)**: use `develop` for shared engine/tool integration,
   `exp/*` for focused ideas and immutable tags plus explicit profiles for
   baselines. Selectable code can be integrated before strength acceptance.
-  The operator adopted log-quiet LMR as a provisional working baseline on its
-  positive fixed-node result; source defaults remain unchanged. Periodic longer
-  timed comparisons assess accumulated changes. See `search-experiments.md`
-  for the full workflow, evidence levels and frozen-run safeguards.
+  The timed PV-before winner is the adopted `search-02-pv-before` baseline.
+  Since `82fc3e1`, ordinary `develop` builds also use that profile, including
+  embedded g4t4 and spsa150b futility. A new adoption updates both the profile
+  record and the corresponding build defaults. See `search-experiments.md`
+  for the workflow, evidence levels and frozen-run safeguards.
 
 - **CURRENT**: assess search changes with fixed-depth wall time, node counts,
   PVs, tactical regressions, and SPRT where strength is claimed. NPS alone is

@@ -16,7 +16,11 @@ promotion policy.
 
 Validated: state-validation engine suite (including promotion fixtures and perft),
 19 profile tests, and 22 selfplay configuration/recovery tests.
-No strength match has been run; no baseline is adopted.
+The last recorded cloud interim was 2,892 games at 120k nodes per move,
+−1.32 ± 7.15 Elo and LLR −0.58. The run used normalized SPRT [0,5], with
+alpha and beta 0.05, and a 15,000-pair cap. Its frozen package uses
+`lmr_pv_policy=exclude` on both sides. No terminal result has been verified.
+The adopted QS policy remains `all`.
 
 Preparation (does not start games):
 
