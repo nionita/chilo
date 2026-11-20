@@ -16,11 +16,34 @@ promotion policy.
 
 Validated: state-validation engine suite (including promotion fixtures and perft),
 19 profile tests, and 22 selfplay configuration/recovery tests.
-The last recorded cloud interim was 2,892 games at 120k nodes per move,
-−1.32 ± 7.15 Elo and LLR −0.58. The run used normalized SPRT [0,5], with
-alpha and beta 0.05, and a 15,000-pair cap. Its frozen package uses
-`lmr_pv_policy=exclude` on both sides. No terminal result has been verified.
-The adopted QS policy remains `all`.
+
+## Cloud closeout — 2026-11-20
+
+The fixed-node screen finished at its **15,000-pair cap, inconclusive**.
+Queen-only scored **50.195%**, or **+1.36 ± 2.23 Elo** and
+**+2.39 ± 3.93 normalized Elo** (95% error). The 30,000 games yielded
+9,766 wins, 10,585 draws and 9,649 losses. The pentanomial bins were
+`[626,2255,9133,2348,638]`. Final LLR was **−0.139** within ±2.944 on
+normalized SPRT [0,5], alpha and beta 0.05.
+
+Both players used 120k nodes per move, the same g4t4 weights, a common
+executable from `123614c`, and `lmr_pv_policy=exclude`. Mean completed depth
+was 9.843 for queen-only and 9.831 for all promotions, with median 9 on
+both sides. The evidence supports retaining `all` as the adopted policy.
+Strength on the current PV-before profile and at timed controls remains
+unmeasured.
+
+The result bundle matched the cloud SHA-256
+`25cc49ede5cc4b4c6c5f8eeb1fd50ccbb6c1674c18228ab778405cabcea60809`
+and is retained at
+`~/Tune/futility/qs-queen-only-results-20261120T101408Z.tgz`.
+The frozen package identity, effective match contract, opening order,
+terminal counters and score were checked. The bundle contains a
+[final result](evidence/qs-queen-only-20261120/results.json) and
+[diagnostics](evidence/qs-queen-only-20261120/diagnostics-summary.json).
+The full game journal remains on the cloud.
+
+## Historical screen preparation
 
 Preparation (does not start games):
 

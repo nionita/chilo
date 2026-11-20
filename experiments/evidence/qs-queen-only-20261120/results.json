@@ -1,0 +1,78 @@
+{
+  "completed_games": 30000,
+  "contract_sha256": "5aa5de3a780c24ab6f8a3fe481c68306b0ce9bfe3239a1c7d800aab64b5e9308",
+  "dd_pairs": 2991,
+  "decision": "continue",
+  "draw_rate": 0.35283333333333333,
+  "draws": 10585,
+  "elo": 1.3550056534446906,
+  "elo_error95": 2.2307930055495424,
+  "game_elapsed_ms": 289944972,
+  "games": 30000,
+  "llr": -0.13908282322491966,
+  "los": 0.8830809014491303,
+  "losses": 9649,
+  "lower_bound": -2.9444389791664403,
+  "normalized_elo": 2.388108019856287,
+  "normalized_elo_error95": 3.9315315208777752,
+  "outcome": "inconclusive",
+  "pair_score_variance": 0.04024203083333333,
+  "pairs": 15000,
+  "pentanomial": [
+    626,
+    2255,
+    9133,
+    2348,
+    638
+  ],
+  "players": [
+    {
+      "name": "exp-qs-queen-only",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "queen_only",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3
+      }
+    },
+    {
+      "name": "search-01-logquiet",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3
+      }
+    }
+  ],
+  "schema": "chilo.selfplay_match_results.v1",
+  "score": 0.50195,
+  "score_mean_variance": 2.6828020555555553e-06,
+  "status": "max_pairs",
+  "total_nodes": 352248103713,
+  "upper_bound": 2.9444389791664403,
+  "wins": 9766,
+  "wl_pairs": 6142
+}

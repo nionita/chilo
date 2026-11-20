@@ -1,0 +1,12 @@
+{
+  "schema": "chilo.cloud_match_setup.v1",
+  "package_root": "/home/ubuntu/qs-queen-only-15k-120k-linux-20261117",
+  "manifest_sha256": "9b354e221ffa4eeba6503562b0cad7c9cf5643e19817d34ca232818e9ac5da66",
+  "config_sha256": "8f94fc519a8053ab40b07bd3676113367d67a71301d11a471278020dec9a9304",
+  "external_paths": {
+    "weights": "/home/ubuntu/lmr-logquiet-15k-120k-linux/artifacts/g4t4.bin",
+    "openings": "/home/ubuntu/lmr-logquiet-15k-120k-linux/artifacts/openings.fen",
+    "executable": "/home/ubuntu/qs-queen-only-15k-120k-linux-20261117/bin/selfplay_collect"
+  },
+  "source_commit": "123614c8f09a8729528fda9291b9aee6dcbc7184"
+}

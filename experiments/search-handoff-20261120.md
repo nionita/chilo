@@ -99,9 +99,9 @@ control. The original and root-only binaries have separate names.
 - PV-after versus PV-before is the next ready one-option LMR comparison.
   Earlier passed-pawn reductions still need a test-or-retire decision.
   Quiet-history saturation is a separate follow-up.
-- Recover the queen-only QS cloud result before deciding whether to
-  retain the option. The last verified record is an interim, and the
-  package explicitly uses the older PV-exclude control on both sides.
+- The [queen-only QS cloud screen](qs-queen-only.md) ended cap-inconclusive
+  at 15,000 pairs. Its frozen package used PV-exclude on both sides.
+  All promotions remain the default.
 - Root DTZ versus TB off on general openings is the next tablebase
   strength comparison. Then test shared-TT DTZ+WDL against root DTZ if
   transition strength remains a priority. No Syzygy mode was adopted
