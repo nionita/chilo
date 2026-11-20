@@ -465,6 +465,7 @@ void testDtzTransitionWdl() {
     const auto ranked = searchBestMove(covered, limits);
     require(ranked.syzygyRoot.status == SyzygyRootStatus::Ranked &&
             ranked.syzygyRoot.interiorMode == SyzygyInteriorMode::Nnue &&
+            ranked.syzygyRoot.admittedMoves < ranked.syzygyRoot.allowedMoves &&
             ranked.stats.tbProbes == 0 && searchTTKey(covered) == covered.state.hashKey,
             "ranked DTZ roots use ordinary NNUE and keys");
 
@@ -473,17 +474,26 @@ void testDtzTransitionWdl() {
     const auto fallback = searchBestMove(transition, limits);
     require(fallback.syzygyRoot.status == SyzygyRootStatus::Unavailable &&
             fallback.syzygyRoot.interiorMode == SyzygyInteriorMode::LegacyWdl &&
-            fallback.stats.tbProbes != 0 && searchTTKey(transition) != transition.state.hashKey,
-            "unranked DTZ root uses the original WDL scoring and keys");
-    require(ttEntry(marker).key != marker, "switch to legacy WDL invalidates warm NNUE entries");
+            fallback.stats.tbCutoffs != 0 && searchTTKey(transition) == transition.state.hashKey,
+            "unranked DTZ root cuts with WDL and uses ordinary keys");
+    require(ttEntry(marker).key == marker, "WDL fallback retains warm NNUE entries");
 
-    storeTT(marker, 5, 1, 123, TT_EXACT, Move{});
-    searchBestMove(transition, limits);
-    require(ttEntry(marker).key == marker, "consecutive unranked roots retain the WDL TT");
+    auto laterClock = transition;
+    ++laterClock.state.halfMove;
+    activeSearch->nullDepth = 1;
+    require(searchTTKey(laterClock) == transition.state.hashKey,
+            "WDL fallback shares the ordinary key across clocks and null subtrees");
+    activeSearch->nullDepth = 0;
+
+    storeTT(marker, 5, 1, SEARCH_TB_SCORE, TT_LOWER, Move{});
     searchBestMove(covered, limits);
-    require(ttEntry(marker).key != marker && searchTTKey(covered) == covered.state.hashKey,
-            "switch back to NNUE invalidates warm WDL entries");
+    Move ttMove;
+    int ttScore = 0;
+    bool ttHit = false;
+    require(probeTT(marker, 5, 1, 0, SEARCH_TB_SCORE, ttMove, ttScore, ttHit) &&
+            ttScore == SEARCH_TB_SCORE, "ranked root can reuse warm WDL bounds");
 
+    clearSearchCaches();
     Move moves[MAX_MOVES];
     const int count = genLegalMoves(transition, moves);
     require(count > 1, "transition fixture has multiple moves");

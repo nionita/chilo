@@ -467,7 +467,8 @@ TTEntry& ttEntry(uint64_t key) {
 uint64_t searchTTKey(const Position& pos) {
     const auto policy = activeSearch->syzygyPolicy;
     const bool filtersInterior = policy == SyzygySearchPolicy::TreeNnue;
-    if (!filtersInterior && !activeSearch->useSyzygy &&
+    const bool partitionsWdl = activeSearch->useSyzygy && policy != SyzygySearchPolicy::RootDtzWdl;
+    if (!filtersInterior && !partitionsWdl &&
         !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
     uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
     if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
@@ -1380,15 +1381,15 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         activeSearch->searchParameters.rule50EvalDamping != limits.parameters.rule50EvalDamping ||
         activeSearch->searchParameters.syzygyRootFilter != limits.parameters.syzygyRootFilter;
     auto activateTablebaseSearch = [&](bool useLegacyTb) {
-        if (resetTbContext || activeSearch->useSyzygy != useLegacyTb) {
+        if (resetTbContext || (!waitForRootRanking && activeSearch->useSyzygy != useLegacyTb)) {
             for (auto& entry : activeSearch->tt) entry = TTEntry{};
         }
         activeSearch->tbGeneration = generation;
         activeSearch->useSyzygy = useLegacyTb;
         activeSearch->syzygyPolicy = policy;
     };
-    // A transition search must commit to one scoring and TT policy before
-    // searching any move. Root ranking itself does not use the TT.
+    // Choose whether to probe WDL before searching any move. Transition
+    // searches share TT bounds between ranked and unranked roots.
     if (!waitForRootRanking)
         activateTablebaseSearch(useTb && policy == SyzygySearchPolicy::Legacy && !dtzRoot);
     activeSearch->nullDepth = 0;
