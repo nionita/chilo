@@ -101,7 +101,7 @@ control. The original and root-only binaries have separate names.
   Quiet-history saturation is a separate follow-up.
 - The [queen-only QS cloud screen](qs-queen-only.md) ended cap-inconclusive
   at 15,000 pairs. Its frozen package used PV-exclude on both sides.
-  All promotions remain the default.
+  The experiment is closed without adoption. All promotions remain the default.
 - Root DTZ versus TB off on general openings is the next tablebase
   strength comparison. Then test shared-TT DTZ+WDL against root DTZ if
   transition strength remains a priority. No Syzygy mode was adopted

@@ -19,6 +19,8 @@ Validated: state-validation engine suite (including promotion fixtures and perft
 
 ## Cloud closeout — 2026-11-20
 
+**Decision: closed without adoption.** All QS promotions remain the default.
+
 The fixed-node screen finished at its **15,000-pair cap, inconclusive**.
 Queen-only scored **50.195%**, or **+1.36 ± 2.23 Elo** and
 **+2.39 ± 3.93 normalized Elo** (95% error). The 30,000 games yielded
@@ -27,11 +29,21 @@ Queen-only scored **50.195%**, or **+1.36 ± 2.23 Elo** and
 normalized SPRT [0,5], alpha and beta 0.05.
 
 Both players used 120k nodes per move, the same g4t4 weights, a common
-executable from `123614c`, and `lmr_pv_policy=exclude`. Mean completed depth
-was 9.843 for queen-only and 9.831 for all promotions, with median 9 on
-both sides. The evidence supports retaining `all` as the adopted policy.
-Strength on the current PV-before profile and at timed controls remains
-unmeasured.
+executable from `123614c`, and `lmr_pv_policy=exclude`.
+
+| Search diagnostic | Queen-only | All promotions |
+|---|---:|---:|
+| Nodes per move | 119,897 | 119,894 |
+| Nodes through last completed iteration per move | 80,257 | 80,247 |
+| Mean completed depth | 9.843 | 9.831 |
+| Median completed depth | 9 | 9 |
+| Moves reaching depth 10 or higher | 43.75% | 43.56% |
+| Moves reaching depth 12 or higher | 18.60% | 18.46% |
+
+Queen-only gained about 0.012 ply on average at effectively equal node
+budgets. Time per node was expected to be similar because promotions are
+rare, but per-player timing was unavailable. Timed strength and strength
+on the current PV-before profile remain unmeasured.
 
 The result bundle matched the cloud SHA-256
 `25cc49ede5cc4b4c6c5f8eeb1fd50ccbb6c1674c18228ab778405cabcea60809`
