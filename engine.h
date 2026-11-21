@@ -17,7 +17,6 @@
 struct SyzygyConfig { std::string path; int probeLimit = 4; };
 struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
 enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
-enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue, RootDtz, RootDtzWdl };
 enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, ClockBoundary, Ranked };
 enum class SyzygyRootOutcome { Theoretical, Mate, Stalemate, FiftyMove, Repetition };
 enum class SyzygyInteriorMode { Unreported, Nnue, LegacyWdl };
@@ -35,7 +34,6 @@ struct SyzygyRootResult {
     int allowedMoves = 0;
     int admittedMoves = 0;
     int selectedOutcome = 0;
-    bool dtz = false;
     SyzygyInteriorMode interiorMode = SyzygyInteriorMode::Unreported;
     std::vector<SyzygyRootMove> moves;
 };
@@ -46,7 +44,6 @@ int syzygyLargest();
 bool syzygyEligible(const Position&);
 bool syzygyRootEligible(const Position&);
 SyzygyWdl probeSyzygyWdl(const Position&);
-SyzygyRootStatus rankSyzygyRootWdl(const Position&, const Move* legal, int count, SyzygyWdl* ranks);
 SyzygyRootStatus rankSyzygyRootDtz(const Position&, const Move* legal, int count,
                                   SyzygyWdl* ranks, int* distances);
 // Call only after checking for Unavailable; middle categories are rule-50 draws.
@@ -284,20 +281,12 @@ static_assert(CHILO_FUTILITY_MAX_DEPTH >= 0 && CHILO_FUTILITY_MAX_DEPTH <= MAX_F
 
 enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
-enum class QsPromotionPolicy { All, QueenOnly };
-int genLegalQsMoves(const Position&, Move*, bool inCheck, QsPromotionPolicy);
+int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
-enum class LmrScheme { Legacy, LogQuiet };
-enum class LmrPassedPawnPolicy { ExcludeAll, ExcludeRank67 };
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
     bool rule50EvalDamping = false;
-    bool syzygyRootFilter = false;
-    SyzygySearchPolicy syzygySearchPolicy = SyzygySearchPolicy::RootDtzWdl;
-    QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
-    LmrScheme lmrScheme = LmrScheme::LogQuiet;
-    LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
     LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
@@ -341,6 +330,8 @@ struct SearchLimits {
     SearchParameters parameters{};
     bool isolateTranspositionTable = false;
     bool useSyzygy = false;
+    // Preserve the collector's WDL bounds and clock-sensitive TT.
+    bool syzygyWdlOnly = false;
     // Run the ordinary root PVS with no preferred root move and retain the
     // final target-depth prefix/quiet telemetry in this caller-owned object.
     // This is an analysis-only hook; ordinary searches leave it null.
@@ -363,7 +354,6 @@ struct SearchLimits {
 
 struct SearchStats {
     uint64_t tbProbes = 0, tbHits = 0, tbCutoffs = 0;
-    uint64_t tbRankAttempts = 0, tbRankComplete = 0, tbRankFallbacks = 0, tbMovesExcluded = 0;
     uint64_t lmrReductions = 0;
     uint64_t lmrResearches = 0;
     uint64_t lmrInCheckReductions = 0;
@@ -430,7 +420,11 @@ struct SearchResult {
 };
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits);
+inline constexpr int MIN_HASH_MIB = 1;
+inline constexpr int DEFAULT_HASH_MIB = 24;
+inline constexpr int MAX_HASH_MIB = 1024;
 // Call only after the default-context search has stopped. Preserves draw history.
+bool setSearchHashSize(int mib, std::string& error);
 void clearSearchCaches();
 void requestSearchStop();
 

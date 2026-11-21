@@ -242,9 +242,11 @@ Supported commands:
 - `uci`
 - `isready`
 - `ucinewgame`
-- `setoption name LMR value log_quiet` (default) or `legacy`
-- `setoption name LMRPassedPawnPolicy value exclude_all` (default) or `exclude_rank_6_7`
+- `setoption name Hash value 64` sets the transposition table size in MiB (default 24, range 1–1024)
 - `setoption name LMRPVPolicy value subtract_one_before_clip` (default), `exclude` or `subtract_one_after_clip`
+- `setoption name Rule50EvalDamping value false` (default) or `true`
+- `setoption name SyzygyPath value /path/to/tables` (default `<empty>`)
+- `setoption name SyzygyProbeLimit value 4` (default 4, range 0–5)
 - `position startpos moves ...`
 - `position fen <fen> moves ...`
 - `go depth N`
@@ -935,7 +937,7 @@ make clean           # remove build artifacts
 - Use `file build/win64/chilo.exe` after `make windows64` if you want a quick confirmation that the output is a PE32+ Windows binary.
 - Use `file build/win64-avx2/chilo.exe` after `make windows64-avx2` for the AVX2 Windows binary.
 
-Set `SyzygyPath` to enable tablebases. The default policy uses root DTZ and
+Set `SyzygyPath` to enable tablebases. The playing search uses root DTZ and
 interior WDL fallback with shared TT keys, with a four-piece probe limit.
 An empty path or a zero probe limit disables tablebases. The
 [Syzygy guide](experiments/syzygy-wdl.md) describes search and selfplay setup.

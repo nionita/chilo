@@ -11,6 +11,10 @@ It adds PV-before reductions to `search-01-logquiet`, with passed pawn moves
 protected, spsa150b futility, legacy NMP, RFP off, all QS promotions and frozen
 g4t4. This profile supplies the defaults for ordinary builds from `develop`.
 Keep `search-01-logquiet` and `search-00-legacy` as earlier references.
+Fresh preparations fix the LMR scheme to `log_quiet`, passed pawn policy to
+`exclude_all`, and quiescence promotion policy to `all`. Profiles and match
+configs may declare those values explicitly. Use the archived binary and
+runner when a historical test selects a retired policy.
 
 The operator adopted PV-before on 2026-11-18 after H1 at 10+0.1
 (+17.50 +/- 5.80 Elo, 8,248 games), following H1 at both fixed node budgets of
@@ -69,13 +73,11 @@ Fresh experiments can use the adopted defaults and override the settings
 under test. Match preparation still records the full effective configuration.
 Fixed-node match JSON requires explicit weights and futility margins. Omitted
 LMR settings inherit the engine defaults in new builds.
-`SearchLimits.parameters` and per-player selfplay match JSON already support
-LMR/futility/RFP selection. Gated/dynamic NMP remains compile-time selectable.
-UCI now advertises `LMR` with `legacy` and `log_quiet`. The preparation tool
-uses the existing Makefile and futility variant helper to compile the remaining
-settings explicitly. Tagged profile files retain their original pending-support
-metadata as historical specifications; that metadata does not override the
-current implementation.
+`SearchLimits.parameters` and per-player selfplay match JSON support
+LMR PV policy, futility and RFP settings. Gated/dynamic NMP remains compile-time
+selectable. The preparation tool uses the Makefile and futility variant helper
+to compile settings explicitly. Tagged profile files retain their original
+pending-support metadata as historical specifications.
 
 The materializer resolves supported settings into build flags/runtime
 parameters, qualifies the engines, and freezes runnable configs and artifact
@@ -91,7 +93,8 @@ Commit all source/tool changes before preparation. Both players use the current
 clean committed checkout, with each profile's minimum implementation commit
 verified as an ancestor. `source_ref` records baseline provenance; it does not
 check out old code. Preparation supports explicit depth-one-first futility arrays,
-legacy/logarithmic LMR, RFP off and legacy NMP, with an exact network hash.
+logarithmic LMR, selectable PV policy, RFP off and legacy NMP, with an exact
+network hash.
 Timed preparation additionally supports the existing three-parameter
 gated/dynamic NMP formula described below.
 Both presets accept plain four/six-field FEN books, ignoring blank/comment
@@ -103,8 +106,8 @@ SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner:
 
 ```bash
 python3 scripts/prepare_search_match.py \
-  --candidate experiments/profiles/search-01-logquiet.json \
-  --control experiments/profiles/search-00-legacy.json \
+  --candidate experiments/profiles/exp-lmr-pv-after-clip.json \
+  --control experiments/profiles/search-02-pv-before.json \
   --preset cloud-fixed-nodes \
   --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
   --book ~/Tune/open-moves/open-moves-unique.fen \
@@ -127,7 +130,7 @@ For a timed preparation, replace the preset/output arguments with:
 
 Timed preparation requires explicit `--tc` and `--pairs`. It uses concurrency
 2 and normalized SPRT [0,2], alpha/beta .05. Each engine receives its own
-explicit UCI `LMR` option. Both presets retain resign 3 moves/600 cp, draw
+explicit UCI `LMRPVPolicy` option. Both presets retain resign 3 moves/600 cp, draw
 from move 34 for 8 moves/20 cp, and maxmoves 200. A pair cap reached before a
 boundary remains inconclusive.
 
@@ -208,7 +211,7 @@ records effective defines in build identities and `resolved_nmp` in the receipt,
 and verifies the compiled scheme/parameters reported by UCI plus nonzero NMP
 attempts in a short qualification search. LMR-only changes can still share a
 binary. There is no UCI NMP setter; these parameters are compiled into each engine.
-Both players receive explicit LMR options as usual.
+Both players receive the selected PV policy explicitly.
 
 For a fresh BO-tuple comparison on the current working baseline:
 
@@ -234,11 +237,12 @@ Cloud fixed-node preparation refuses gated/dynamic NMP, even when both profiles
 request it: the shared selfplay binary has no per-player NMP configuration or
 contract field. Separate per-player runtime NMP remains outside this change.
 
-UCI `setoption name LMR value legacy` / `log_quiet` persists across searches,
-positions and `ucinewgame`. An actual scheme change stops and joins the worker,
-clears TT/heuristics and preserves the position and repetition history. Invalid
-values emit an `info string` and leave the selection intact. Search diagnostics
-include the selected scheme, LMR reductions, re-searches and in-check reductions.
+UCI `LMRPVPolicy` and `Hash` persist across searches, positions and
+`ucinewgame`. Changing either stops and joins the worker, clears the TT and
+search heuristics, and preserves the position and repetition history. Invalid
+values emit an `info string` and leave the previous setting in effect.
+Search diagnostics include the LMR scheme, reductions, re-searches and in-check
+reductions.
 The fastchess wrapper accepts optional `engine_a.options` alongside player B's
 options and `opening.seed` through `-srand`; omitted fields retain old behavior.
 
@@ -259,22 +263,16 @@ startup. Historical result contracts and the existing NMP process were untouched
 
 ## Fixed-depth policy comparisons
 
-The logarithmic scheme exposes independent passed-pawn and PV settings; see
-`lmr-log-quiet.md` for the exact formulas and rank rules. Omitted policies preserve the original `search-01-logquiet` configuration.
-PV-before is selected explicitly by `search-02-pv-before`. The next proposed
-comparison uses `exp-lmr-pv-after-clip` against that profile. To test passed pawn
-eligibility separately, build a candidate that keeps PV-before on both sides. Both match presets materialize their explicit settings, and
-LMR-only differences continue to share one executable.
+See `lmr-log-quiet.md` for the reduction formulas and historical
+comparisons. The PV-after candidate uses `exp-lmr-pv-after-clip` against
+`search-02-pv-before`. Both match presets materialize the explicit PV policies
+and share one executable when only the PV policy differs.
 
 Both fixed-depth tools can compare multiple settings of the same binary.
-Use a freshly prepared engine from the current source, whose compiled margins
-realize spsa150b, and pass the frozen g4t4 network explicitly. Merely setting
-`LMR=log_quiet` on an ordinary build does not select the working profile's
-futility margins. A match preparation supplies the required binary without
-starting a match; inspect its receipt and executable path first.
-
-For example, set `LMR_ENGINE` to that prepared executable and compare only the
-passed-pawn change on the existing development corpus:
+Set `LMR_ENGINE` to an executable from a fresh preparation using spsa150b
+futility margins. Inspect the receipt and pass the frozen g4t4 network
+explicitly. This example compares PV-before and PV-after on the existing
+development corpus.
 
 ```bash
 python3 scripts/benchmark_fixed_depth.py \
@@ -282,20 +280,10 @@ python3 scripts/benchmark_fixed_depth.py \
   --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
   --fen-file ~/Tune/nmp/corpora/c07-pilot1/development.fen \
   --depth 6 --runs 1 --warmups 0 --timeout 60 \
-  --baseline-option LMR=log_quiet \
-  --baseline-option LMRPassedPawnPolicy=exclude_all \
-  --baseline-option LMRPVPolicy=exclude \
-  --candidate-option LMR=log_quiet \
-  --candidate-option LMRPassedPawnPolicy=exclude_rank_6_7 \
-  --candidate-option LMRPVPolicy=exclude \
-  --output-dir /tmp/lmr-passed-d6
+  --baseline-option LMRPVPolicy=subtract_one_before_clip \
+  --candidate-option LMRPVPolicy=subtract_one_after_clip \
+  --output-dir /tmp/lmr-pv-d6
 ```
-
-For PV-only comparisons keep `LMRPassedPawnPolicy=exclude_all` on both sides
-and change only candidate `LMRPVPolicy` to `subtract_one_before_clip` or
-`subtract_one_after_clip`. Repeat at depth 8 in a fresh output directory if
-requested. These commands describe experiments; documentation does not launch
-them or authorize a broader run.
 
 The 100-position development file is a practical first screen; the existing
 2,000-position `c07-bo1/development.fen` permits broader follow-up. Reuse the

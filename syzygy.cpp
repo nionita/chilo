@@ -24,7 +24,7 @@ SyzygyWdl decodeWdl(unsigned result) {
 }
 
 int matchRootMove(const Move* legal, int count, unsigned from, unsigned to, unsigned promotion,
-                  int enPassant = -1) {
+                  bool enPassant) {
     int match = -1;
     for (int j = 0; j < count; ++j) {
         const Move move = legal[j];
@@ -32,7 +32,7 @@ int matchRootMove(const Move* legal, int count, unsigned from, unsigned to, unsi
         // Piece indices run N/B/R/Q from 1 through 4. Fathom uses Q/R/B/N.
         const unsigned tbPromo = promo == EMPTY ? TB_PROMOTES_NONE : 5 - pieceTypeIndex(promo);
         if (static_cast<unsigned>(move.from()) != from || static_cast<unsigned>(move.to()) != to ||
-            tbPromo != promotion || (enPassant >= 0 && move.isEnPassant() != (enPassant != 0))) continue;
+            tbPromo != promotion || move.isEnPassant() != enPassant) continue;
         if (match >= 0) return -1;
         match = j;
     }
@@ -76,44 +76,6 @@ SyzygyWdl probeSyzygyWdl(const Position& pos) {
         pos.state.enPassant < 0 ? 0 : pos.state.enPassant, pos.state.sideToMove == WHITE);
     return decodeWdl(result);
 }
-SyzygyRootStatus rankSyzygyRootWdl(const Position& pos, const Move* legal, int count,
-                                   SyzygyWdl* ranks) {
-    if (!syzygyRootEligible(pos)) return SyzygyRootStatus::Unavailable;
-    if (count <= 0 || count >= TB_MAX_MOVES) return SyzygyRootStatus::Incomplete;
-
-    const auto pieces = [&](int type) {
-        return pos.pieceBitboards[WHITE][type] | pos.pieceBitboards[BLACK][type];
-    };
-    TbRootMoves probe;
-    if (!tb_probe_root_wdl(pos.occupancy[WHITE], pos.occupancy[BLACK],
-            pieces(5), pieces(4), pieces(3), pieces(2), pieces(1), pieces(0),
-            pos.state.halfMove, pos.state.castlingRights,
-            pos.state.enPassant < 0 ? 0 : pos.state.enPassant,
-            pos.state.sideToMove == WHITE, true, &probe) ||
-        probe.size != static_cast<unsigned>(count))
-        return SyzygyRootStatus::Incomplete;
-
-    std::fill_n(ranks, count, SyzygyWdl::Unavailable);
-    for (unsigned i = 0; i < probe.size; ++i) {
-        const auto& entry = probe.moves[i];
-        SyzygyWdl wdl;
-        switch (entry.tbRank) {
-            case -1000: wdl = SyzygyWdl::Loss; break;
-            case -899: wdl = SyzygyWdl::BlessedLoss; break;
-            case 0: wdl = SyzygyWdl::Draw; break;
-            case 899: wdl = SyzygyWdl::CursedWin; break;
-            case 1000: wdl = SyzygyWdl::Win; break;
-            default: return SyzygyRootStatus::Incomplete;
-        }
-        const int match = matchRootMove(legal, count, TB_MOVE_FROM(entry.move),
-                                        TB_MOVE_TO(entry.move), TB_MOVE_PROMOTES(entry.move));
-        if (match < 0 || ranks[match] != SyzygyWdl::Unavailable)
-            return SyzygyRootStatus::Incomplete;
-        ranks[match] = wdl;
-    }
-    return SyzygyRootStatus::Ranked;
-}
-
 SyzygyRootStatus rankSyzygyRootDtz(const Position& pos, const Move* legal, int count,
                                   SyzygyWdl* ranks, int* distances) {
     if (!syzygyRootEligible(pos)) return SyzygyRootStatus::Unavailable;

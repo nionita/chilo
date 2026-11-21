@@ -26,24 +26,12 @@ inline constexpr std::array<int, MAX_MOVES> logQuietReductions = {
     13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
 };
 
-inline const char* lmrSchemeName(LmrScheme scheme) {
-    return scheme == LmrScheme::LogQuiet ? "log_quiet" : "legacy";
-}
-inline const char* lmrPassedPawnPolicyName(LmrPassedPawnPolicy policy) {
-    return policy == LmrPassedPawnPolicy::ExcludeAll ? "exclude_all" : "exclude_rank_6_7";
-}
 inline const char* lmrPvPolicyName(LmrPvPolicy policy) {
     switch (policy) {
         case LmrPvPolicy::SubtractOneBeforeClip: return "subtract_one_before_clip";
         case LmrPvPolicy::SubtractOneAfterClip: return "subtract_one_after_clip";
         default: return "exclude";
     }
-}
-inline bool parseLmrPassedPawnPolicy(const std::string& value, LmrPassedPawnPolicy& policy) {
-    if (value == "exclude_all") policy = LmrPassedPawnPolicy::ExcludeAll;
-    else if (value == "exclude_rank_6_7") policy = LmrPassedPawnPolicy::ExcludeRank67;
-    else return false;
-    return true;
 }
 inline bool parseLmrPvPolicy(const std::string& value, LmrPvPolicy& policy) {
     if (value == "exclude") policy = LmrPvPolicy::Exclude;
@@ -52,19 +40,12 @@ inline bool parseLmrPvPolicy(const std::string& value, LmrPvPolicy& policy) {
     else return false;
     return true;
 }
-inline constexpr int relativeDestinationRank(Color side, const Move& move) {
-    return side == WHITE ? (move.to() / 8 + 1) : (8 - move.to() / 8);
-}
 inline constexpr bool logQuietLmrEligible(int depth, int ply, bool isPv,
         bool quiet, bool passedPawn, bool givesCheck, int legalIndex,
-        LmrPvPolicy pvPolicy = LmrPvPolicy::Exclude,
-        LmrPassedPawnPolicy pawnPolicy = LmrPassedPawnPolicy::ExcludeAll,
-        int destinationRank = 0) {
-    const bool protectedPawn = passedPawn && (pawnPolicy == LmrPassedPawnPolicy::ExcludeAll ||
-                                             destinationRank == 6 || destinationRank == 7);
+        LmrPvPolicy pvPolicy = LmrPvPolicy::Exclude) {
     // First ordered legal move is always full depth, including PV/check evasions.
     return depth > 2 && ply > 0 && (!isPv || pvPolicy != LmrPvPolicy::Exclude) &&
-           quiet && !protectedPawn && !givesCheck && legalIndex > 0;
+           quiet && !passedPawn && !givesCheck && legalIndex > 0;
 }
 
 inline constexpr int logQuietChildDepth(int fullChildDepth, int quietIndex,

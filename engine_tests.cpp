@@ -1616,39 +1616,22 @@ int testLogQuietLmr() {
             return 1;
         }
     }
-    for (auto pawnPolicy : {LmrPassedPawnPolicy::ExcludeAll, LmrPassedPawnPolicy::ExcludeRank67}) {
-        for (auto pvPolicy : {LmrPvPolicy::Exclude, LmrPvPolicy::SubtractOneBeforeClip,
-                              LmrPvPolicy::SubtractOneAfterClip}) {
-            for (int depth = 3; depth <= 12; ++depth) {
-                for (int w = 0; w < MAX_MOVES; ++w) {
-                    const int nominal = logQuietReductions[w];
-                    const int cap = depth - 2;
-                    const int expected = pvPolicy == LmrPvPolicy::Exclude ? 0 :
-                        pvPolicy == LmrPvPolicy::SubtractOneBeforeClip ? std::min(std::max(0,nominal-1),cap) :
-                        std::max(0,std::min(nominal,cap)-1);
-                    if (logQuietChildDepth(depth-1,w,true,pvPolicy) != depth-1-expected ||
-                        logQuietChildDepth(depth-1,w,false,pvPolicy) != depth-1-std::min(nominal,cap) ||
-                        logQuietLmrEligible(depth,1,true,true,false,false,0,pvPolicy,pawnPolicy) ||
-                        logQuietLmrEligible(depth,1,false,true,false,false,0,pvPolicy,pawnPolicy) ||
-                        logQuietLmrEligible(depth,0,true,true,false,false,4,pvPolicy,pawnPolicy)) {
-                        std::cout << "  FAIL (policy clipping or first-move/root invariant)\n";
-                        return 1;
-                    }
-                }
-            }
-            for (int rank = 2; rank <= 7; ++rank) {
-                const bool expected = pawnPolicy == LmrPassedPawnPolicy::ExcludeRank67 && rank < 6;
-                if (logQuietLmrEligible(6,1,false,true,true,false,4,pvPolicy,pawnPolicy,rank) != expected ||
-                    logQuietLmrEligible(6,1,false,true,false,true,4,pvPolicy,pawnPolicy,rank) ||
-                    logQuietLmrEligible(6,1,false,false,false,false,4,pvPolicy,pawnPolicy,rank)) {
-                    std::cout << "  FAIL (passed rank, check or tactical exclusion)\n";
-                    return 1;
-                }
-                Move whiteMove{}, blackMove{};
-                whiteMove = Move(whiteMove.from(), (rank-1)*8, EMPTY, false, false, false);
-                blackMove = Move(blackMove.from(), (8-rank)*8, EMPTY, false, false, false);
-                if (relativeDestinationRank(WHITE,whiteMove)!=rank || relativeDestinationRank(BLACK,blackMove)!=rank) {
-                    std::cout << "  FAIL (relative destination rank)\n";
+    for (auto pvPolicy : {LmrPvPolicy::Exclude, LmrPvPolicy::SubtractOneBeforeClip,
+                          LmrPvPolicy::SubtractOneAfterClip}) {
+        for (int depth = 3; depth <= 12; ++depth) {
+            for (int w = 0; w < MAX_MOVES; ++w) {
+                const int nominal = logQuietReductions[w];
+                const int cap = depth - 2;
+                const int expected = pvPolicy == LmrPvPolicy::Exclude ? 0 :
+                    pvPolicy == LmrPvPolicy::SubtractOneBeforeClip ? std::min(std::max(0,nominal-1),cap) :
+                    std::max(0,std::min(nominal,cap)-1);
+                if (logQuietChildDepth(depth-1,w,true,pvPolicy) != depth-1-expected ||
+                    logQuietChildDepth(depth-1,w,false,pvPolicy) != depth-1-std::min(nominal,cap) ||
+                    logQuietLmrEligible(depth,1,true,true,false,false,0,pvPolicy) ||
+                    logQuietLmrEligible(depth,1,false,true,false,false,0,pvPolicy) ||
+                    logQuietLmrEligible(depth,0,true,true,false,false,4,pvPolicy) ||
+                    logQuietLmrEligible(depth,1,false,true,true,false,4,pvPolicy)) {
+                    std::cout << "  FAIL (policy clipping or move eligibility)\n";
                     return 1;
                 }
             }
@@ -1657,27 +1640,22 @@ int testLogQuietLmr() {
     Position pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     const auto original = positionToFEN(pos);
     const auto hash = pos.state.hashKey;
-    SearchContext defaultContext, explicitContext, legacyContext;
+    SearchContext defaultContext, explicitContext;
     SearchLimits limits{};
     limits.depth = 7;
     limits.nodeLimit = 30000;
     const auto defaultResult = searchBestMove(defaultContext,pos,limits);
-    limits.parameters.lmrScheme = LmrScheme::LogQuiet;
     limits.parameters.lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
     const auto candidate = searchBestMove(explicitContext,pos,limits);
-    limits.parameters.lmrScheme = LmrScheme::Legacy;
-    const auto legacy = searchBestMove(legacyContext,pos,limits);
     if (!candidate.hasMove || !candidate.stats.lmrReductions || candidate.nodes > 30000 ||
         candidate.stats.lmrResearches > candidate.stats.lmrReductions ||
         defaultResult.nodes != candidate.nodes || defaultResult.score != candidate.score ||
         moveToUCI(defaultResult.bestMove) != moveToUCI(candidate.bestMove) ||
         defaultResult.stats.lmrPvReductions != candidate.stats.lmrPvReductions ||
-        legacy.stats.lmrPvReductions ||
         positionToFEN(pos) != original || pos.state.hashKey != hash || !hashConsistent(pos)) {
-        std::cout << "  FAIL (search integration, legacy isolation or state restoration)\n";
+        std::cout << "  FAIL (search integration or state restoration)\n";
         return 1;
     }
-    limits.parameters.lmrScheme = LmrScheme::LogQuiet;
     limits.parameters.lmrPvPolicy = LmrPvPolicy::Exclude;
     SearchContext excludedPvContext;
     const auto excludedPv = searchBestMove(excludedPvContext,pos,limits);
@@ -1721,7 +1699,7 @@ int testGatedNullMoveFormulas() {
 
 #include "movegen_redesign_tests.h"
 
-int testQsQueenPromotions() {
+int testQsPromotions() {
     int failures = 0;
     for (const char* fen : {
         "1r5k/P7/8/8/8/8/8/7K w - - 0 1",
@@ -1729,23 +1707,17 @@ int testQsQueenPromotions() {
         "r6k/1P6/8/8/8/8/8/K7 w - - 0 1",
         "k7/8/8/8/8/8/1p6/R6K b - - 0 1"}) {
         Position pos = parseFEN(fen);
-        Move all[MAX_MOVES], queens[MAX_MOVES], normal[MAX_MOVES];
-        bool check = inCheck(pos, pos.state.sideToMove);
-        int n = genLegalQsMoves(pos, all, check, QsPromotionPolicy::All);
-        int q = genLegalQsMoves(pos, queens, check, QsPromotionPolicy::QueenOnly);
-        int j = 0, promotions = 0;
-        for (int i = 0; i < n; ++i) {
-            Piece pr = all[i].promotion();
-            if (pr != EMPTY) ++promotions;
-            if (pr != EMPTY && pr != W_QUEEN && pr != B_QUEEN) continue;
-            if (j >= q || moveToUCI(all[i]) != moveToUCI(queens[j])) ++failures;
-            ++j;
-        }
-        if (j != q || promotions == 0) ++failures;
-        int legal = genLegalMoves(pos, normal);
-        int count = 0;
-        for (int i = 0; i < legal; ++i) if (normal[i].promotion() != EMPTY) ++count;
-        if (count < 4) ++failures;
+        Move qs[MAX_MOVES], normal[MAX_MOVES];
+        const int count = genLegalQsMoves(pos, qs, inCheck(pos, pos.state.sideToMove));
+        const int legal = genLegalMoves(pos, normal);
+        std::vector<std::string> qsPromotions, legalPromotions;
+        for (int i = 0; i < count; ++i)
+            if (qs[i].promotion() != EMPTY) qsPromotions.push_back(moveToUCI(qs[i]));
+        for (int i = 0; i < legal; ++i)
+            if (normal[i].promotion() != EMPTY) legalPromotions.push_back(moveToUCI(normal[i]));
+        std::sort(qsPromotions.begin(), qsPromotions.end());
+        std::sort(legalPromotions.begin(), legalPromotions.end());
+        if (legalPromotions.size() < 4 || qsPromotions != legalPromotions) ++failures;
     }
     return failures;
 }
@@ -1848,7 +1820,7 @@ int main() {
     failures += testEvaluation();
     failures += testIncrementalNnueAccumulator();
     failures += testLegalNoisyMoveGeneration();
-    failures += testQsQueenPromotions();
+    failures += testQsPromotions();
     failures += testRule50EvalDamping();
     failures += testStaticExchangeEval();
     failures += testSearchPrefersWinningCapture();

@@ -7,18 +7,6 @@
       "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
       "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
       "options": {
-        "LMR": "log_quiet",
-        "LMRPassedPawnPolicy": "exclude_all",
-        "LMRPVPolicy": "exclude"
-      }
-    },
-    {
-      "id": "passed-rank67",
-      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
-      "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
-      "options": {
-        "LMR": "log_quiet",
-        "LMRPassedPawnPolicy": "exclude_rank_6_7",
         "LMRPVPolicy": "exclude"
       }
     },
@@ -27,8 +15,6 @@
       "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
       "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
       "options": {
-        "LMR": "log_quiet",
-        "LMRPassedPawnPolicy": "exclude_all",
         "LMRPVPolicy": "subtract_one_before_clip"
       }
     },
@@ -37,8 +23,6 @@
       "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
       "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
       "options": {
-        "LMR": "log_quiet",
-        "LMRPassedPawnPolicy": "exclude_all",
         "LMRPVPolicy": "subtract_one_after_clip"
       }
     }
