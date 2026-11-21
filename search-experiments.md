@@ -22,6 +22,9 @@ not change these profiles, and its artifacts remain frozen. See
 
 The [2026-11-20 search handoff](experiments/search-handoff-20261120.md)
 records the Syzygy results, audited match configurations, and open experiments.
+The [four-piece tablebase adoption](experiments/syzygy-01-dtz-wdl-shared-tt4.md)
+records the subsequent decision to use root DTZ plus interior WDL with shared
+TT keys for tablebase-enabled play.
 
 Search methods interact. An aggressive reduction can behave differently after
 history, ordering, pruning or network changes. Fixed-node and short-control

@@ -50,6 +50,11 @@
   the same integration change.
   `search-01-logquiet` and `search-00-legacy` retain their reference roles.
   See `experiments/profiles/` for explicit profile specifications.
+- For tablebase-enabled play, the operator adopted four-piece root DTZ plus
+  interior WDL fallback with shared TT keys on 2026-11-21. The
+  [adoption record](experiments/syzygy-01-dtz-wdl-shared-tt4.md) pins the
+  tested checkpoint, settings and match evidence. Integration of the
+  Syzygy implementation into `develop` is pending.
 - Branches and tags identify source, not all behaviour. Pin the profile and
   its hash, source commit, build flags, executable/net/book hashes and match
   settings in each run receipt. Baseline tags are immutable; an update gets a

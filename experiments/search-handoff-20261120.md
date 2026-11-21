@@ -93,6 +93,9 @@ control. The original and root-only binaries have separate names.
 
 ## Open decisions
 
+The tablebase decision below describes the state at this handoff.
+See the [subsequent adoption record](syzygy-01-dtz-wdl-shared-tt4.md).
+
 - The [branch inventory](branch-inventory-20261120.md) records test,
   adoption, and merge status as of `82fc3e1`. Git ancestry alone does not
   imply adoption. This is a historical snapshot.
