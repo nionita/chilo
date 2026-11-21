@@ -1,0 +1,23 @@
+{
+  "source_base": "f4374cc",
+  "source_state": "implementation before commit",
+  "engine_sha256": "5beab717c9c8da4b63298fd04c1f11ba58f7d02d5cbcdc6f1c7dce7b13c567d5",
+  "net_sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+  "tablebase_manifest": "/home/nicu/Tune/syzygy/3-piece/manifest.json",
+  "rows": [
+    {
+      "case": "capture_to_KQK",
+      "fen": "r7/8/8/4k3/8/2K5/8/Q7 w - - 0 1",
+      "budget_nodes": 120000,
+      "bestmove": "a1a8",
+      "final_info": "info depth 9 score cp 28000 nodes 109373 tbhits 8510 tbprobes 8510 tbcutoffs 8496 time 59 nps 1853779 qnodes 86464 qcheck 20465 qnormal 58448 q_underpromotions_omitted 0 qgen 80549 qsee_skip 0 qdelta_skip 145 qsearched 20869 qstandpat_cut 33635 qcut1 20223 qcut2 47 qcut3 29 qcut4p 7 cut1 15718 cut2 502 cut3 122 cut4p 223 cut_tt 7004 cut_cap 825 cut_killer 6887 cut_quiet 1849 cut_promo 0 cut_other 0 lmr_reductions 10580 lmr_researches 18 lmr_in_check 18 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 1887 null_cut 392 null_try_d2 935 null_cut_d2 195 null_try_d3 650 null_cut_d3 97 null_try_d4p 302 null_cut_d4p 100 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv a1a8 e5d6 c3c4 d6c7 c4c5 c7d7 a8a6 d7c7 a6h6"
+    },
+    {
+      "case": "capture_to_KRK",
+      "fen": "n7/8/8/4k3/8/2K5/8/R7 w - - 0 1",
+      "budget_nodes": 120000,
+      "bestmove": "a1a8",
+      "final_info": "info depth 9 score cp 28000 nodes 65867 tbhits 2451 tbprobes 2451 tbcutoffs 2430 time 40 nps 1646675 qnodes 46866 qcheck 4032 qnormal 40828 q_underpromotions_omitted 0 qgen 20240 qsee_skip 0 qdelta_skip 234 qsearched 4398 qstandpat_cut 27610 qcut1 3901 qcut2 99 qcut3 30 qcut4p 24 cut1 12613 cut2 662 cut3 166 cut4p 302 cut_tt 5927 cut_cap 585 cut_killer 5918 cut_quiet 1313 cut_promo 0 cut_other 0 lmr_reductions 9373 lmr_researches 33 lmr_in_check 6 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 1985 null_cut 555 null_try_d2 895 null_cut_d2 240 null_try_d3 734 null_cut_d3 153 null_try_d4p 356 null_cut_d4p 162 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv a1a8 e5d5 a8c8 d5e5 c8d8 e5e6 d8d2 e6e7 d2b2"
+    }
+  ]
+}

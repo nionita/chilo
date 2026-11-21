@@ -13,6 +13,47 @@
 #include "chess_position.h"
 #include "chess_tables.h"
 
+// Shared immutable mappings. Configure only with all searches stopped.
+struct SyzygyConfig { std::string path; int probeLimit = 4; };
+struct SyzygyFile { std::string name; uint64_t bytes; std::string sha256; };
+enum class SyzygyWdl { Unavailable, Loss, BlessedLoss, Draw, CursedWin, Win };
+enum class SyzygySearchPolicy { Legacy, RootNnue, TreeNnue, RootDtz, RootDtzWdl };
+enum class SyzygyRootStatus { Disabled, Terminal, Analysis, Unavailable, Incomplete, ClockBoundary, Ranked };
+enum class SyzygyRootOutcome { Theoretical, Mate, Stalemate, FiftyMove, Repetition };
+enum class SyzygyInteriorMode { Unreported, Nnue, LegacyWdl };
+struct SyzygyRootMove {
+    Move move{};
+    SyzygyWdl theoretical = SyzygyWdl::Unavailable;
+    int outcome = 0;
+    SyzygyRootOutcome source = SyzygyRootOutcome::Theoretical;
+    bool admitted = false;
+    int distance = 0;
+};
+struct SyzygyRootResult {
+    SyzygyRootStatus status = SyzygyRootStatus::Disabled;
+    int legalMoves = 0;
+    int allowedMoves = 0;
+    int admittedMoves = 0;
+    int selectedOutcome = 0;
+    bool dtz = false;
+    SyzygyInteriorMode interiorMode = SyzygyInteriorMode::Unreported;
+    std::vector<SyzygyRootMove> moves;
+};
+bool configureSyzygy(const SyzygyConfig&, std::string& error);
+bool syzygyAvailable();
+uint64_t syzygyGeneration();
+int syzygyLargest();
+bool syzygyEligible(const Position&);
+bool syzygyRootEligible(const Position&);
+SyzygyWdl probeSyzygyWdl(const Position&);
+SyzygyRootStatus rankSyzygyRootWdl(const Position&, const Move* legal, int count, SyzygyWdl* ranks);
+SyzygyRootStatus rankSyzygyRootDtz(const Position&, const Move* legal, int count,
+                                  SyzygyWdl* ranks, int* distances);
+// Call only after checking for Unavailable; middle categories are rule-50 draws.
+int syzygyOutcome(SyzygyWdl);
+std::vector<SyzygyFile> syzygyFiles(bool includeDtz = false);
+constexpr int SEARCH_TB_SCORE = 28000;
+
 constexpr int MAX_SEARCH_DEPTH = 64;
 constexpr int MAX_FUTILITY_DEPTH = 7;
 constexpr int MAX_REVERSE_FUTILITY_DEPTH = 10;
@@ -251,6 +292,9 @@ enum class LmrPassedPawnPolicy { ExcludeAll, ExcludeRank67 };
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
 struct SearchParameters {
+    bool rule50EvalDamping = false;
+    bool syzygyRootFilter = false;
+    SyzygySearchPolicy syzygySearchPolicy = SyzygySearchPolicy::RootDtzWdl;
     QsPromotionPolicy qsPromotionPolicy = QsPromotionPolicy::All;
     LmrScheme lmrScheme = LmrScheme::LogQuiet;
     LmrPassedPawnPolicy lmrPassedPawnPolicy = LmrPassedPawnPolicy::ExcludeAll;
@@ -296,6 +340,7 @@ struct SearchLimits {
     uint64_t nodeLimit = 0;
     SearchParameters parameters{};
     bool isolateTranspositionTable = false;
+    bool useSyzygy = false;
     // Run the ordinary root PVS with no preferred root move and retain the
     // final target-depth prefix/quiet telemetry in this caller-owned object.
     // This is an analysis-only hook; ordinary searches leave it null.
@@ -317,6 +362,8 @@ struct SearchLimits {
 };
 
 struct SearchStats {
+    uint64_t tbProbes = 0, tbHits = 0, tbCutoffs = 0;
+    uint64_t tbRankAttempts = 0, tbRankComplete = 0, tbRankFallbacks = 0, tbMovesExcluded = 0;
     uint64_t lmrReductions = 0;
     uint64_t lmrResearches = 0;
     uint64_t lmrInCheckReductions = 0;
@@ -379,6 +426,7 @@ struct SearchResult {
     int bestMoveEvalPieceCount;
     std::string bestMoveEvalFen;
     std::vector<RootMoveResult> rootMoveResults;
+    SyzygyRootResult syzygyRoot;
 };
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits);

@@ -1,0 +1,80 @@
+{
+  "completed_games": 10,
+  "contract_sha256": "c49b60cc77b3b859384d18086517f4b63adf95731ef860b89b8bff8ed8655d21",
+  "dd_pairs": 2,
+  "decision": "continue",
+  "draw_rate": 0.4,
+  "draws": 4,
+  "elo": -0.0,
+  "elo_error95": null,
+  "game_elapsed_ms": 73055,
+  "games": 10,
+  "llr": -0.001212054383908879,
+  "los": null,
+  "losses": 3,
+  "lower_bound": -2.9444389791664403,
+  "normalized_elo": null,
+  "normalized_elo_error95": null,
+  "outcome": "inconclusive",
+  "pair_score_variance": 0.0,
+  "pairs": 5,
+  "pentanomial": [
+    0,
+    0,
+    5,
+    0,
+    0
+  ],
+  "players": [
+    {
+      "name": "A-damping1",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": true
+      }
+    },
+    {
+      "name": "B-damping1",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": true
+      }
+    }
+  ],
+  "schema": "chilo.selfplay_match_results.v1",
+  "score": 0.5,
+  "score_mean_variance": 0.0,
+  "status": "max_pairs",
+  "total_nodes": 91492100,
+  "upper_bound": 2.9444389791664403,
+  "wins": 3,
+  "wl_pairs": 3
+}

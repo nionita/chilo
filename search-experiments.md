@@ -437,3 +437,13 @@ measurements may be reused only after explicit contract checks; optimizer replay
 has additional runtime/state requirements. Even a tooling-only update is not
 permission to rewrite a manifest, bypass validation or continue under changed
 fingerprints. Create a fresh run where the contract changes.
+
+## Search entry rule checks
+
+The `exp/search-entry-order` follow-up makes rule checks independent of Syzygy:
+fifty-move/repetition, stop handling, TB, then TT/pruning/evaluation. It also
+tracks QS repetition history and adds terminal root exits. Recursive search
+retains its twofold cycle shortcut; the root requires three occurrences.
+See `experiments/search-entry-order.md` and `make search-entry-tests` for the
+behavior contract and regression coverage. This follow-up does not update
+frozen damping/conversion evidence or adopt a profile.

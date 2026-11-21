@@ -52,6 +52,18 @@ class Matches(unittest.TestCase):
     def games(self, name="run"):
         return [json.loads(line)["game"] for line in (self.root / name / "games.jsonl").read_text().splitlines()]
 
+    def test_rule50_damping_contract(self):
+        self.config['players'][0]['parameters']['rule50_eval_damping'] = True
+        self.save()
+        self.run_match()
+        self.run_match(resume=True)
+        self.config['players'][0]['parameters']['rule50_eval_damping'] = False
+        self.save()
+        self.assertIn('contract mismatch', self.run_match(resume=True, good=False).stderr)
+        self.config['players'][0]['parameters']['rule50_eval_damping'] = 'true'
+        self.save()
+        self.assertIn('must be boolean', self.run_match('invalid', good=False).stderr)
+
     def test_pairs_and_terminal_resume(self):
         self.run_match()
         games = self.games()

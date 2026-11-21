@@ -1,0 +1,19 @@
+{
+  "unchanged_resume": {
+    "returncode": 0,
+    "journal_sha256_before": "a4334a0f94b920984b21238d6a2d1093ab0c0d28c0e84b05a17dc0bf78c0fbdd",
+    "journal_sha256_after": "a4334a0f94b920984b21238d6a2d1093ab0c0d28c0e84b05a17dc0bf78c0fbdd",
+    "stdout": "match finished: /home/nicu/Sources/chilo/build/search-selfplay-smoke-20261117/06-tb1-damping01/status.json\n",
+    "stderr": ""
+  },
+  "changed_damping": {
+    "returncode": 1,
+    "stderr": "fatal: resume contract mismatch\n",
+    "journal_sha256_after": "a4334a0f94b920984b21238d6a2d1093ab0c0d28c0e84b05a17dc0bf78c0fbdd"
+  },
+  "changed_tb": {
+    "returncode": 1,
+    "stderr": "fatal: resume contract mismatch\n",
+    "journal_sha256_after": "a4334a0f94b920984b21238d6a2d1093ab0c0d28c0e84b05a17dc0bf78c0fbdd"
+  }
+}

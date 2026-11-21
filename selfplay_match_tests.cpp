@@ -62,7 +62,13 @@ void testContexts() {
         Position before=pos; UndoState undo; doMove(pos,move,undo);
         recordRealMoveForDrawHistory(a,before,move,pos);
     }
-    require(searchBestMove(a,pos,limits).hasMove,"long history search");
+    const auto drawn=searchBestMove(a,pos,limits);
+    require(drawn.completed && !drawn.hasMove && drawn.score==0 && drawn.nodes==0,"long history terminal root");
+    // Retain the growth/recovery check past the new terminal root exit.
+    Move pawn; require(parseUCIMove(pos,"e2e4",pawn),"long-history reset move");
+    Position before=pos; UndoState state; doMove(pos,pawn,state);
+    recordRealMoveForDrawHistory(a,before,pawn,pos);
+    require(searchBestMove(a,pos,limits).hasMove,"long history search after irreversible reset");
 }
 bool finished(Referee& r,const Position& p,size_t plies=0) {
     Move legal[MAX_MOVES]; int n=genLegalMoves(p,legal); return r.finished(p,legal,n,plies);

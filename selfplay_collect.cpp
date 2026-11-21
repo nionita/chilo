@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "third_party/json.hpp"
 #include "selfplay_match.h"
 
 #include <cctype>
@@ -23,6 +24,9 @@
 namespace {
 
 struct Options {
+    SyzygyConfig syzygy;
+    bool syzygyAdjudicate = false;
+    bool rule50EvalDamping = false;
     std::string fenFilePath;
     std::string outputPath;
     std::string debugOutputPath;
@@ -72,6 +76,11 @@ void printUsage() {
         << "Usage: selfplay_collect --fen-file <path> --output <path> [options]\n"
         << "Match mode: selfplay_collect --match-config <json> --run-dir <dir> [--resume]\n"
         << "Options:\n"
+        << "      --rule50-eval-damping     Damp search evals; retain raw NNUE labels\n"
+        << "      --syzygy-path <dir>       Optional WDL table directory\n"
+        << "      --syzygy-probe-limit <N>  Maximum pieces, 0..5 (default: "
+        << SyzygyConfig{}.probeLimit << ")\n"
+        << "      --syzygy-adjudicate       End games at eligible exact WDL outcomes\n"
         << "  -i, --fen-file <path>          Input FEN file\n"
         << "  -o, --output <path>            Output CSV path\n"
         << "  -g, --games-per-fen <N>        Number of self-play games per input FEN (default: 1)\n"
@@ -128,7 +137,15 @@ bool parseArgs(int argc, char** argv, Options& options) {
             return argv[++i];
         };
 
-        if (arg == "--fen-file" || arg == "-i") {
+        if (arg == "--rule50-eval-damping") { options.rule50EvalDamping = true;
+        } else if (arg == "--syzygy-path") {
+            const char* value = requireValue("--syzygy-path"); if (!value) return false;
+            options.syzygy.path = value;
+        } else if (arg == "--syzygy-probe-limit") {
+            const char* value = requireValue("--syzygy-probe-limit");
+            if (!value || !parseInt(value, options.syzygy.probeLimit) || options.syzygy.probeLimit < 0 || options.syzygy.probeLimit > 5) return false;
+        } else if (arg == "--syzygy-adjudicate") { options.syzygyAdjudicate = true;
+        } else if (arg == "--fen-file" || arg == "-i") {
             const char* value = requireValue("--fen-file");
             if (value == nullptr) return false;
             options.fenFilePath = value;
@@ -280,22 +297,19 @@ Move chooseMove(const SearchResult& result, int ply, const Options& options, std
     return candidates[distribution(rng)]->move;
 }
 
-bool classifyTerminal(const Position& pos, bool moveLimitReached, int& whiteResult) {
-    if (moveLimitReached || isDrawByFiftyMove(pos) || isDrawByRepetition(pos)) {
+bool classifyTerminal(const Position& pos, bool moveLimitReached, int& whiteResult, std::string& reason) {
+    Move legalMoves[MAX_MOVES];
+    if (genLegalMoves(pos, legalMoves) == 0) {
+        const bool mate = inCheck(pos, pos.state.sideToMove);
+        whiteResult = mate ? (pos.state.sideToMove == WHITE ? -1 : 1) : 0;
+        reason = mate ? "checkmate" : "stalemate"; return true;
+    }
+    if (isDrawByFiftyMove(pos) || isDrawByRepetition(pos) || moveLimitReached) {
         whiteResult = 0;
+        reason = isDrawByFiftyMove(pos) ? "fifty_move" : isDrawByRepetition(pos) ? "repetition" : "maxplies";
         return true;
     }
-
-    Move legalMoves[MAX_MOVES];
-    int moveCount = genLegalMoves(pos, legalMoves);
-    if (moveCount != 0) return false;
-
-    if (inCheck(pos, pos.state.sideToMove)) {
-        whiteResult = pos.state.sideToMove == WHITE ? -1 : 1;
-    } else {
-        whiteResult = 0;
-    }
-    return true;
+    return false;
 }
 
 int sampleResultFromPerspective(int whiteResult, Color perspective) {
@@ -385,6 +399,18 @@ int main(int argc, char** argv) {
         std::cerr << "info string loaded NNUE weights from " << options.weightsPath << "\n";
     }
 
+    std::string tbError;
+    if (!configureSyzygy(options.syzygy, tbError) || (options.syzygyAdjudicate && !syzygyAvailable())) {
+        std::cerr << "fatal: " << (tbError.empty() ? "Syzygy adjudication requires enabled WDL tables" : tbError) << "\n"; return 1;
+    }
+    const std::string metadataPath = options.outputPath + ".metadata.json";
+    if (fileExists(metadataPath)) { std::cerr << "Metadata already exists: " << metadataPath << "\n"; return 1; }
+    nlohmann::json metadata = {{"schema", "chilo.selfplay_training_metadata.v1"},
+        {"rule50_eval_damping", options.rule50EvalDamping},
+        {"syzygy", {{"path",options.syzygy.path},{"probe_limit",options.syzygy.probeLimit},{"adjudicate",options.syzygyAdjudicate}}},
+        {"wdl_files",nlohmann::json::array()},{"termination_counts",nlohmann::json::object()}};
+    try { for (const auto& f : syzygyFiles()) metadata["wdl_files"].push_back({{"name",f.name},{"bytes",f.bytes},{"sha256",f.sha256}}); }
+    catch (const std::exception& e) { std::cerr << e.what() << "\n"; return 1; }
     std::vector<std::string> fens = loadFens(options.fenFilePath);
     if (fens.empty()) {
         std::cerr << "No input FENs found in " << options.fenFilePath << "\n";
@@ -439,20 +465,31 @@ int main(int argc, char** argv) {
             std::vector<PendingSample> gameSamples;
             int whiteResult = 0;
             bool finished = false;
+            std::string reason;
 
             for (int ply = 0; ply < options.maxPlies; ply++) {
-                if (classifyTerminal(pos, false, whiteResult)) {
+                if (classifyTerminal(pos, false, whiteResult, reason)) {
                     finished = true;
                     break;
                 }
 
+                if (options.syzygyAdjudicate) {
+                    auto wdl = probeSyzygyWdl(pos);
+                    if (wdl != SyzygyWdl::Unavailable) {
+                        whiteResult = syzygyOutcome(wdl) * (pos.state.sideToMove == WHITE ? 1 : -1);
+                        reason = "tablebase_adjudication"; finished = true; break;
+                    }
+                }
                 SearchLimits searchLimits{options.depth, options.movetimeMs, nullptr, nullptr};
+                searchLimits.parameters.rule50EvalDamping = options.rule50EvalDamping;
+                searchLimits.parameters.syzygySearchPolicy = SyzygySearchPolicy::Legacy;
+                searchLimits.useSyzygy = syzygyAvailable();
                 searchLimits.minSampleDepth = options.minSampleDepth;
                 searchLimits.collectRootMoveResults = ply < options.samplePlies;
                 searchLimits.collectBestMoveLeaf = true;
                 SearchResult result = searchBestMove(pos, searchLimits);
                 if (!result.hasMove) {
-                    if (!classifyTerminal(pos, false, whiteResult)) whiteResult = 0;
+                    if (!classifyTerminal(pos, false, whiteResult, reason)) whiteResult = 0;
                     finished = true;
                     break;
                 }
@@ -481,8 +518,10 @@ int main(int argc, char** argv) {
                 recordRealMoveForDrawHistory(before, chosenMove, pos);
             }
 
-            if (!finished) classifyTerminal(pos, true, whiteResult);
+            if (!finished) classifyTerminal(pos, true, whiteResult, reason);
 
+            if (reason.empty()) reason = "search_failure";
+            metadata["termination_counts"][reason] = metadata["termination_counts"].value(reason, 0) + 1;
             int writtenGameSamples = 0;
             for (const PendingSample& sample : gameSamples) {
                 if (shouldSkipLowPieceSample(sample, options)) continue;
@@ -507,6 +546,12 @@ int main(int argc, char** argv) {
 
     auto totalElapsed = std::chrono::duration_cast<std::chrono::seconds>(
         std::chrono::steady_clock::now() - startTime);
+    metadata["seed"] = options.seed;
+    metadata["games"] = totalGames; metadata["samples"] = totalSamples;
+    std::ofstream metadataOut(metadataPath);
+    metadataOut << metadata.dump(2) << "\n";
+    metadataOut.close();
+    if (!metadataOut) { std::cerr << "Failed to write " << metadataPath << "\n"; return 1; }
     std::cout << "Completed " << totalGames << " game(s), wrote " << totalSamples
               << " sample row(s), elapsed " << formatDuration(totalElapsed) << "\n";
     return 0;

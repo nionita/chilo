@@ -1,0 +1,80 @@
+{
+  "completed_games": 20,
+  "contract_sha256": "e25a22a11880895d256025a4a2a06ebabfb418b3445e97d3ccec327d64a6fbf9",
+  "dd_pairs": 4,
+  "decision": "continue",
+  "draw_rate": 0.4,
+  "draws": 8,
+  "elo": -0.0,
+  "elo_error95": null,
+  "game_elapsed_ms": 109770,
+  "games": 20,
+  "llr": -0.002713268680280821,
+  "los": null,
+  "losses": 6,
+  "lower_bound": -2.9444389791664403,
+  "normalized_elo": null,
+  "normalized_elo_error95": null,
+  "outcome": "inconclusive",
+  "pair_score_variance": 0.0,
+  "pairs": 10,
+  "pentanomial": [
+    0,
+    0,
+    10,
+    0,
+    0
+  ],
+  "players": [
+    {
+      "name": "g4t4_damping_false_0",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": false
+      }
+    },
+    {
+      "name": "g4t4_damping_false_1",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": false
+      }
+    }
+  ],
+  "schema": "chilo.selfplay_match_results.v1",
+  "score": 0.5,
+  "score_mean_variance": 0.0,
+  "status": "max_pairs",
+  "total_nodes": 133139372,
+  "upper_bound": 2.9444389791664403,
+  "wins": 6,
+  "wl_pairs": 6
+}

@@ -1,0 +1,80 @@
+{
+  "completed_games": 10,
+  "contract_sha256": "a5791c5efaa3c29610f1b2cc0e7376c0b9e6cccc3c8cd47171e3297eaf4241af",
+  "dd_pairs": 1,
+  "decision": "continue",
+  "draw_rate": 0.4,
+  "draws": 4,
+  "elo": 70.43650362227247,
+  "elo_error95": 79.21226607107744,
+  "game_elapsed_ms": 71234,
+  "games": 10,
+  "llr": 0.044525430014032134,
+  "los": 0.9660554225690854,
+  "losses": 2,
+  "lower_bound": -2.9444389791664403,
+  "normalized_elo": 200.59202882752916,
+  "normalized_elo_error95": 215.33884995273505,
+  "outcome": "inconclusive",
+  "pair_score_variance": 0.015,
+  "pairs": 5,
+  "pentanomial": [
+    0,
+    0,
+    3,
+    2,
+    0
+  ],
+  "players": [
+    {
+      "name": "A-damping0",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": false
+      }
+    },
+    {
+      "name": "B-damping1",
+      "parameters": {
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "exclude",
+        "lmr_scheme": "log_quiet",
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3,
+        "rule50_eval_damping": true
+      }
+    }
+  ],
+  "schema": "chilo.selfplay_match_results.v1",
+  "score": 0.6,
+  "score_mean_variance": 0.003,
+  "status": "max_pairs",
+  "total_nodes": 83911712,
+  "upper_bound": 2.9444389791664403,
+  "wins": 4,
+  "wl_pairs": 2
+}

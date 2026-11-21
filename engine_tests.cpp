@@ -1750,6 +1750,83 @@ int testQsQueenPromotions() {
     return failures;
 }
 
+
+int testRule50EvalDamping() {
+    int failures = 0;
+    auto check = [&](bool ok, const char* why) {
+        if (!ok) { ++failures; std::cout << "FAIL rule50: " << why << '\n'; }
+    };
+    for (const char* fen : {"7k/8/8/8/8/8/8/R1K5 w - - 0 1",
+                            "7k/5r2/8/8/8/8/8/2K5 w - - 0 1"}) {
+        SearchContext reused;
+        for (bool damping : {true, false, true}) for (int clock : {0,49,50,98,99}) {
+            Position p = parseFEN(fen); p.state.halfMove = clock;
+            SearchLimits limits{1,0,nullptr,nullptr};
+            limits.parameters.rule50EvalDamping = damping;
+            limits.collectRootMoveResults = true;
+            limits.restrictRootMove = true;
+            check(parseUCIMove(p,"c1d1",limits.rootMove), "fixture move");
+            SampleCapture capture{};
+            limits.sampleCallback = recordSearchSample;
+            limits.sampleUserData = &capture;
+            limits.minSampleDepth = 0;
+            auto result = searchBestMove(reused,p,limits);
+            Position child=p; UndoState u; doMove(child,limits.rootMove,u);
+            NnueAccumulator acc; initNnueAccumulator(child,acc);
+            const int raw=evaluate(child);
+            check(raw==evaluateWithAccumulator(child,acc),"raw accumulator parity");
+            const int expected=clock==99 ? 0 : damping ?
+                int(int64_t(raw)*(200-child.state.halfMove)/200) : raw;
+            check(result.score==-expected,"adjusted stand pat / boundary");
+            check(result.bestMoveHasEval,"retained leaf");
+            check(result.bestMoveEvalScore==(clock==99 ? 0 : raw),"raw best leaf / terminal payload");
+            check(result.rootMoveResults.size()==1 && result.rootMoveResults[0].evalScore==(clock==99 ? 0 : raw),"raw root leaf");
+            check(capture.calls>0 && capture.lastSample.score==(clock==99 ? 0 : raw),"raw sample callback");
+            SearchContext fresh; auto clean=searchBestMove(fresh,p,limits);
+            check(result.score==clean.score,"context reuse");
+        }
+    }
+    for (bool tb : {false,true}) for (bool damping : {false,true}) {
+        SearchContext context;
+        SearchLimits limits{3,0,nullptr,nullptr}; limits.useSyzygy=tb;
+        limits.parameters.rule50EvalDamping=damping;
+        auto p=parseFEN("7k/5K2/8/8/8/8/8/R7 w - - 99 1");
+        auto result=searchBestMove(context,p,limits);
+        check(isMateScore(result.score) && result.score>0,"mate at clock 100");
+    }
+    {
+        SearchContext reused;
+        for (bool damping : {true,false,true}) for (int clock : {0,50,99,1,97}) {
+            auto p=parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");p.state.halfMove=clock;
+            SearchLimits limits{4,0,nullptr,nullptr};limits.parameters.rule50EvalDamping=damping;
+            auto result=searchBestMove(reused,p,limits);
+            SearchContext fresh;auto clean=searchBestMove(fresh,p,limits);
+            check(result.score==clean.score,"deeper TT context reuse");
+        }
+    }
+    for (uint64_t budget : {100,500}) {
+        auto p=parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 50 1");
+        SearchContext context;SearchLimits limits{20,0,nullptr,nullptr};
+        limits.parameters.rule50EvalDamping=true;limits.collectBestMoveLeaf=true;limits.nodeLimit=budget;
+        auto result=searchBestMove(context,p,limits);
+        check(!result.completed,"interrupted search fixture");
+        if(result.bestMoveHasEval && !result.bestMoveEvalIsTerminal)
+            check(result.bestMoveEvalScore==evaluate(parseFEN(result.bestMoveEvalFen)),"raw interrupted fallback leaf");
+    }
+    // Pawn and capture resets must receive the full raw evaluation.
+    for(const char* fen : {"7k/8/8/8/8/8/P7/2K5 w - - 99 1",
+                           "7k/8/8/8/8/8/r7/R1K5 w - - 99 1"}) {
+        auto p=parseFEN(fen); Move move{};
+        check(parseUCIMove(p, pieceAt(p,8)==W_PAWN ? "a2a3" : "a1a2",move),"reset fixture");
+        SearchLimits limits{1,0,nullptr,nullptr}; limits.restrictRootMove=true;limits.rootMove=move;
+        limits.parameters.rule50EvalDamping=true; limits.collectBestMoveLeaf=true;
+        SearchContext context; auto result=searchBestMove(context,p,limits);
+        UndoState u;doMove(p,move,u);
+        check(p.state.halfMove==0 && result.score==-evaluate(p),"reset evaluation");
+    }
+    return failures;
+}
+
 int main() {
     std::cout << "=== Engine Regression Tests ===\n\n";
     
@@ -1772,6 +1849,7 @@ int main() {
     failures += testIncrementalNnueAccumulator();
     failures += testLegalNoisyMoveGeneration();
     failures += testQsQueenPromotions();
+    failures += testRule50EvalDamping();
     failures += testStaticExchangeEval();
     failures += testSearchPrefersWinningCapture();
     failures += testSearchAvoidsPoisonedCapture();

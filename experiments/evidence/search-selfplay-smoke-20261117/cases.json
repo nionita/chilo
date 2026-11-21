@@ -1,0 +1,22 @@
+[
+  {
+    "name": "middlegame",
+    "fen": "r1b1k1nr/ppp2ppp/2p2q2/b3P3/3p4/B1P2N2/P4PPP/RN1Q1RK1 b kq - 0 1"
+  },
+  {
+    "name": "knight_sacrifice",
+    "fen": "8/8/8/8/1N5R/8/p7/1k5K w - - 0 1"
+  },
+  {
+    "name": "KBBK",
+    "fen": "8/8/8/4k3/8/2K5/8/2B2B2 w - - 0 1"
+  },
+  {
+    "name": "KBNK",
+    "fen": "8/8/8/4k3/8/2K5/8/BN6 w - - 0 1"
+  },
+  {
+    "name": "KRK_clock90",
+    "fen": "8/8/8/4k3/8/2K5/8/R7 w - - 90 1"
+  }
+]

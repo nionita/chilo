@@ -53,8 +53,9 @@
 - For tablebase-enabled play, the operator adopted four-piece root DTZ plus
   interior WDL fallback with shared TT keys on 2026-11-21. The
   [adoption record](experiments/syzygy-01-dtz-wdl-shared-tt4.md) pins the
-  tested checkpoint, settings and match evidence. Integration of the
-  Syzygy implementation into `develop` is pending.
+  tested checkpoint, settings and match evidence. In `develop`, set
+  `SyzygyPath` to enable the adopted policy. The default limit is four.
+  An empty path or limit zero disables tablebases.
 - Branches and tags identify source, not all behaviour. Pin the profile and
   its hash, source commit, build flags, executable/net/book hashes and match
   settings in each run receipt. Baseline tags are immutable; an update gets a

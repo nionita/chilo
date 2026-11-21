@@ -1,0 +1,952 @@
+{
+  "engine_sha256": "75d45612b4c8b8dee8c3121256f8712ae7537d5e774411ae1d2a53ad00c987d2",
+  "independently_verified_ranks": 127,
+  "reference_sha256": "b4272e3a13d44f685758a5c22a9e1a380a233f16515cd56784ecf507bfd5cec9",
+  "weights_sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+  "tables_manifest_sha256": "46dd9289d74ff1fe43bfd1ba31b143dc224ca242061f2ad29b95de021b3833d1",
+  "results": {
+    "round_752": {
+      "fen": "8/8/3R4/k1K5/4b3/8/8/8 w - - 0 71",
+      "moves": {
+        "d6d1": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d2": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d3": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d4": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6d5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6a6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6b6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6c6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6e6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6f6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6g6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6h6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6d7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d8": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "c5c4": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "c5d4": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        }
+      },
+      "status": "ranked",
+      "legal": 16,
+      "allowed": 16,
+      "admitted": 5,
+      "selected": 1,
+      "bestmove": "d6h6",
+      "last_completed_iteration": "info depth 13 score cp 21 nodes 350355 tbhits 34335 tbprobes 34335 tbcutoffs 34283 qnodes 209161 qcheck 13777 qnormal 166846 q_underpromotions_omitted 0 qgen 79569 qsee_skip 3603 qdelta_skip 704 qsearched 45528 qstandpat_cut 51864 qcut1 23825 qcut2 1750 qcut3 708 qcut4p 436 cut1 79118 cut2 5852 cut3 2021 cut4p 3803 cut_tt 24561 cut_cap 15826 cut_killer 38575 cut_quiet 11832 cut_promo 0 cut_other 0 lmr_reductions 61515 lmr_researches 1455 lmr_in_check 595 lmr_pv_reductions 7141 lmr_pv_researches 166 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 2997 null_try 40981 null_cut 22261 null_try_d2 19324 null_cut_d2 11163 null_try_d3 10630 null_cut_d3 6130 null_try_d4p 11027 null_cut_d4p 4968 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv d6h6 e4c2 h6h2 c2b3 h2b2 a5a4 b2b1 a4a3 b1h1 a3b2 c5d4 b2a3 d4c3"
+    },
+    "round_752_mirror": {
+      "fen": "8/8/8/4B3/K1k5/3r4/8/8 b - - 0 71",
+      "moves": {
+        "d3d1": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3d2": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3a3": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3b3": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d3c3": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3e3": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d3f3": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d3g3": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3h3": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d3d4": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3d5": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d3d6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3d7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d3d8": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "c4c5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "c4d5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        }
+      },
+      "status": "ranked",
+      "legal": 16,
+      "allowed": 16,
+      "admitted": 5,
+      "selected": 1,
+      "bestmove": "d3h3",
+      "last_completed_iteration": "info depth 13 score cp 21 nodes 142093 tbhits 12472 tbprobes 12472 tbcutoffs 12394 qnodes 84739 qcheck 6182 qnormal 68326 q_underpromotions_omitted 0 qgen 33490 qsee_skip 957 qdelta_skip 296 qsearched 18785 qstandpat_cut 20503 qcut1 10236 qcut2 824 qcut3 187 qcut4p 107 cut1 31625 cut2 2623 cut3 862 cut4p 1459 cut_tt 7625 cut_cap 6924 cut_killer 16903 cut_quiet 5117 cut_promo 0 cut_other 0 lmr_reductions 26905 lmr_researches 540 lmr_in_check 242 lmr_pv_reductions 2211 lmr_pv_researches 38 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 1063 null_try 17451 null_cut 9699 null_try_d2 7846 null_cut_d2 4721 null_try_d3 4601 null_cut_d3 2649 null_try_d4p 5004 null_cut_d4p 2329 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv d3h3 e5c7 h3h7 c7b6 h7b7 a4a5 b7b8 a5a6 b8h8 a6b7 c4d5 b7a6 d5c6"
+    },
+    "round_1257": {
+      "fen": "8/8/8/8/4k3/R7/8/3q1K2 w - - 25 81 moves f1g2",
+      "moves": {
+        "d1c2": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1e2": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1b3": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1f3": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1a4": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1g4": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1h5": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1a1": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1b1": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1c1": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1e1": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1f1": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1g1": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1h1": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1d2": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1d3": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d1d4": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1d5": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1d6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1d7": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d1d8": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "e4d4": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "e4f4": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "e4d5": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "e4e5": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "e4f5": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 26,
+      "allowed": 26,
+      "admitted": 18,
+      "selected": 1,
+      "bestmove": "d1e2",
+      "last_completed_iteration": "info depth 13 score cp 372 nodes 439364 tbhits 47514 tbprobes 47514 tbcutoffs 47309 qnodes 305295 qcheck 55552 qnormal 211791 q_underpromotions_omitted 0 qgen 234208 qsee_skip 11293 qdelta_skip 1016 qsearched 120890 qstandpat_cut 109391 qcut1 51221 qcut2 3554 qcut3 723 qcut4p 589 cut1 77119 cut2 5129 cut3 1730 cut4p 4607 cut_tt 28446 cut_cap 15433 cut_killer 31500 cut_quiet 13206 cut_promo 0 cut_other 0 lmr_reductions 63079 lmr_researches 461 lmr_in_check 1101 lmr_pv_reductions 4548 lmr_pv_researches 92 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 2465 null_try 30064 null_cut 14290 null_try_d2 14032 null_cut_d2 6680 null_try_d3 7480 null_cut_d3 3550 null_try_d4p 8552 null_cut_d4p 4060 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv d1e2 g2g1 e2e1 g1g2 e1d2 g2h3 d2c1 a3g3 c1h1 h3g4 h1h2 g3a3 h2g1"
+    },
+    "drawable": {
+      "fen": "8/8/7R/5K2/8/7k/8/7q b - - 1 78",
+      "moves": {
+        "h3g2": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "h3g3": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        }
+      },
+      "status": "ranked",
+      "legal": 2,
+      "allowed": 2,
+      "admitted": 1,
+      "selected": 0,
+      "bestmove": "h3g2",
+      "last_completed_iteration": "info depth 13 score cp 0 nodes 4021 tbhits 218 tbprobes 218 tbcutoffs 218 qnodes 2063 qcheck 228 qnormal 1791 q_underpromotions_omitted 0 qgen 1315 qsee_skip 0 qdelta_skip 0 qsearched 818 qstandpat_cut 649 qcut1 270 qcut2 19 qcut3 1 qcut4p 0 cut1 809 cut2 11 cut3 5 cut4p 0 cut_tt 411 cut_cap 123 cut_killer 224 cut_quiet 67 cut_promo 0 cut_other 0 lmr_reductions 922 lmr_researches 0 lmr_in_check 8 lmr_pv_reductions 120 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 18 null_try 834 null_cut 573 null_try_d2 238 null_cut_d2 177 null_try_d3 198 null_cut_d3 156 null_try_d4p 398 null_cut_d4p 240 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv h3g2 h6h1"
+    },
+    "uncovered_five": {
+      "fen": "5R2/8/8/8/5pk1/2r5/5K2/8 w - - 10 166",
+      "moves": {},
+      "status": "unavailable",
+      "legal": 16,
+      "allowed": 16,
+      "admitted": 16,
+      "bestmove": "f8g8",
+      "last_completed_iteration": "info depth 7 score cp -38 nodes 3082 tbhits 269 tbprobes 269 tbcutoffs 262 qnodes 2240 qcheck 267 qnormal 1755 q_underpromotions_omitted 0 qgen 1299 qsee_skip 102 qdelta_skip 1 qsearched 811 qstandpat_cut 900 qcut1 235 qcut2 20 qcut3 3 qcut4p 2 cut1 439 cut2 32 cut3 5 cut4p 21 cut_tt 68 cut_cap 98 cut_killer 268 cut_quiet 63 cut_promo 0 cut_other 0 lmr_reductions 207 lmr_researches 2 lmr_in_check 1 lmr_pv_reductions 63 lmr_pv_researches 1 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 45 null_try 237 null_cut 173 null_try_d2 115 null_cut_d2 88 null_try_d3 59 null_cut_d3 47 null_try_d4p 63 null_cut_d4p 38 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv f8g8 g4h4 g8h8 h4g5 h8h1 c3c5 f2f3"
+    },
+    "mate_at_clock_100": {
+      "fen": "7k/8/5KQ1/8/8/8/8/8 w - - 99 1",
+      "moves": {
+        "g6b1": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6c2": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6d3": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6e4": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6f5": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6h5": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6f7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        },
+        "g6h7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6e8": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6g1": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6g2": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6g3": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6g4": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6g5": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6h6": {
+          "theoretical": "win",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "g6g7": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "mate",
+          "admitted": "1"
+        },
+        "g6g8": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "0"
+        },
+        "f6e5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        },
+        "f6f5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        },
+        "f6g5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        },
+        "f6e6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        },
+        "f6e7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        },
+        "f6f7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "stalemate",
+          "admitted": "0"
+        }
+      },
+      "status": "ranked",
+      "legal": 23,
+      "allowed": 23,
+      "admitted": 1,
+      "selected": 1,
+      "bestmove": "g6g7",
+      "last_completed_iteration": "info depth 64 score mate 1 nodes 0 tbhits 0 tbprobes 0 tbcutoffs 0 qnodes 0 qcheck 0 qnormal 0 q_underpromotions_omitted 0 qgen 0 qsee_skip 0 qdelta_skip 0 qsearched 0 qstandpat_cut 0 qcut1 0 qcut2 0 qcut3 0 qcut4p 0 cut1 0 cut2 0 cut3 0 cut4p 0 cut_tt 0 cut_cap 0 cut_killer 0 cut_quiet 0 cut_promo 0 cut_other 0 lmr_reductions 0 lmr_researches 0 lmr_in_check 0 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 0 null_cut 0 null_try_d2 0 null_cut_d2 0 null_try_d3 0 null_cut_d3 0 null_try_d4p 0 null_cut_d4p 0 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv g6g7"
+    },
+    "draw_at_clock_100": {
+      "fen": "7k/8/8/8/8/8/8/R1K5 b - - 99 1",
+      "moves": {
+        "h8g7": {
+          "theoretical": "loss",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "1"
+        },
+        "h8h7": {
+          "theoretical": "loss",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "1"
+        },
+        "h8g8": {
+          "theoretical": "loss",
+          "outcome": "0",
+          "source": "fifty_move",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 3,
+      "allowed": 3,
+      "admitted": 3,
+      "selected": 0,
+      "bestmove": "h8g7",
+      "last_completed_iteration": "info depth 64 score cp 0 nodes 0 tbhits 0 tbprobes 0 tbcutoffs 0 qnodes 0 qcheck 0 qnormal 0 q_underpromotions_omitted 0 qgen 0 qsee_skip 0 qdelta_skip 0 qsearched 0 qstandpat_cut 0 qcut1 0 qcut2 0 qcut3 0 qcut4p 0 cut1 0 cut2 0 cut3 0 cut4p 0 cut_tt 0 cut_cap 0 cut_killer 0 cut_quiet 0 cut_promo 0 cut_other 0 lmr_reductions 0 lmr_researches 0 lmr_in_check 0 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 0 null_cut 0 null_try_d2 0 null_cut_d2 0 null_try_d3 0 null_cut_d3 0 null_try_d4p 0 null_cut_d4p 0 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv h8g7"
+    },
+    "lost": {
+      "fen": "7k/8/8/8/8/8/8/R1K5 b - - 0 1",
+      "moves": {
+        "h8g7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "h8h7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "h8g8": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 3,
+      "allowed": 3,
+      "admitted": 3,
+      "selected": -1,
+      "bestmove": "h8g7",
+      "last_completed_iteration": "info depth 8 score cp -292 nodes 4818 tbhits 163 tbprobes 163 tbcutoffs 163 qnodes 2822 qcheck 427 qnormal 2254 q_underpromotions_omitted 0 qgen 2388 qsee_skip 0 qdelta_skip 0 qsearched 435 qstandpat_cut 803 qcut1 422 qcut2 5 qcut3 1 qcut4p 0 cut1 1337 cut2 38 cut3 7 cut4p 14 cut_tt 492 cut_cap 52 cut_killer 709 cut_quiet 143 cut_promo 0 cut_other 0 lmr_reductions 1027 lmr_researches 5 lmr_in_check 0 lmr_pv_reductions 101 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 62 null_try 238 null_cut 50 null_try_d2 123 null_cut_d2 27 null_try_d3 72 null_cut_d3 17 null_try_d4p 43 null_cut_d4p 6 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv h8g7 c1d2 g7f6 d2e3 f6e6 a1a5 e6d6 e3d4"
+    },
+    "third_occurrence": {
+      "fen": "7k/8/8/8/8/8/8/R1K5 w - - 0 1 moves c1d1 h8g8 d1c1 g8h8 c1d1 h8g8 d1c1",
+      "moves": {
+        "g8f7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "g8g7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "g8h7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "g8f8": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "g8h8": {
+          "theoretical": "loss",
+          "outcome": "0",
+          "source": "repetition",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 5,
+      "allowed": 5,
+      "admitted": 1,
+      "selected": 0,
+      "bestmove": "g8h8",
+      "last_completed_iteration": "info depth 64 score cp 0 nodes 0 tbhits 0 tbprobes 0 tbcutoffs 0 qnodes 0 qcheck 0 qnormal 0 q_underpromotions_omitted 0 qgen 0 qsee_skip 0 qdelta_skip 0 qsearched 0 qstandpat_cut 0 qcut1 0 qcut2 0 qcut3 0 qcut4p 0 cut1 0 cut2 0 cut3 0 cut4p 0 cut_tt 0 cut_cap 0 cut_killer 0 cut_quiet 0 cut_promo 0 cut_other 0 lmr_reductions 0 lmr_researches 0 lmr_in_check 0 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 0 null_cut 0 null_try_d2 0 null_cut_d2 0 null_try_d3 0 null_cut_d3 0 null_try_d4p 0 null_cut_d4p 0 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv g8h8"
+    },
+    "second_occurrence": {
+      "fen": "7k/8/8/8/8/8/8/R1K5 w - - 0 1 moves c1d1 h8g8 d1c1",
+      "moves": {
+        "g8f7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "g8g7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "g8h7": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "g8f8": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "g8h8": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 5,
+      "allowed": 5,
+      "admitted": 5,
+      "selected": -1,
+      "bestmove": "g8h8",
+      "last_completed_iteration": "info depth 38 score cp 0 nodes 4788 tbhits 0 tbprobes 0 tbcutoffs 0 qnodes 845 qcheck 15 qnormal 830 q_underpromotions_omitted 0 qgen 83 qsee_skip 0 qdelta_skip 0 qsearched 83 qstandpat_cut 235 qcut1 0 qcut2 0 qcut3 0 qcut4p 0 cut1 133 cut2 0 cut3 0 cut4p 0 cut_tt 0 cut_cap 0 cut_killer 126 cut_quiet 7 cut_promo 0 cut_other 0 lmr_reductions 4451 lmr_researches 0 lmr_in_check 0 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 2194 null_cut 2194 null_try_d2 162 null_cut_d2 162 null_try_d3 154 null_cut_d3 154 null_try_d4p 1878 null_cut_d4p 1878 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv g8h8"
+    },
+    "promotion": {
+      "fen": "7k/P7/8/8/8/8/8/K7 w - - 0 1",
+      "moves": {
+        "a7a8q": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "a7a8r": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "a7a8b": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "a7a8n": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "a1b1": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "a1a2": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "a1b2": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 7,
+      "allowed": 7,
+      "admitted": 5,
+      "selected": 1,
+      "bestmove": "a7a8q",
+      "last_completed_iteration": "info depth 7 score cp 28000 nodes 3326 tbhits 455 tbprobes 455 tbcutoffs 411 qnodes 2501 qcheck 866 qnormal 1282 q_underpromotions_omitted 0 qgen 4040 qsee_skip 0 qdelta_skip 12 qsearched 927 qstandpat_cut 386 qcut1 842 qcut2 8 qcut3 4 qcut4p 0 cut1 511 cut2 15 cut3 3 cut4p 8 cut_tt 213 cut_cap 27 cut_killer 228 cut_quiet 69 cut_promo 0 cut_other 0 lmr_reductions 179 lmr_researches 1 lmr_in_check 0 lmr_pv_reductions 43 lmr_pv_researches 1 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 28 null_try 59 null_cut 4 null_try_d2 31 null_cut_d2 3 null_try_d3 24 null_cut_d3 1 null_try_d4p 4 null_cut_d4p 0 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv a7a8q h8g7 a1b1 g7f6 a8a5 f6g6 a5c5"
+    },
+    "en_passant": {
+      "fen": "7k/8/8/4Pp2/8/8/8/K7 w - f6 0 1",
+      "moves": {
+        "e5e6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "e5f6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "a1b1": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "a1a2": {
+          "theoretical": "loss",
+          "outcome": "-1",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "a1b2": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "1"
+        }
+      },
+      "status": "ranked",
+      "legal": 5,
+      "allowed": 5,
+      "admitted": 4,
+      "selected": 0,
+      "bestmove": "e5f6",
+      "last_completed_iteration": "info depth 64 score cp 0 nodes 1408 tbhits 734 tbprobes 734 tbcutoffs 734 qnodes 18 qcheck 0 qnormal 7 q_underpromotions_omitted 0 qgen 0 qsee_skip 0 qdelta_skip 0 qsearched 0 qstandpat_cut 3 qcut1 0 qcut2 0 qcut3 0 qcut4p 0 cut1 604 cut2 0 cut3 0 cut4p 0 cut_tt 595 cut_cap 0 cut_killer 7 cut_quiet 2 cut_promo 0 cut_other 0 lmr_reductions 360 lmr_researches 0 lmr_in_check 0 lmr_pv_reductions 0 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 0 null_try 0 null_cut 0 null_try_d2 0 null_cut_d2 0 null_try_d3 0 null_cut_d3 0 null_try_d4p 0 null_cut_d4p 0 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv e5f6"
+    },
+    "one_node": {
+      "fen": "8/8/3R4/k1K5/4b3/8/8/8 w - - 0 71",
+      "moves": {
+        "d6d1": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d2": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d3": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d4": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6d5": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6a6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6b6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6c6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6e6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6f6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6g6": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6h6": {
+          "theoretical": "win",
+          "outcome": "1",
+          "source": "theoretical",
+          "admitted": "1"
+        },
+        "d6d7": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "d6d8": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "c5c4": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        },
+        "c5d4": {
+          "theoretical": "draw",
+          "outcome": "0",
+          "source": "theoretical",
+          "admitted": "0"
+        }
+      },
+      "status": "ranked",
+      "legal": 16,
+      "allowed": 16,
+      "admitted": 5,
+      "selected": 1,
+      "bestmove": "d6d4",
+      "last_completed_iteration": null
+    },
+    "incomplete": {
+      "fen": "8/8/8/8/4k3/R7/8/3q1K2 w - - 25 81 moves f1g2",
+      "moves": {},
+      "status": "incomplete",
+      "legal": 26,
+      "allowed": 26,
+      "admitted": 26,
+      "bestmove": "d1d2",
+      "last_completed_iteration": "info depth 5 score cp 334 nodes 2743 tbhits 297 tbprobes 486 tbcutoffs 296 qnodes 2191 qcheck 445 qnormal 1510 q_underpromotions_omitted 0 qgen 1944 qsee_skip 56 qdelta_skip 0 qsearched 917 qstandpat_cut 825 qcut1 419 qcut2 41 qcut3 5 qcut4p 3 cut1 319 cut2 15 cut3 7 cut4p 22 cut_tt 118 cut_cap 83 cut_killer 113 cut_quiet 49 cut_promo 0 cut_other 0 lmr_reductions 106 lmr_researches 0 lmr_in_check 0 lmr_pv_reductions 29 lmr_pv_researches 0 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 29 null_try 89 null_cut 40 null_try_d2 44 null_cut_d2 16 null_try_d3 27 null_cut_d3 12 null_try_d4p 18 null_cut_d4p 12 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv d1d2 g2h3 d2c1 a3g3 c1h1"
+    }
+  },
+  "parity_controls": {
+    "round_752": {
+      "moves": {},
+      "bestmove": "d6b6",
+      "last_completed_iteration": "info depth 13 score cp 20 nodes 421043 tbhits 42134 tbprobes 42134 tbcutoffs 42102 qnodes 248984 qcheck 19468 qnormal 195727 q_underpromotions_omitted 0 qgen 104247 qsee_skip 2600 qdelta_skip 472 qsearched 55713 qstandpat_cut 62966 qcut1 31085 qcut2 2161 qcut3 789 qcut4p 365 cut1 95448 cut2 7305 cut3 2525 cut4p 4912 cut_tt 27290 cut_cap 21701 cut_killer 45703 cut_quiet 15496 cut_promo 0 cut_other 0 lmr_reductions 79546 lmr_researches 1837 lmr_in_check 472 lmr_pv_reductions 6439 lmr_pv_researches 173 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 3270 null_try 50590 null_cut 26080 null_try_d2 22998 null_cut_d2 12841 null_try_d3 13118 null_cut_d3 6916 null_try_d4p 14474 null_cut_d4p 6323 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv d6b6 e4f5 b6h6 f5c2 c5d4 c2a4 h6h8 a5b6 d4e3 a4c2 h8b8 b6c7 b8h8"
+    },
+    "round_1257": {
+      "moves": {},
+      "bestmove": "d1e2",
+      "last_completed_iteration": "info depth 13 score cp 372 nodes 439217 tbhits 47553 tbprobes 47553 tbcutoffs 47348 qnodes 304979 qcheck 55487 qnormal 211589 q_underpromotions_omitted 0 qgen 233983 qsee_skip 11290 qdelta_skip 1016 qsearched 120764 qstandpat_cut 109216 qcut1 51170 qcut2 3553 qcut3 720 qcut4p 590 cut1 77223 cut2 5128 cut3 1726 cut4p 4605 cut_tt 28567 cut_cap 15428 cut_killer 31490 cut_quiet 13197 cut_promo 0 cut_other 0 lmr_reductions 63096 lmr_researches 459 lmr_in_check 1102 lmr_pv_reductions 4543 lmr_pv_researches 90 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 2460 null_try 30103 null_cut 14288 null_try_d2 14028 null_cut_d2 6678 null_try_d3 7487 null_cut_d3 3550 null_try_d4p 8588 null_cut_d4p 4060 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv d1e2 g2g1 e2e1 g1g2 e1d2 g2h3 d2c1 a3g3 c1h1 h3g4 h1h2 g3a3 h2g1"
+    },
+    "uncovered_five": {
+      "moves": {},
+      "bestmove": "f8g8",
+      "last_completed_iteration": "info depth 15 score cp -38 nodes 351484 tbhits 38883 tbprobes 38883 tbcutoffs 38778 qnodes 213831 qcheck 22204 qnormal 161955 q_underpromotions_omitted 0 qgen 112702 qsee_skip 6849 qdelta_skip 633 qsearched 64954 qstandpat_cut 61579 qcut1 26664 qcut2 1909 qcut3 439 qcut4p 153 cut1 73053 cut2 5061 cut3 1718 cut4p 2821 cut_tt 21131 cut_cap 21022 cut_killer 30297 cut_quiet 10179 cut_promo 24 cut_other 0 lmr_reductions 61831 lmr_researches 892 lmr_in_check 1025 lmr_pv_reductions 7625 lmr_pv_researches 148 lmr_passed_pawn_reductions 0 lmr_passed_pawn_researches 0 lmr_pv_clip_limited 3253 null_try 42337 null_cut 24104 null_try_d2 18615 null_cut_d2 10907 null_try_d3 10997 null_cut_d3 6485 null_try_d4p 12725 null_cut_d4p 6712 rfp_try_d1 0 rfp_cut_d1 0 rfp_try_d2 0 rfp_cut_d2 0 rfp_try_d3 0 rfp_cut_d3 0 pv f8g8 g4h4 g8h8 h4g5 h8g8 g5f6 g8f8 f6e5 f8e8 e5d4 e8d8 d4e4 d8e8 e4d3 e8h8"
+    }
+  }
+}

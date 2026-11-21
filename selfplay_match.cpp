@@ -147,12 +147,14 @@ struct Settings {
     uint64_t nodes=120000, maxPairs=26000, seed=1;
     int resignCount=3, resignScore=600, drawNumber=34, drawCount=8, drawScore=20, maxMoves=200;
     bool shuffle=true;
+    SyzygyConfig syzygy;
+    bool syzygyAdjudicate=false;
     matchplay::SprtSettings sprt;
     json effective;
 };
 Settings settings(const fs::path& path) {
     const auto input=readJson(path);
-    keys(input,{"schema","players","weights","openings","budget","sprt","max_pairs","adjudication"});
+    keys(input,{"schema","players","weights","openings","budget","sprt","max_pairs","adjudication","syzygy"});
     require(input.at("schema")=="chilo.selfplay_match.v1","unsupported config schema");
     Settings s;
     const auto& players=input.at("players");
@@ -163,7 +165,10 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"qs_promotion_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        const auto damping=parameters.value("rule50_eval_damping",json(false));
+        require(damping.is_boolean(),"rule50_eval_damping must be boolean");
+        s.players[i].parameters.rule50EvalDamping=damping.get<bool>();
         const auto qs=parameters.value("qs_promotion_policy",json("all"));
         require(qs.is_string() && (qs=="all" || qs=="queen_only"),"invalid qs_promotion_policy");
         s.players[i].parameters.qsPromotionPolicy=qs=="all" ? QsPromotionPolicy::All : QsPromotionPolicy::QueenOnly;
@@ -202,6 +207,8 @@ Settings settings(const fs::path& path) {
         s.players[i].parameters.futilityMargins.fill(0);
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
+        if (parameters.contains("rule50_eval_damping"))
+            effectivePlayers.back()["parameters"]["rule50_eval_damping"]=damping;
         effectivePlayers.back()["parameters"]["qs_promotion_policy"]=qs;
         effectivePlayers.back()["parameters"]["lmr_scheme"]=lmr;
         effectivePlayers.back()["parameters"]["lmr_passed_pawn_policy"]=pawnPolicy;
@@ -242,6 +249,14 @@ Settings settings(const fs::path& path) {
         {"sprt",{{"model","normalized"},{"elo0",s.sprt.elo0},{"elo1",s.sprt.elo1},{"alpha",s.sprt.alpha},{"beta",s.sprt.beta}}},
         {"adjudication",{{"resign",{{"movecount",s.resignCount},{"score",s.resignScore}}},
           {"draw",{{"movenumber",s.drawNumber},{"movecount",s.drawCount},{"score",s.drawScore}}},{"maxmoves",s.maxMoves}}}};
+    if(input.contains("syzygy")) {
+        const auto& tb=input.at("syzygy"); keys(tb,{"path","probe_limit","adjudicate"});
+        const auto directory=tb.value("path",std::string());
+        s.syzygy.path=directory.empty()?"":fs::weakly_canonical(path.parent_path()/directory).string();
+        s.syzygy.probeLimit=int(integer(tb.value("probe_limit",json(s.syzygy.probeLimit)),0,5,"Syzygy probe limit"));
+        s.syzygyAdjudicate=tb.value("adjudicate",false);
+        s.effective["syzygy"]={{"path",s.syzygy.path},{"probe_limit",s.syzygy.probeLimit},{"adjudicate",s.syzygyAdjudicate}};
+    }
     return s;
 }
 
@@ -376,12 +391,22 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
         Move legal[MAX_MOVES]; const int count=genLegalMoves(pos,legal);
         if(referee.finished(pos,legal,count,moves.size())) break;
         const int player=pos.state.sideToMove==WHITE?whitePlayer:1-whitePlayer;
-        const auto result=searchBestMove(contexts[player],pos,budgets[player].nextLimits(pos,s.players[player].parameters));
+        if(s.syzygyAdjudicate) {
+            auto wdl=probeSyzygyWdl(pos);
+            if(wdl!=SyzygyWdl::Unavailable) {
+                referee.reason="tablebase_adjudication";
+                referee.whiteResult=syzygyOutcome(wdl)*(pos.state.sideToMove==WHITE?1:-1); break;
+            }
+        }
+        auto limits=budgets[player].nextLimits(pos,s.players[player].parameters);
+        limits.useSyzygy=syzygyAvailable();
+        const auto result=searchBestMove(contexts[player],pos,limits);
         require(result.hasMove,"search returned no move in a nonterminal position");
         Move chosen;
         require(parseUCIMove(pos,moveToUCI(result.bestMove),chosen),"search returned an illegal move");
         budgets[player].account(result);
         moves.push_back({{"uci",moveToUCI(chosen)},{"player",player},{"score",result.score},{"mate",isMateScore(result.score)},
+            {"tb_probes",result.stats.tbProbes},{"tb_hits",result.stats.tbHits},{"tb_cutoffs",result.stats.tbCutoffs},
             {"depth",result.depth},{"nodes",result.nodes},{"completed_nodes",result.completedNodes},{"elapsed_ms",result.totalElapsedMs},
             {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs},
             {"rfp_tt_hits",result.stats.reverseFutilityTTHits},
@@ -448,6 +473,11 @@ int runSelfplayMatch(int argc, char** argv) {
         require(!config.empty() && !root.empty(),"--match-config and --run-dir are required");
         const auto s=settings(config);
         const auto openings=loadOpenings(s);
+        std::string tbError;
+        require(configureSyzygy(s.syzygy,tbError),tbError);
+        require(!s.syzygyAdjudicate || syzygyAvailable(),"Syzygy adjudication requires enabled WDL tables");
+        json tbFiles=json::array();
+        for(const auto& file:syzygyFiles(true)) tbFiles.push_back({{"name",file.name},{"bytes",file.bytes},{"sha256",file.sha256}});
         if(validateOnly) {
             require(openings.size()>=s.maxPairs,"insufficient openings for pair cap");
             std::string error;
@@ -459,6 +489,7 @@ int runSelfplayMatch(int argc, char** argv) {
         json contract={{"settings",s.effective},{"weights",identity(s.weights)},{"openings",identity(s.openings)},
             {"executable",identity(executablePath())},{"source_revision",CHILO_MATCH_SOURCE_REV},{"fastchess_reference","072859b"}};
         std::vector<size_t> order(openings.size()); std::iota(order.begin(),order.end(),0);
+        if(s.effective.contains("syzygy")) contract["syzygy_files"]=tbFiles;
         if(fs::exists(root/"manifest.json")) {
             require(resume,"run already exists; use --resume");
             const auto manifest=readJson(root/"manifest.json");

@@ -934,3 +934,8 @@ make clean           # remove build artifacts
 - Use `build/release/chilo` or `build/validate/chilo_validate` when testing UCI integration or shallow playing strength.
 - Use `file build/win64/chilo.exe` after `make windows64` if you want a quick confirmation that the output is a PE32+ Windows binary.
 - Use `file build/win64-avx2/chilo.exe` after `make windows64-avx2` for the AVX2 Windows binary.
+
+Set `SyzygyPath` to enable tablebases. The default policy uses root DTZ and
+interior WDL fallback with shared TT keys, with a four-piece probe limit.
+An empty path or a zero probe limit disables tablebases. The
+[Syzygy guide](experiments/syzygy-wdl.md) describes search and selfplay setup.

@@ -1,0 +1,70 @@
+{
+  "schema": "chilo.selfplay_match.v1",
+  "players": [
+    {
+      "name": "g4t4_damping_false_0",
+      "parameters": {
+        "lmr_scheme": "log_quiet",
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "reverse_futility_enabled": false,
+        "rule50_eval_damping": false
+      }
+    },
+    {
+      "name": "g4t4_damping_false_1",
+      "parameters": {
+        "lmr_scheme": "log_quiet",
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "reverse_futility_enabled": false,
+        "rule50_eval_damping": false
+      }
+    }
+  ],
+  "weights": "/home/nicu/Sources/chilo/build/krk-diagnostic-20261117/evidence/weights.bin",
+  "openings": {
+    "file": "/home/nicu/Sources/chilo/experiments/evidence/rule50-eval-damping-20261117/openings.fen",
+    "order": "sequential",
+    "seed": 20261117
+  },
+  "budget": {
+    "mode": "fixed_nodes_per_move",
+    "nodes": 120000
+  },
+  "max_pairs": 10,
+  "sprt": {
+    "model": "normalized",
+    "elo0": 0,
+    "elo1": 5,
+    "alpha": 0.05,
+    "beta": 0.05
+  },
+  "adjudication": {
+    "resign": {
+      "movecount": 0,
+      "score": 600
+    },
+    "draw": {
+      "movenumber": 34,
+      "movecount": 0,
+      "score": 20
+    },
+    "maxmoves": 100
+  },
+  "syzygy": {
+    "path": "/home/nicu/Tune/syzygy/3-piece",
+    "probe_limit": 4,
+    "adjudicate": false
+  }
+}

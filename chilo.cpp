@@ -87,6 +87,40 @@ std::string bestMoveString(const SearchResult& result) {
     return result.hasMove ? moveToUCI(result.bestMove) : "0000";
 }
 
+void printSyzygyRootInfo(const SearchResult& result) {
+    const auto& root = result.syzygyRoot;
+    if (root.status == SyzygyRootStatus::Disabled) return;
+    const char* status = "unavailable";
+    switch (root.status) {
+        case SyzygyRootStatus::Disabled: return;
+        case SyzygyRootStatus::Terminal: status = "terminal"; break;
+        case SyzygyRootStatus::Analysis: status = "analysis"; break;
+        case SyzygyRootStatus::Unavailable: break;
+        case SyzygyRootStatus::Incomplete: status = "incomplete"; break;
+        case SyzygyRootStatus::ClockBoundary: status = "clock_boundary"; break;
+        case SyzygyRootStatus::Ranked: status = "ranked"; break;
+    }
+    std::cout << "info string syzygyroot " << status << " legal " << root.legalMoves
+              << " allowed " << root.allowedMoves << " admitted " << root.admittedMoves;
+    if (root.status == SyzygyRootStatus::Ranked)
+        std::cout << " selected " << root.selectedOutcome;
+    if (root.interiorMode != SyzygyInteriorMode::Unreported)
+        std::cout << " interior_wdl " << (root.interiorMode == SyzygyInteriorMode::LegacyWdl);
+    std::cout << '\n';
+    static constexpr const char* wdl[] = {"unavailable", "loss", "blessed_loss", "draw", "cursed_win", "win"};
+    static constexpr const char* source[] = {"theoretical", "mate", "stalemate", "fifty_move", "repetition"};
+    for (const auto& row : root.moves) {
+        std::cout << "info string syzygyrootmove " << moveToUCI(row.move)
+                  << (root.dtz ? " table " : " theoretical ") << wdl[static_cast<int>(row.theoretical)]
+                  << " outcome " << row.outcome << " source "
+                  << (root.dtz && row.source == SyzygyRootOutcome::Theoretical
+                        ? "dtz" : source[static_cast<int>(row.source)])
+                  << " admitted " << row.admitted;
+        if (root.dtz) std::cout << " dtz " << row.distance;
+        std::cout << '\n';
+    }
+}
+
 void printUCIScore(int score) {
     if (isMateScore(score)) {
         int mateMoves = mateDistanceMoves(score);
@@ -103,7 +137,16 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " score ";
     printUCIScore(result.score);
     std::cout << " nodes " << result.nodes
-              << " time " << result.elapsedMs
+              << " tbhits " << result.stats.tbHits
+              << " tbprobes " << result.stats.tbProbes
+              << " tbcutoffs " << result.stats.tbCutoffs;
+    if (result.stats.tbRankAttempts) {
+        std::cout << " tbrankattempts " << result.stats.tbRankAttempts
+                  << " tbrankcomplete " << result.stats.tbRankComplete
+                  << " tbrankfallbacks " << result.stats.tbRankFallbacks
+                  << " tbmovesexcluded " << result.stats.tbMovesExcluded;
+    }
+    std::cout << " time " << result.elapsedMs
               << " nps " << nps
               << " qnodes " << result.stats.qnodes
               << " qcheck " << result.stats.qcheckNodes
@@ -342,6 +385,7 @@ int main(int argc, char** argv) {
     Position currentPos = parseFEN(STARTPOS_FEN);
     resetDrawHistory(currentPos);
     SearchParameters uciParameters{};
+    SyzygyConfig syzygyConfig;
     std::thread searchThread;
     std::atomic<bool> searchRunning{false};
 
@@ -384,6 +428,12 @@ int main(int argc, char** argv) {
             std::cout << "option name LMRPVPolicy type combo default "
                       << chilo_search_detail::lmrPvPolicyName(defaults.lmrPvPolicy)
                       << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
+            std::cout << "option name Rule50EvalDamping type check default false\n";
+            std::cout << "option name SyzygyRootFilter type check default false\n";
+            std::cout << "option name SyzygySearchPolicy type combo default root_dtz_wdl var legacy var root_nnue var tree_nnue var root_dtz var root_dtz_wdl\n";
+            std::cout << "option name SyzygyPath type string default <empty>\n";
+            std::cout << "option name SyzygyProbeLimit type spin default " << SyzygyConfig{}.probeLimit
+                      << " min 0 max 5\n";
             std::cout << "uciok\n";
             std::cout.flush();
         } else if (command == "isready") {
@@ -393,7 +443,27 @@ int main(int argc, char** argv) {
             std::cout.flush();
         } else if (command == "setoption") {
             if (tokens.size() >= 3 && tokens[1] == "name" &&
-                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy" || tokens[2] == "QSPromotions")) {
+                (tokens[2] == "SyzygyPath" || tokens[2] == "SyzygyProbeLimit")) {
+                stopAndJoinSearch();
+                std::string error, value;
+                bool valid = tokens.size() >= 4 && tokens[3] == "value";
+                for (size_t i = 4; i < tokens.size(); ++i) { if (i > 4) value += " "; value += tokens[i]; }
+                if (tokens[2] == "SyzygyPath") syzygyConfig.path = value == "<empty>" ? "" : value;
+                else {
+                    try { size_t end = 0; int limit = std::stoi(value, &end);
+                        valid = valid && end == value.size() && limit >= 0 && limit <= 5;
+                        if (valid) syzygyConfig.probeLimit = limit;
+                    } catch (...) { valid = false; }
+                }
+                if (!valid) { configureSyzygy({}, error); error = "invalid Syzygy option value"; }
+                else configureSyzygy(syzygyConfig, error);
+                clearSearchCaches();
+                std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                std::cout << "info string " << (error.empty() ? "Syzygy WDL ready, largest " + std::to_string(syzygyLargest()) : error) << "\n" << std::flush;
+                continue;
+            }
+            if (tokens.size() >= 3 && tokens[1] == "name" &&
+                (tokens[2] == "LMR" || tokens[2] == "LMRPassedPawnPolicy" || tokens[2] == "LMRPVPolicy" || tokens[2] == "QSPromotions" || tokens[2] == "Rule50EvalDamping" || tokens[2] == "SyzygyRootFilter" || tokens[2] == "SyzygySearchPolicy")) {
                 SearchParameters selected = uciParameters;
                 bool valid = tokens.size() == 5 && tokens[3] == "value";
                 if (valid && tokens[2] == "LMR") {
@@ -401,6 +471,19 @@ int main(int argc, char** argv) {
                     if (valid) selected.lmrScheme = tokens[4] == "legacy" ? LmrScheme::Legacy : LmrScheme::LogQuiet;
                 } else if (valid && tokens[2] == "LMRPassedPawnPolicy") {
                     valid = chilo_search_detail::parseLmrPassedPawnPolicy(tokens[4], selected.lmrPassedPawnPolicy);
+                } else if (valid && tokens[2] == "Rule50EvalDamping") {
+                    valid = tokens[4] == "true" || tokens[4] == "false";
+                    if (valid) selected.rule50EvalDamping = tokens[4] == "true";
+                } else if (valid && tokens[2] == "SyzygyRootFilter") {
+                    valid = tokens[4] == "true" || tokens[4] == "false";
+                    if (valid) selected.syzygyRootFilter = tokens[4] == "true";
+                } else if (valid && tokens[2] == "SyzygySearchPolicy") {
+                    if (tokens[4] == "legacy") selected.syzygySearchPolicy = SyzygySearchPolicy::Legacy;
+                    else if (tokens[4] == "root_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::RootNnue;
+                    else if (tokens[4] == "tree_nnue") selected.syzygySearchPolicy = SyzygySearchPolicy::TreeNnue;
+                    else if (tokens[4] == "root_dtz") selected.syzygySearchPolicy = SyzygySearchPolicy::RootDtz;
+                    else if (tokens[4] == "root_dtz_wdl") selected.syzygySearchPolicy = SyzygySearchPolicy::RootDtzWdl;
+                    else valid = false;
                 } else if (valid && tokens[2] == "QSPromotions") {
                     valid = tokens[4] == "all" || tokens[4] == "queen_only";
                     if (valid) selected.qsPromotionPolicy = tokens[4] == "all" ? QsPromotionPolicy::All : QsPromotionPolicy::QueenOnly;
@@ -413,7 +496,10 @@ int main(int argc, char** argv) {
                 } else if (selected.lmrScheme != uciParameters.lmrScheme ||
                            selected.lmrPassedPawnPolicy != uciParameters.lmrPassedPawnPolicy ||
                            selected.lmrPvPolicy != uciParameters.lmrPvPolicy ||
-                           selected.qsPromotionPolicy != uciParameters.qsPromotionPolicy) {
+                           selected.qsPromotionPolicy != uciParameters.qsPromotionPolicy ||
+                           selected.rule50EvalDamping != uciParameters.rule50EvalDamping ||
+                           selected.syzygyRootFilter != uciParameters.syzygyRootFilter ||
+                           selected.syzygySearchPolicy != uciParameters.syzygySearchPolicy) {
                     stopAndJoinSearch();
                     clearSearchCaches();
                     uciParameters = selected;
@@ -433,6 +519,7 @@ int main(int argc, char** argv) {
             stopAndJoinSearch();
             SearchLimits limits = parseGoCommand(tokens, currentPos);
             limits.parameters = uciParameters;
+            limits.useSyzygy = syzygyAvailable();
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 std::cout << "info string NMP ";
@@ -447,6 +534,7 @@ int main(int argc, char** argv) {
                     std::cout << "legacy\n";
                 }
                 std::cout << "info string LMR " << chilo_search_detail::lmrSchemeName(uciParameters.lmrScheme) << " passed_pawn_policy " << chilo_search_detail::lmrPassedPawnPolicyName(uciParameters.lmrPassedPawnPolicy)
+                          << " rule50_eval_damping " << (uciParameters.rule50EvalDamping ? "true" : "false")
                           << " qs_promotions " << (uciParameters.qsPromotionPolicy == QsPromotionPolicy::All ? "all" : "queen_only")
                           << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
             }
@@ -454,6 +542,7 @@ int main(int argc, char** argv) {
             if (syncSearch) {
                 SearchResult result = searchBestMove(searchPos, limits);
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                printSyzygyRootInfo(result);
                 std::cout << "bestmove " << bestMoveString(result) << "\n";
                 std::cout.flush();
                 continue;
@@ -463,6 +552,7 @@ int main(int argc, char** argv) {
                 SearchResult result = searchBestMove(searchPos, limits);
                 searchRunning.store(false);
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                printSyzygyRootInfo(result);
                 std::cout << "bestmove " << bestMoveString(result) << "\n";
                 std::cout.flush();
             });

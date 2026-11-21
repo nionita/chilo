@@ -1,0 +1,30 @@
+{
+  "source": "73dd5434065f88f085acd9320a11e782b76f4413",
+  "executable_sha256": "e322e7ef0b5212d5bc705797b1f0b8e1887ad05bc2abc27c91fdba3ef9f676b1",
+  "net_sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+  "probe_results": [
+    2,
+    -2,
+    2,
+    2,
+    -2,
+    2,
+    -2,
+    2,
+    2,
+    -2
+  ],
+  "independent_python_chess_results": [
+    2,
+    -2,
+    2,
+    2,
+    -2,
+    2,
+    -2,
+    2,
+    2,
+    -2
+  ],
+  "note": "Same old starts; both players WDL enabled, no adjudication, original halfmove clocks retained."
+}

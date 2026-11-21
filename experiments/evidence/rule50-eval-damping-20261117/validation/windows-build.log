@@ -1,0 +1,25 @@
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/attack.win64.o attack.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/movegen.win64.o movegen.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/make_unmake.win64.o make_unmake.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/perft_lib.win64.o perft_lib.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/eval.win64.o eval.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/search.win64.o search.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/syzygy.win64.o syzygy.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -c -o build/win64/fathom.win64.o fathom.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/attack.win64-avx2.o attack.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/movegen.win64-avx2.o movegen.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/make_unmake.win64-avx2.o make_unmake.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/perft_lib.win64-avx2.o perft_lib.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/eval.win64-avx2.o eval.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/search.win64-avx2.o search.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/syzygy.win64-avx2.o syzygy.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -c -o build/win64-avx2/fathom.win64-avx2.o fathom.cpp
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -O3 -DNDEBUG -static -static-libgcc -static-libstdc++ -s -o build/win64/chilo.exe chilo.cpp build/win64/attack.win64.o build/win64/movegen.win64.o build/win64/make_unmake.win64.o build/win64/perft_lib.win64.o build/win64/eval.win64.o build/win64/search.win64.o build/win64/syzygy.win64.o build/win64/fathom.win64.o
+In file included from fathom.cpp:3:
+third_party/fathom/tbprobe.c: In function ‘void tb_expand_mate({anonymous}::Pos*, TbRootMove*, {anonymous}::Value, unsigned int)’:
+third_party/fathom/tbprobe.c:2511:41: warning: comparison of integer expressions of different signedness: ‘int’ and ‘unsigned int’ [-Wsign-compare]
+ 2511 |   if (popcount(pos->white | pos->black) <= cardinalityDTM) {
+      |                                         ^
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_MATCH_SOURCE_REV='"674284917676363a21c210d8c6b05a27b53371f9-dirty"' -O3 -DNDEBUG -static -static-libgcc -static-libstdc++ -s -o build/win64/selfplay_collect.exe selfplay_collect.cpp selfplay_match.cpp match_statistics.cpp build/win64/attack.win64.o build/win64/movegen.win64.o build/win64/make_unmake.win64.o build/win64/perft_lib.win64.o build/win64/eval.win64.o build/win64/search.win64.o build/win64/syzygy.win64.o build/win64/fathom.win64.o
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -static -static-libgcc -static-libstdc++ -s -o build/win64-avx2/chilo.exe chilo.cpp build/win64-avx2/attack.win64-avx2.o build/win64-avx2/movegen.win64-avx2.o build/win64-avx2/make_unmake.win64-avx2.o build/win64-avx2/perft_lib.win64-avx2.o build/win64-avx2/eval.win64-avx2.o build/win64-avx2/search.win64-avx2.o build/win64-avx2/syzygy.win64-avx2.o build/win64-avx2/fathom.win64-avx2.o
+x86_64-w64-mingw32-g++-posix -std=c++17 -Wall -Wextra -pedantic -Ithird_party/fathom  -DCHILO_MATCH_SOURCE_REV='"674284917676363a21c210d8c6b05a27b53371f9-dirty"' -DCHILO_AVX2 -mavx2 -O3 -DNDEBUG -static -static-libgcc -static-libstdc++ -s -o build/win64-avx2/selfplay_collect.exe selfplay_collect.cpp selfplay_match.cpp match_statistics.cpp build/win64-avx2/attack.win64-avx2.o build/win64-avx2/movegen.win64-avx2.o build/win64-avx2/make_unmake.win64-avx2.o build/win64-avx2/perft_lib.win64-avx2.o build/win64-avx2/eval.win64-avx2.o build/win64-avx2/search.win64-avx2.o build/win64-avx2/syzygy.win64-avx2.o build/win64-avx2/fathom.win64-avx2.o
