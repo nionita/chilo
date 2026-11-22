@@ -6,12 +6,14 @@ tested source is `bda92930255e32ce79e6703e381cb5c24df8d26b`, tagged
 `baseline/syzygy-01-dtz-wdl-shared-tt4`. Its implementation is on
 `exp/syzygy-dtz-wdl-dirty` and is integrated into `develop`. The
 adopted policy and four-piece limit apply by default once `SyzygyPath`
-is configured. DTZ alone remains available for matched controls.
+is configured. Archived executables reproduce the DTZ-only controls. The
+[UCI cleanup record](uci-cleanup-and-barbarossa-20261122.md#uci-cleanup)
+identifies the branch that removed the playing-policy selector.
 
 The tested binary is `~/Tune/Engines/chilo-syzygy-dtz-wdl-dirty-bda9293-avx2`,
 SHA-256 `1363629daba963864fa7663c9f7e5fe8e9beb3eb824bf907ea8e6602d6530afb`.
-It embeds g4t4 and uses the `search-02-pv-before` settings. The tablebase
-options are `SyzygySearchPolicy=root_dtz_wdl` and `SyzygyProbeLimit=4`, with
+It embeds g4t4 and uses the `search-02-pv-before` settings. The tested binary
+used `SyzygySearchPolicy=root_dtz_wdl` and `SyzygyProbeLimit=4`, with
 `SyzygyPath=/home/nicu/Tune/syzygy/3-5-piece` for the verified local tables.
 
 At a fully ranked root, DTZ ranks the allowed moves and the engine searches
@@ -19,7 +21,8 @@ the admitted subset with ordinary NNUE. Otherwise, interior WDL can cut
 within the configured eligibility rules. Both paths share ordinary TT keys
 and retain warm entries when switching. Round 559 at `68...Re5+` remains a
 verified case where WDL changed a drawing choice into a loss at a particular
-node budget.
+node budget. At equal completed depth both variants drew in the replay. The
+example establishes a budget-dependent choice and leaves the mechanism open.
 
 ## Acceptance evidence
 

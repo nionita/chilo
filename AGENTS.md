@@ -55,7 +55,9 @@
   [adoption record](experiments/syzygy-01-dtz-wdl-shared-tt4.md) pins the
   tested checkpoint, settings and match evidence. In `develop`, set
   `SyzygyPath` to enable the adopted policy. The default limit is four.
-  An empty path or limit zero disables tablebases.
+  An empty path or limit zero disables tablebases. Verify the specific build
+  before setting UCI options. Runtime `Hash` and retired policy removal are
+  recorded in [the UCI cleanup and Barbarossa notes](experiments/uci-cleanup-and-barbarossa-20261122.md).
 - Branches and tags identify source, not all behaviour. Pin the profile and
   its hash, source commit, build flags, executable/net/book hashes and match
   settings in each run receipt. Baseline tags are immutable; an update gets a
@@ -103,6 +105,10 @@
   checkpoints and assess accumulated progress at longer time controls, using
   SPRT or a predeclared fixed-length timed match. Report evidence by control
   and budget; short-control acceptance does not establish long-control safety.
+- Keep new local fixed-game fastchess runs in `~/fastchess/matches` and
+  local fastchess SPRTs in `~/fastchess/sprt-runs`. Give each run a dedicated
+  directory with its frozen inputs, receipt, log, PGN and resume state.
+  Existing runs recover from their original paths.
 - Source/tool integration and profile adoption never modify an existing run's
   fingerprints, settings or artifacts. Check compatibility at safe boundaries;
   retain exact old executables/runners for recovery. Preparing branches, profiles

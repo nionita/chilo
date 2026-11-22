@@ -77,12 +77,21 @@ other routes can remain documented gaps.
 
 ## Prepare and hand off a strength test
 
-Commit source/tool changes before materialization. Prepare a fresh control and
-candidate on that same committed framework. Inspect resolved settings and
-qualification results; freeze profiles, runner/verification code, executables,
-network, book and the source/build/config identities needed for recovery.
-Record seed, budget/time control, concurrency, adjudication, stopping rule and
-cap. Use current repository presets for new tests and retain existing contracts.
+Commit source and tool changes before preparing a match. For a controlled
+Chilo comparison, use the same committed framework for both sides when it
+supports the variable under test. For an external opponent, freeze the exact
+external binary and record its supported settings alongside Chilo's.
+Qualify the resolved options and freeze the profiles, runner, executables,
+network, book and build identities needed for recovery. Record the seed,
+time or node budget, game concurrency, engine thread settings when exposed,
+adjudication, stopping rule and cap.
+
+Place new local fixed-game fastchess runs under `~/fastchess/matches`
+and local fastchess SPRTs under `~/fastchess/sprt-runs`. Give each run its
+own directory with a receipt, log, PGN and autosave. An active run with
+absolute paths continues from its original directory. For a background
+launch, confirm that the detached process started the expected games and
+give the operator a progress command.
 
 Verify frozen inputs before both start and resume. Preserve old directories and
 artifacts; changed inputs require a fresh preparation. Distinguish machine-local

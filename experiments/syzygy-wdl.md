@@ -64,9 +64,18 @@ targets remain separate future work: the default minimum five-piece filter is
 still present. The training collector retains its WDL-only search and
 adjudication path. Nonzero-clock positions are ineligible for WDL adjudication.
 
-## Local tables and verification
+## Local playing tables
 
-All ten supplied files were copied from `/tmp/syzygy` to
+For local playing builds use `~/Tune/syzygy/3-5-piece`. This collection has
+50 WDL and 38 DTZ files and a `SHA256SUMS` file. It includes partial
+five-piece coverage. The adopted limit of four probes up to four total
+pieces, including both kings. With a higher limit, positions of material
+classes missing from the collection fall back to search.
+
+## Original import and validation
+
+The following records the initial three-piece import and tests. All ten
+supplied files were copied from `/tmp/syzygy` to
 `/home/nicu/Tune/syzygy/3-piece`, made read-only, and checked by SHA-256 against the
 originals. `manifest.json` records the transfer. Hashes prove copy identity, not
 an independent authenticity check against the table publisher.

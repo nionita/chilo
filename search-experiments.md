@@ -24,7 +24,9 @@ The [2026-11-20 search handoff](experiments/search-handoff-20261120.md)
 records the Syzygy results, audited match configurations, and open experiments.
 The [four-piece tablebase adoption](experiments/syzygy-01-dtz-wdl-shared-tt4.md)
 records the subsequent decision to use root DTZ plus interior WDL with shared
-TT keys for tablebase-enabled play.
+TT keys for tablebase-enabled play. The
+[UCI cleanup and Barbarossa record](experiments/uci-cleanup-and-barbarossa-20261122.md)
+documents runtime `Hash`, the branch-specific option set, and the longer timed matches.
 
 Search methods interact. An aggressive reduction can behave differently after
 history, ordering, pruning or network changes. Fixed-node and short-control
@@ -199,9 +201,10 @@ The existing shape and fixed constants remain:
 No alternate NMP shapes or configurable fixed divisors/beta floor are added.
 Profiles `exp-nmp-bootstrap.json` (`[-100,21,4]`) and `exp-nmp-bo.json`
 (`[-51,5,4]`) differ from `search-01-logquiet` only in NMP. Neither is adopted.
-Their historical node measurements and the active bootstrap timed SPRT use a
-different c07/RFP-enabled/legacy-LMR framework; preserve that evidence on its
-original basis. See `experiments/nmp-parameter-followup.md` for the current handoff.
+Their historical node measurements and bootstrap timed SPRT used a different
+c07/RFP-enabled/legacy-LMR framework. The SPRT reached its 52,000-game cap
+inconclusive, with LLR +2.49 inside ±2.94. See
+[the NMP closeout](experiments/nmp-parameter-followup.md#final-closeout--recorded-2026-11-16).
 
 Timed preparation builds a distinct executable for each compile-time tuple,
 records effective defines in build identities and `resolved_nmp` in the receipt,
@@ -412,6 +415,12 @@ when an individual coefficient or technique name remains unchanged.
 
 - New cloud fixed-node screens: normalized SPRT [0,5], alpha/beta .05.
 - Local timed SPRTs: normalized SPRT [0,2], alpha/beta .05.
+- An uninterrupted SPRT stops on an LLR boundary or at its game cap.
+  A cap inside the boundaries is inconclusive. LOS and the Elo estimate
+  are descriptive. With paired reporting, fastchess `DrawRatio` is the
+  fraction of pairs scoring one point for each engine, including pairs
+  with one win apiece. The game draw rate is drawn games divided by
+  total games.
 - Periodically compare a frozen combined checkpoint against the preceding
   checkpoint at a longer time control. A predeclared fixed-length timed match
   is also acceptable; record its planned game count, settings, uncertainty and
@@ -424,6 +433,12 @@ when an individual coefficient or technique name remains unchanged.
   merged implementation or a positive screen. No automatic promotion.
 
 ## Frozen evidence and compatibility
+
+Place new local fixed-game fastchess runs under `~/fastchess/matches` and
+local fastchess SPRTs under `~/fastchess/sprt-runs`. Keep one directory per
+run. An active run with absolute paths in its receipt or autosave continues
+from its original location. A link in the standard directory provides access
+to a legacy run at that location.
 
 For every measurement retain the source commit, profile file/hash, resolved
 compile/runtime settings, executable/network/opening hashes, time or node

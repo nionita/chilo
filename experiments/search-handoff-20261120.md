@@ -1,5 +1,9 @@
 # Search handoff, 2026-11-20
 
+This handoff records the November 20 checkpoint. Later decisions and match
+identities are in the [DTZ+WDL adoption](syzygy-01-dtz-wdl-shared-tt4.md) and
+[UCI cleanup and Barbarossa record](uci-cleanup-and-barbarossa-20261122.md).
+
 ## Adopted baseline
 
 `search-02-pv-before` was adopted after H1 at 10+0.1 against

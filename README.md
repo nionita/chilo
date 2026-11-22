@@ -237,7 +237,9 @@ build/release/chilo --version
 
 If no explicit `--weights` path is given, `chilo` checks for a same-basename `.bin` sidecar in the executable directory, for example `chilo.exe` -> `chilo.bin`.
 
-Supported commands:
+Supported commands are listed below. Use `uci` to see the options
+advertised by the selected binary. The [UCI cleanup record](experiments/uci-cleanup-and-barbarossa-20261122.md)
+describes the separate cleanup build and its runtime hash setting.
 
 - `uci`
 - `isready`
@@ -245,6 +247,8 @@ Supported commands:
 - `setoption name LMR value log_quiet` (default) or `legacy`
 - `setoption name LMRPassedPawnPolicy value exclude_all` (default) or `exclude_rank_6_7`
 - `setoption name LMRPVPolicy value subtract_one_before_clip` (default), `exclude` or `subtract_one_after_clip`
+- `setoption name SyzygyPath value /path/to/tables` (default `<empty>`)
+- `setoption name SyzygyProbeLimit value 4` (default 4, range 0–5)
 - `position startpos moves ...`
 - `position fen <fen> moves ...`
 - `go depth N`

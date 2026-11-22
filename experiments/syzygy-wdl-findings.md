@@ -1,12 +1,17 @@
 # Syzygy WDL experiments and findings
 
+This is the November 18 investigation of standalone WDL score bounds and
+the sibling tie-break. The later [shared-TT DTZ+WDL policy](syzygy-01-dtz-wdl-shared-tt4.md)
+was tested and adopted separately. Its round 559 example records a loss of a
+theoretical draw in a matched-node replay.
+
 Four-piece WDL search lost **4.45 ± 1.60 Elo** to the same PV-before engine
 with probing disabled over **3,358 games at 10+0.1** on the endgame book.
 Direct probe checks agreed with an independent implementation. Search timing
 did not show an overall slowdown. The game replays exposed losses of progress
 and of theoretical wins. The NNUE sibling tie-break changed thousands of
 internal choices and none of the root decisions on the 30 diagnostic starts.
-Keep WDL and the tie-break disabled in the working baseline.
+The working baseline at that checkpoint kept standalone WDL and the tie-break disabled.
 
 ## What we tested
 
@@ -138,7 +143,7 @@ We also discussed a root WDL guard, move ordering and pruning hints, and
 using NNUE alongside a cutoff bound. Those are alternative designs with
 no measured strength result here. A clock-aware WDL plus DTZ policy would
 directly test whether distinguishing progress among equivalent outcomes
-helps these failures. It remains untested.
+helps these failures. See the later [DTZ+WDL comparisons](syzygy-01-dtz-wdl-shared-tt4.md).
 
 ## Evidence locations
 

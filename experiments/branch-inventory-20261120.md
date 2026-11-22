@@ -4,6 +4,11 @@ Snapshot 2026-11-20 at `develop` `82fc3e1`. 114 local topic refs, of which 84 ar
 
 **Test status** records located evidence. “Result not located” leaves the historical result open. **Adoption** records a working configuration or an engineering decision. **Merged** means the exact tip is an ancestor of `develop`, so superseded ancestors and planning pointers also count. A “No” can coexist with an equivalent implementation elsewhere.
 
+For subsequent decisions, see the [queen-only QS closeout](qs-queen-only.md#cloud-closeout--2026-11-20),
+the [DTZ+WDL adoption](syzygy-01-dtz-wdl-shared-tt4.md), and the
+[UCI cleanup record](uci-cleanup-and-barbarossa-20261122.md). They record final
+evidence and integration status after this snapshot.
+
 ## Recent experiment branches
 
 | Branch | Tip | Test status | Adoption | Merged |

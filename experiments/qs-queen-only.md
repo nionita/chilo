@@ -1,5 +1,11 @@
 # Queen-only QS promotions
 
+The fixed-node screen closed cap-inconclusive without adoption. All QS
+promotions remain the working default. The
+[UCI cleanup branch](uci-cleanup-and-barbarossa-20261122.md#uci-cleanup) removed
+the queen-only implementation and selector. The options and commands below
+describe the original source and frozen runner.
+
 The optional `qs_promotion_policy=queen_only` omits rook, bishop and knight
 promotions during QS generation, including check evasions. The default `all`
 and normal-search promotion generation are unchanged. UCI selects this with
