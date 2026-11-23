@@ -1621,7 +1621,7 @@ int testLogQuietLmr() {
         for (int depth = 3; depth <= MAX_SEARCH_DEPTH; ++depth) {
             for (int w = 0; w < MAX_MOVES; ++w) {
                 const double multiplier = CHILO_LMR_DEPTH_SCALING && depth > 8
-                    ? 1.0 + 0.25 * std::log2(depth / 8.0)
+                    ? 1.0 + 0.40 * std::log2(depth / 8.0)
                     : 1.0;
                 const int nominal = static_cast<int>(std::lround(5.5 * std::log1p(w / 25.0) * multiplier));
                 if (logQuietNominalReduction(depth, w) != nominal) {

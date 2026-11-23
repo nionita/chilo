@@ -43,7 +43,7 @@ inline const auto logQuietDepthReductions = [] {
     for (int w = 0; w < MAX_MOVES; ++w)
         moveTerms[w] = 5.5 * std::log1p(w / 25.0);
     for (int depth = logQuietDepthAnchor + 1; depth <= MAX_SEARCH_DEPTH; ++depth) {
-        const double multiplier = 1.0 + 0.25 * std::log2(double(depth) / logQuietDepthAnchor);
+        const double multiplier = 1.0 + 0.40 * std::log2(double(depth) / logQuietDepthAnchor);
         auto& row = table[depth - logQuietDepthAnchor - 1];
         for (int w = 0; w < MAX_MOVES; ++w)
             row[w] = static_cast<int>(std::lround(moveTerms[w] * multiplier));

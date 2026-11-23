@@ -517,7 +517,7 @@ int main(int argc, char** argv) {
                           << " qs_promotions all"
                           << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy);
                 if constexpr (CHILO_LMR_DEPTH_SCALING)
-                    std::cout << " depth_scaling log2_anchor8_coefficient0.25";
+                    std::cout << " depth_scaling log2_anchor8_coefficient0.40";
                 std::cout << "\n" << std::flush;
             }
             Position searchPos = currentPos;

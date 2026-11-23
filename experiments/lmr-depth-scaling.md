@@ -10,15 +10,21 @@ Let `w` be the current zero-based quiet index and `d` the remaining depth at
 the parent. Round once, after multiplying:
 
 ```text
-R(w,d) = round(5.5 * ln(1 + w/25) * (1 + 0.25 * max(0, log2(d/8))))
+R(w,d) = round(5.5 * ln(1 + w/25) * (1 + 0.40 * max(0, log2(d/8))))
 ```
 
-The depth factor is 1 through depth 8, 1.25 at 16 and 1.50 at 32. These
-anchors give an initial scale for comparison. Multiplying keeps the depth
-effect proportional to move order and preserves a zero reduction at index
-zero. At depths 8, 16 and 32 the nominal reductions at quiet index 32 are
-5, 6 and 7 plies. Eligibility, the PV policy, clipping to a minimum child
+The depth factor is 1 through depth 8, 1.40 at 16 and 1.80 at 32.
+Multiplying keeps the depth effect proportional to move order and preserves
+zero reduction at index zero. For example, moving from the initial
+coefficient of 0.25 to 0.40 raises the nominal reduction from 5 to 6 at
+`w=40, d=9`, from 6 to 7 at `w=48, d=10`, and from 5 to 6 at
+`w=32, d=12`. Eligibility, the PV policy, clipping to a minimum child
 depth of one, and the full-depth re-search condition use the existing rules.
+
+The 60+1 Barbarossa PGN records a root-depth median of 14 for Chilo. During
+Chilo's losses, 22.7% of its annotated moves completed at least root depth 16
+and 13.4% completed at least root depth 17. An interior remaining depth of 16
+first becomes available during root iteration 17.
 
 The candidate precomputes its table once. Select it at build time with
 `EXTRA_CPPFLAGS=-DCHILO_LMR_DEPTH_SCALING=1`. A plain build is the control.
@@ -27,7 +33,9 @@ setting applies to a whole executable, so a paired match would use separate
 binaries. A per-player selector would be needed for a single-process
 fixed-node match.
 
-## Local checks
+## Local checks for 0.25 and 0.40
+
+The original 0.25 candidate is preserved at `7148fb2`.
 
 The control engine suite, candidate state-validating engine suite, and
 candidate release and state-validating search-entry suites passed. The LMR
@@ -50,6 +58,14 @@ The binaries and raw comparisons are in
 `build/lmr-depth-scaling-20261123/` in the main workspace. The
 `diagnostic.json` file pins their hashes, the position source, settings,
 and individual measurements.
+
+The 0.40 build passed the state-validating engine and perft suites and both
+search-entry suites. It matched the control and 0.25 builds exactly through
+root depth 9 on the same eight positions. At the original node budgets it
+kept the same eight root moves. It completed depth 13 in round 151, where
+the control and 0.25 both completed depth 12. It kept the extra completed
+ply seen with 0.25 in rounds 52 and 79. Its binary and paired results are in
+`build/lmr-depth-scaling-040-20261123/`.
 
 ## Reproduction
 
