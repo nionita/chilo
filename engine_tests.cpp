@@ -1588,8 +1588,8 @@ int testLogQuietLmr() {
         }
     }
     if (logQuietReductions[0] != 0 || logQuietReductions[5] != 1 ||
-        logQuietReductions[8] != 2 || logQuietChildDepth(2, 255) != 1 ||
-        logQuietChildDepth(9, 5) != 8 ||
+        logQuietReductions[8] != 2 || logQuietChildDepth(2, logQuietReductions[255]) != 1 ||
+        logQuietChildDepth(9, logQuietReductions[5]) != 8 ||
         !logQuietLmrEligible(3,1,false,true,false,false,1) ||
         logQuietLmrEligible(2,1,false,true,false,false,1) ||
         logQuietLmrEligible(5,0,false,true,false,false,1) ||
@@ -1616,15 +1616,19 @@ int testLogQuietLmr() {
             return 1;
         }
     }
+    const LogQuietDepthReductions depthReductions({0.40, 8});
+    const LogQuietDepthReductions earlyDepthReductions({0.25, 6});
     for (auto pvPolicy : {LmrPvPolicy::Exclude, LmrPvPolicy::SubtractOneBeforeClip,
                           LmrPvPolicy::SubtractOneAfterClip}) {
         for (int depth = 3; depth <= MAX_SEARCH_DEPTH; ++depth) {
             for (int w = 0; w < MAX_MOVES; ++w) {
-                const double multiplier = CHILO_LMR_DEPTH_SCALING && depth > 8
-                    ? 1.0 + 0.40 * std::log2(depth / 8.0)
-                    : 1.0;
-                const int nominal = static_cast<int>(std::lround(5.5 * std::log1p(w / 25.0) * multiplier));
-                if (logQuietNominalReduction(depth, w) != nominal) {
+                const double moveTerm = 5.5 * std::log1p(w / 25.0);
+                const int nominal = static_cast<int>(std::lround(
+                    moveTerm * (1.0 + 0.40 * std::max(0.0, std::log2(depth / 8.0)))));
+                const int earlyNominal = static_cast<int>(std::lround(
+                    moveTerm * (1.0 + 0.25 * std::max(0.0, std::log2(depth / 6.0)))));
+                if (depthReductions.atDepth(depth)[w] != nominal ||
+                    earlyDepthReductions.atDepth(depth)[w] != earlyNominal) {
                     std::cout << "  FAIL (nominal reduction at depth " << depth
                               << ", quiet index " << w << ")\n";
                     return 1;
@@ -1633,8 +1637,8 @@ int testLogQuietLmr() {
                 const int expected = pvPolicy == LmrPvPolicy::Exclude ? 0 :
                     pvPolicy == LmrPvPolicy::SubtractOneBeforeClip ? std::min(std::max(0,nominal-1),cap) :
                     std::max(0,std::min(nominal,cap)-1);
-                if (logQuietChildDepth(depth-1,w,true,pvPolicy) != depth-1-expected ||
-                    logQuietChildDepth(depth-1,w,false,pvPolicy) != depth-1-std::min(nominal,cap) ||
+                if (logQuietChildDepth(depth-1,nominal,true,pvPolicy) != depth-1-expected ||
+                    logQuietChildDepth(depth-1,nominal,false,pvPolicy) != depth-1-std::min(nominal,cap) ||
                     logQuietLmrEligible(depth,1,true,true,false,false,0,pvPolicy) ||
                     logQuietLmrEligible(depth,1,false,true,false,false,0,pvPolicy) ||
                     logQuietLmrEligible(depth,0,true,true,false,false,4,pvPolicy) ||

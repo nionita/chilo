@@ -92,6 +92,7 @@ struct SearchContext::Impl {
     uint64_t nodesSearched = 0;
     uint64_t nodeLimit = 0;
     SearchParameters searchParameters{};
+    std::unique_ptr<chilo_search_detail::LogQuietDepthReductions> lmrDepthReductions;
     bool isolateTranspositionTable = false;
     bool useSyzygy = false; // Legacy score bounds and cutoffs only.
     bool playingTablebases = false;
@@ -1103,6 +1104,8 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     bool reportedFutilitySite = false;
 #endif
 
+    const auto& quietReductions = activeSearch->lmrDepthReductions
+        ? activeSearch->lmrDepthReductions->atDepth(depth) : chilo_search_detail::logQuietReductions;
     int quietMoveCount = 0;
     for (int i = 0; i < moveCount; i++) {
         const Move& move = moves[i];
@@ -1163,9 +1166,10 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
 
         if (chilo_search_detail::logQuietLmrEligible(depth, ply, isPv,
                 lmrQuiet, passedPawnMove, givesCheck, i, activeSearch->searchParameters.lmrPvPolicy)) {
-            if (isPv && chilo_search_detail::logQuietNominalReduction(depth, quietIndex) > depth - 2)
+            const int nominal = quietReductions[quietIndex];
+            if (isPv && nominal > depth - 2)
                 ++stats.lmrPvClipLimitedMoves;
-            searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex,
+            searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, nominal,
                 isPv, activeSearch->searchParameters.lmrPvPolicy);
             reduced = searchDepth < fullDepth;
         }
@@ -1300,12 +1304,26 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     const bool dtzRoot = !limits.syzygyWdlOnly;
     const bool waitForRootRanking = dtzRoot && useTb && !analysis;
     const auto generation = syzygyGeneration();
+    auto scaling = limits.parameters.lmrDepthScaling;
+    if (!chilo_search_detail::validLmrDepthScaling(scaling)) scaling = {};
+    const auto previousScaling = activeSearch->searchParameters.lmrDepthScaling;
+    const bool lmrChanged = previousScaling.coefficient != scaling.coefficient ||
+        previousScaling.anchor != scaling.anchor;
+    if (lmrChanged) {
+        activeSearch->lmrDepthReductions.reset();
+        if (scaling.coefficient > 0 && scaling.anchor < MAX_SEARCH_DEPTH)
+            activeSearch->lmrDepthReductions =
+                std::make_unique<chilo_search_detail::LogQuietDepthReductions>(scaling);
+        // A root may return before tablebase activation. Clear bounds from
+        // the previous LMR policy even when that root has no move to search.
+        std::fill(activeSearch->tt.begin(), activeSearch->tt.end(), TTEntry{});
+    }
     const bool resetTbContext = activeSearch->tbGeneration != generation ||
         activeSearch->playingTablebases != waitForRootRanking ||
         activeSearch->searchParameters.rule50EvalDamping != limits.parameters.rule50EvalDamping;
     auto activateTablebaseSearch = [&](bool useLegacyTb) {
-        if (resetTbContext || (!waitForRootRanking && activeSearch->useSyzygy != useLegacyTb)) {
-            for (auto& entry : activeSearch->tt) entry = TTEntry{};
+        if (!lmrChanged && (resetTbContext || (!waitForRootRanking && activeSearch->useSyzygy != useLegacyTb))) {
+            std::fill(activeSearch->tt.begin(), activeSearch->tt.end(), TTEntry{});
         }
         activeSearch->tbGeneration = generation;
         activeSearch->useSyzygy = useLegacyTb;
@@ -1320,6 +1338,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     activeSearch->nodesSearched = 0;
     activeSearch->nodeLimit = limits.nodeLimit;
     activeSearch->searchParameters = limits.parameters;
+    activeSearch->searchParameters.lmrDepthScaling = scaling;
     activeSearch->isolateTranspositionTable = limits.isolateTranspositionTable;
     if (limits.futilityMarginSiteResult != nullptr) *limits.futilityMarginSiteResult = FutilityMarginSiteResult{};
 #ifdef CHILO_FUTILITY_SITE_COLLECT

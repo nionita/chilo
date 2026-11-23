@@ -285,6 +285,11 @@ int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
+struct LmrDepthScaling {
+    double coefficient = 0.0;
+    double anchor = 8.0;
+};
+
 struct SearchParameters {
     bool rule50EvalDamping = false;
     LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
@@ -295,6 +300,7 @@ struct SearchParameters {
     int reverseFutilityMarginPerDepth = CHILO_RFP_MARGIN_PER_DEPTH;
     ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
+    LmrDepthScaling lmrDepthScaling{};
 };
 
 // Optional root-search trace used only by the empirical futility-margin

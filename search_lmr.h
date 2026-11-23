@@ -5,11 +5,6 @@
 #include <algorithm>
 #include <cmath>
 
-#ifndef CHILO_LMR_DEPTH_SCALING
-#define CHILO_LMR_DEPTH_SCALING 0
-#endif
-static_assert(CHILO_LMR_DEPTH_SCALING == 0 || CHILO_LMR_DEPTH_SCALING == 1);
-
 namespace chilo_search_detail {
 // round(5.5 * ln(1 + w/25)), w = zero-based quiet index. No floating
 // point or table initialization in search; regenerate only if the formula changes.
@@ -32,33 +27,40 @@ inline constexpr std::array<int, MAX_MOVES> logQuietReductions = {
     13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13,
 };
 
-#if CHILO_LMR_DEPTH_SCALING
-inline constexpr int logQuietDepthAnchor = 8;
+using LogQuietReductionRow = std::array<int, MAX_MOVES>;
 
-// One lookup in search. Apply the depth multiplier to the unrounded move
-// term and round only once, so the depth term scales smoothly with move order.
-inline const auto logQuietDepthReductions = [] {
-    std::array<std::array<int, MAX_MOVES>, MAX_SEARCH_DEPTH - logQuietDepthAnchor> table{};
-    std::array<double, MAX_MOVES> moveTerms{};
-    for (int w = 0; w < MAX_MOVES; ++w)
-        moveTerms[w] = 5.5 * std::log1p(w / 25.0);
-    for (int depth = logQuietDepthAnchor + 1; depth <= MAX_SEARCH_DEPTH; ++depth) {
-        const double multiplier = 1.0 + 0.40 * std::log2(double(depth) / logQuietDepthAnchor);
-        auto& row = table[depth - logQuietDepthAnchor - 1];
-        for (int w = 0; w < MAX_MOVES; ++w)
-            row[w] = static_cast<int>(std::lround(moveTerms[w] * multiplier));
-    }
-    return table;
-}();
-#endif
-
-inline constexpr int logQuietNominalReduction([[maybe_unused]] int depth, int quietIndex) {
-#if CHILO_LMR_DEPTH_SCALING
-    if (depth > logQuietDepthAnchor)
-        return logQuietDepthReductions[depth - logQuietDepthAnchor - 1][quietIndex];
-#endif
-    return logQuietReductions[quietIndex];
+inline bool validLmrDepthScaling(LmrDepthScaling scaling) {
+    return std::isfinite(scaling.coefficient) && scaling.coefficient >= 0 &&
+           std::isfinite(scaling.anchor) && scaling.anchor > 0;
 }
+
+class LogQuietDepthReductions {
+public:
+    explicit LogQuietDepthReductions(LmrDepthScaling scaling) : anchor(scaling.anchor) {
+        std::array<double, MAX_MOVES> moveTerms{};
+        for (int w = 1; w < MAX_MOVES; ++w)
+            moveTerms[w] = 5.5 * std::log1p(w / 25.0);
+        for (int d = 1; d <= MAX_SEARCH_DEPTH; ++d) {
+            if (d <= anchor) continue;
+            const double logRatio = std::log2(double(d)) - std::log2(anchor);
+            const double multiplier = 1.0 + scaling.coefficient * logRatio;
+            auto& row = table[d];
+            // Clipping and the PV adjustment make higher nominal values
+            // equivalent. Saturate before rounding even for a huge input.
+            constexpr double maxNominal = MAX_SEARCH_DEPTH + 1.0;
+            for (int w = 1; w < MAX_MOVES; ++w)
+                row[w] = static_cast<int>(std::lround(std::min(maxNominal, moveTerms[w] * multiplier)));
+        }
+    }
+
+    const LogQuietReductionRow& atDepth(int depth) const {
+        return depth <= anchor ? logQuietReductions : table[depth];
+    }
+
+private:
+    double anchor;
+    std::array<LogQuietReductionRow, MAX_SEARCH_DEPTH + 1> table{};
+};
 
 inline const char* lmrPvPolicyName(LmrPvPolicy policy) {
     switch (policy) {
@@ -82,11 +84,10 @@ inline constexpr bool logQuietLmrEligible(int depth, int ply, bool isPv,
            quiet && !passedPawn && !givesCheck && legalIndex > 0;
 }
 
-inline constexpr int logQuietChildDepth(int fullChildDepth, int quietIndex,
+inline constexpr int logQuietChildDepth(int fullChildDepth, int nominal,
         bool isPv = false, LmrPvPolicy policy = LmrPvPolicy::Exclude) {
     if (isPv && policy == LmrPvPolicy::Exclude) return fullChildDepth;
     const int cap = std::max(0, fullChildDepth - 1);
-    const int nominal = logQuietNominalReduction(fullChildDepth + 1, quietIndex);
     int reduction = std::min(nominal, cap);
     if (isPv) {
         reduction = policy == LmrPvPolicy::SubtractOneBeforeClip

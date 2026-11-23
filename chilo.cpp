@@ -346,6 +346,7 @@ SearchLimits parseGoCommand(const std::vector<std::string>& tokens, const Positi
 
 int main(int argc, char** argv) {
     std::string explicitWeightsPath;
+    SearchParameters uciParameters{};
     bool syncSearch =
 #if defined(_WIN32)
         true;
@@ -364,6 +365,21 @@ int main(int argc, char** argv) {
                 return 1;
             }
             explicitWeightsPath = argv[++i];
+        } else if (arg == "--lmr-depth-coefficient" || arg == "--lmr-depth-anchor") {
+            auto& scaling = uciParameters.lmrDepthScaling;
+            double& value = arg == "--lmr-depth-coefficient" ? scaling.coefficient : scaling.anchor;
+            if (i + 1 >= argc) {
+                std::cerr << "fatal: " << arg << " requires a number\n";
+                return 1;
+            }
+            const std::string text = argv[++i];
+            const char* end = text.data() + text.size();
+            const auto parsed = std::from_chars(text.data(), end, value);
+            if (parsed.ec != std::errc{} || parsed.ptr != end ||
+                !chilo_search_detail::validLmrDepthScaling(scaling)) {
+                std::cerr << "fatal: invalid value for " << arg << ": " << text << "\n";
+                return 1;
+            }
         } else if (arg == "--sync-search") {
             syncSearch = true;
         } else if (arg == "--async-search") {
@@ -379,7 +395,6 @@ int main(int argc, char** argv) {
 
     Position currentPos = parseFEN(STARTPOS_FEN);
     resetDrawHistory(currentPos);
-    SearchParameters uciParameters{};
     SyzygyConfig syzygyConfig;
     std::thread searchThread;
     std::atomic<bool> searchRunning{false};
@@ -516,8 +531,10 @@ int main(int argc, char** argv) {
                           << " rule50_eval_damping " << (uciParameters.rule50EvalDamping ? "true" : "false")
                           << " qs_promotions all"
                           << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy);
-                if constexpr (CHILO_LMR_DEPTH_SCALING)
-                    std::cout << " depth_scaling log2_anchor8_coefficient0.40";
+                const auto scaling = uciParameters.lmrDepthScaling;
+                if (scaling.coefficient > 0)
+                    std::cout << " depth_coefficient " << scaling.coefficient
+                              << " depth_anchor " << scaling.anchor;
                 std::cout << "\n" << std::flush;
             }
             Position searchPos = currentPos;

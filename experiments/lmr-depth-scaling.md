@@ -10,10 +10,10 @@ Let `w` be the current zero-based quiet index and `d` the remaining depth at
 the parent. Round once, after multiplying:
 
 ```text
-R(w,d) = round(5.5 * ln(1 + w/25) * (1 + 0.40 * max(0, log2(d/8))))
+R(w,d) = round(5.5 * ln(1 + w/25) * (1 + coefficient * max(0, log2(d/anchor))))
 ```
 
-The depth factor is 1 through depth 8, 1.40 at 16 and 1.80 at 32.
+For coefficient 0.40 and anchor 8, the factor is 1 through depth 8, 1.40 at 16 and 1.80 at 32.
 Multiplying keeps the depth effect proportional to move order and preserves
 zero reduction at index zero. For example, moving from the initial
 coefficient of 0.25 to 0.40 raises the nominal reduction from 5 to 6 at
@@ -26,12 +26,13 @@ Chilo's losses, 22.7% of its annotated moves completed at least root depth 16
 and 13.4% completed at least root depth 17. An interior remaining depth of 16
 first becomes available during root iteration 17.
 
-The candidate precomputes its table once. Select it at build time with
-`EXTRA_CPPFLAGS=-DCHILO_LMR_DEPTH_SCALING=1`. A plain build is the control.
-The candidate identifies the setting in its LMR search diagnostics. The
-setting applies to a whole executable, so a paired match would use separate
-binaries. A per-player selector would be needed for a single-process
-fixed-node match.
+Set the coefficient and denominator with `--lmr-depth-coefficient` and
+`--lmr-depth-anchor` when launching the engine. The coefficient defaults to
+zero, which selects the control, and the anchor defaults to 8. Both
+arguments accept finite numbers. The coefficient must be nonnegative
+and the anchor positive. The engine builds the lookup table once per
+configuration and reports active values in its LMR diagnostics. Use
+different startup arguments on the same binary for a paired UCI match.
 
 ## Local checks for 0.25 and 0.40
 
@@ -67,12 +68,59 @@ the control and 0.25 both completed depth 12. It kept the extra completed
 ply seen with 0.25 in rounds 52 and 79. Its binary and paired results are in
 `build/lmr-depth-scaling-040-20261123/`.
 
+## CLI parameter screen
+
+One AVX2 build screened six coefficient/anchor pairs on 24 development
+positions from 24 distinct Barbarossa opening pairs. A further 24 opening
+pairs were held out from parameter selection. Each split had eight early,
+eight middle and eight late positions, sampled with seed 20261123.
+The source PGN supplied the starting FEN, full played history, and original
+Chilo node counts. Opening pairs from the tactical replay cases and controls
+were excluded. Each visit used a fresh process, 64 MiB Hash, embedded g4t4,
+and four-piece Syzygy. Fixed-depth searches all completed depth 13.
+
+Rank by total nodes to depth 13 among settings with at least 20 of 24
+baseline root moves and positive node savings. Report node totals for the
+whole split and for the subset where the root move agrees. The latter
+subset can differ between settings.
+
+| Coefficient / anchor | Development root agreement | All nodes vs control | Nodes on agreeing moves |
+|---|---:|---:|---:|
+| 0.25 / 8 | 18/24 | −4.0% | −3.1% |
+| 0.40 / 8 | 21/24 | −1.3% | −0.5% |
+| 0.55 / 8 | 21/24 | −4.4% | −5.2% |
+| 0.25 / 6 | 17/24 | −4.1% | −0.4% |
+| 0.40 / 6 | 18/24 | −7.2% | −2.0% |
+| 0.40 / 10 | 22/24 | −3.8% | −2.7% |
+
+The rule advanced 0.55 / 8 and 0.40 / 10 to the holdout. In addition to
+depth 13, they ran at each position's original PGN node cap, matching
+that cap across all three configurations.
+
+| Coefficient / anchor | Depth-13 agreement | All nodes vs control | Nodes on agreeing moves | At matched nodes | Root agreement at matched nodes |
+|---|---:|---:|---:|---|---:|
+| 0.55 / 8 | 17/24 | −4.7% | +3.5% | 5 deeper, 3 shallower | 19/24 |
+| 0.40 / 10 | 22/24 | +3.1% | −1.7% | 2 deeper, 1 shallower | 23/24 |
+
+Keep **0.40 / 10** as the next experimental pair if root-move stability
+is the priority. Its node saving among agreeing moves was small and the
+all-position saving did not replicate. Neither pair reduced total nodes
+while keeping at least 20 of 24 baseline moves on the holdout. The screen
+measures search work and move agreement. Playing strength remains unmeasured.
+
+The inputs, raw results and runner are in `build/lmr-depth-cli-20261123/`.
+The final CLI build reproduced all 144 held-out searches exactly. Its hash
+and results are in `verified-holdout.json`. The previous frozen control, 0.25 / 8 and 0.40 / 8 results matched the CLI
+build across 48 replays. Invalid numeric startup arguments were rejected.
+Engine, search-entry, UCI and state-validating perft checks passed.
+
 ## Reproduction
 
 From this topic checkout:
 
 ```bash
-make BUILD_DIR=build/lmr-control build/lmr-control/release-avx2/chilo
-make BUILD_DIR=build/lmr-depth EXTRA_CPPFLAGS=-DCHILO_LMR_DEPTH_SCALING=1 \
-  build/lmr-depth/release-avx2/chilo
+make build/release-avx2/chilo
+build/release-avx2/chilo --lmr-depth-coefficient 0.40 --lmr-depth-anchor 8
 ```
+
+Launch the same binary without the LMR arguments for the control.
