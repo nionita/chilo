@@ -137,7 +137,13 @@ Across 30 starts at 480k nodes the experiment logged 39,358 extra sibling
 probes and 7,271 internal cutoff move replacements. All 30 retained the
 same root move, PV, score and completed depth. Round 1257 still chose
 `...Qe2+` despite 568 internal replacements. This version did not recover
-the observed root decisions. Implementation replay and raw results (`git show e39bc83:experiments/evidence/wdl-nnue-sibling-tiebreak/README.md`)
+the observed root decisions. The implementation, replay script and raw
+results are preserved under the tag `evidence/wdl-nnue-sibling-tiebreak`
+(`e39bc83`). To read the evidence index:
+
+```bash
+git show evidence/wdl-nnue-sibling-tiebreak:experiments/evidence/wdl-nnue-sibling-tiebreak/README.md
+```
 
 We also discussed a root WDL guard, move ordering and pruning hints, and
 using NNUE alongside a cutoff bound. Those are alternative designs with

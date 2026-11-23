@@ -28,7 +28,10 @@
   experiment. `develop` is the shared integration branch for engine code,
   tooling, diagnostics and selectable search implementations; `main` retains
   periodically selected release checkpoints. Neither branch name establishes
-  playing strength. Preserve existing experiment branches and frozen artifacts.
+  playing strength. Preserve measured history and frozen artifacts. Commit
+  experiment notes under `experiments/` on the topic branch. Record closeouts
+  on `develop` and tag unique evidence before retiring a branch. See
+  [experiment notes and branch closeout](search-experiments.md#experiment-notes-and-branch-closeout).
 - Use short-lived `exp/<idea>` branches from current `develop`. Keep reusable
   tooling in focused commits where practical and integrate it into `develop`
   promptly. Reuse a relevant experiment branch for related follow-up work,

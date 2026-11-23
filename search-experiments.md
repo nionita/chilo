@@ -370,8 +370,9 @@ scripts/test_run_fixed_depth_node_matrix.py` (on one command line), plus
    budget and runner; record all intended differences. An old tagged baseline
    profile may be materialized on newer source for a new matched comparison,
    but that binary is not the historical binary and its result is new evidence.
-6. Record results and retain useful, inconclusive and parked alternatives. When
-   adopting a combination, freeze a new profile/checkpoint and its artifacts.
+6. Record results and retain useful, inconclusive and parked alternatives.
+   Follow [the experiment note and closeout convention](#experiment-notes-and-branch-closeout).
+   When adopting a combination, freeze a new profile/checkpoint and its artifacts.
 
 For example, after committed work on `exp/history-update`, integrate reusable
 commits on `develop`, merge `develop` back into the topic, then merge the
@@ -379,6 +380,22 @@ correctness-checked selectable feature into `develop`. Use normal merges for
 shared history; targeted cherry-picks are appropriate for genuinely isolated
 fixes, not copying whole search files. Never merge unrelated historical branch
 stacks solely to recover a tool that can be ported in a focused commit.
+
+## Experiment notes and branch closeout
+
+Keep one Markdown note under `experiments/<idea>.md` on the experiment's topic
+branch. Commit the note with the work it describes, including the baseline,
+changes, run identities, results and open decisions. Update the existing note
+as the experiment progresses. A committed note travels with its branch across
+checkouts and worktrees.
+
+At closeout, commit the conclusion on `develop` and link to the evidence.
+Preserve receipts and compact replay evidence with the experiment or link to
+the frozen run location. If the topic branch holds evidence that is unique
+and worth keeping, create an immutable `evidence/<idea>` tag at the commit
+that contains it and record that tag on `develop`. Once the conclusion and
+evidence are reachable, the retired topic branch can be deleted. Keep recorded
+source, profiles, runners and run artifacts available for reproduction.
 
 ## Combinations and interaction checks
 
