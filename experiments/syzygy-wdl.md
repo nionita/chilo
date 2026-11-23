@@ -1,6 +1,6 @@
 # Syzygy tablebase setup
 
-The default playing policy uses root DTZ and interior WDL with shared TT
+The playing search uses root DTZ and interior WDL with shared TT
 keys. The [adoption record](syzygy-01-dtz-wdl-shared-tt4.md) documents the
 four-piece results. Fathom revision and license are retained in
 `third_party/fathom/CHILO.md`.
@@ -18,7 +18,7 @@ The empty path or limit zero disables probing. Paths may contain spaces.
 Configuration changes stop/join the UCI search and invalidate cached knowledge.
 An invalid path disables probing and emits an error; missing individual material
 classes fall back to search. `info` reports `tbhits`, `tbprobes`, `tbcutoffs`.
-For a DTZ-only control, set `SyzygySearchPolicy` to `root_dtz`.
+Use the archived DTZ-only executable for historical matched controls.
 
 Training collection accepts `--syzygy-path DIR`, `--syzygy-probe-limit 0..5` and
 `--syzygy-adjudicate`. Supplying a directory enables search probing; adjudication

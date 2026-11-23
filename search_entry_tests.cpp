@@ -42,7 +42,7 @@ void inspectEvalHistory(const Position& pos) {
 void counters() { evalCalls = initCalls = eligibilityCalls = probeCalls = 0; resetEvaluations = 0; }
 void setup(const Position& p, bool tb = false) {
     clearSearchCaches();
-    activeSearch->tt.resize(TT_SIZE);
+    activeSearch->tt.resize(activeSearch->ttEntries);
     activeSearch->stopRequested.store(false);
     activeSearch->nodesSearched = activeSearch->nodeLimit = 0;
     activeSearch->useDeadline = false;
@@ -197,202 +197,31 @@ void testRoot() {
         require(result.hasMove && result.depth > 0 && initCalls > 0, "second root occurrence remains searchable");
     }
 }
-void testSyzygyRootFilterContracts() {
-    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
-    if (!tables) return;
-    std::string error;
-    require(configureSyzygy({tables, 4}, error), "load WDL root fixture tables");
-    auto pos = parseFEN("8/8/3R4/k1K5/4b3/8/8/8 w - - 0 71");
-    auto fen = positionToFEN(pos);
+void testHashResize() {
+    auto pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 8 5");
     setup(pos);
-    Move legal[MAX_MOVES];
-    const int count = genLegalMoves(pos, legal);
-    Move kd4{};
-    for (int i = 0; i < count; ++i)
-        if (moveToUCI(legal[i]) == "c5d4") kd4 = legal[i];
-    require(isValidMove(kd4), "Kd4 must be legal");
-    SearchLimits limits{2, 0, nullptr, nullptr};
-    limits.useSyzygy = true;
-    limits.parameters.syzygyRootFilter = true;
-    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::Legacy;
-    auto result = searchBestMove(pos, limits);
-    require(result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
-            result.syzygyRoot.admittedMoves < count && !movesEqual(result.bestMove, kd4),
-            "playing root must reject Kd4");
-    const auto& entry = ttEntry(searchTTKey(pos));
-    require(entry.key != searchTTKey(pos) || entry.flag != TT_EXACT,
-            "filtered root must not store unrestricted exact score");
-    const auto before = getDrawHistoryState();
-    limits.nodeLimit = 1;
-    result = searchBestMove(pos, limits);
-    require(result.hasMove && result.depth == 0 && !result.completed &&
-            result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
-            !movesEqual(result.bestMove, kd4), "warm interrupted root must retain admissible fallback");
+    repeatCurrent(pos, 3);
+    const auto history = getDrawHistoryState();
+    std::string error;
+    require(activeSearch->ttEntries == TT_SIZE && activeSearch->ttMask == TT_SIZE - 1,
+            "default hash keeps the previous index");
+    const uint64_t key = pos.state.hashKey;
+    storeTT(key, 5, 1, 123, TT_EXACT, Move{});
+    require(!setSearchHashSize(0, error) && ttEntry(key).key == key,
+            "invalid resize retains a warm table");
+    require(setSearchHashSize(64, error) &&
+            activeSearch->tt.size() == 64 * MIB_BYTES / sizeof(TTEntry) &&
+            activeSearch->ttMask == 0 && ttEntry(key).key != key,
+            "64 MiB hash uses modulo and clears old entries");
     const auto after = getDrawHistoryState();
-    require(positionToFEN(pos) == fen && before.lastReal == after.lastReal &&
-            before.lastValid == after.lastValid && before.lastIrreversible == after.lastIrreversible,
-            "root ranking must restore board and history");
-
-    limits.nodeLimit = 0;
-    limits.restrictRootMove = true;
-    limits.rootMove = kd4;
-    result = searchBestMove(pos, limits);
-    require(movesEqual(result.bestMove, kd4) && result.syzygyRoot.legalMoves == count &&
-            result.syzygyRoot.allowedMoves == 1 && result.syzygyRoot.admittedMoves == 1,
-            "root ranking must honor caller restriction");
-    limits.restrictRootMove = false;
-    limits.collectRootMoveScores = true;
-    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::TreeNnue;
-    result = searchBestMove(pos, limits);
-    require(result.syzygyRoot.status == SyzygyRootStatus::Analysis &&
-            activeSearch->syzygyPolicy == SyzygySearchPolicy::Legacy && activeSearch->useSyzygy &&
-            result.rootMoveResults.size() == static_cast<unsigned>(count),
-            "all-root score contract must bypass filtering");
-    limits.collectRootMoveScores = false;
-    limits.collectBestMoveLeaf = true;
-    result = searchBestMove(pos, limits);
-    require(result.syzygyRoot.status == SyzygyRootStatus::Analysis &&
-            result.syzygyRoot.admittedMoves == count, "leaf collection must bypass filtering");
-    require(configureSyzygy({}, error), "reset WDL fixture tables");
-}
-
-void testSyzygyTreeFilterContracts() {
-    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
-    if (!tables) return;
-    std::string error;
-    require(configureSyzygy({tables, 4}, error), "load WDL tree fixture tables");
-
-    // The defender can draw with Kg2 but loses after Kg3.
-    const char* fen = "8/8/7R/5K2/8/7k/8/7q b - - 1 78";
-    auto pos = parseFEN(fen);
-    for (bool pv : {false, true}) {
-        setup(pos);
-        activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
-        SearchNnueState nnue;
-        initSearchNnueState(pos, nnue);
-        SearchStats stats{};
-        SearchLeaf leaf;
-        uint64_t nodes = 0;
-        Move line[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
-        int lengths[MAX_SEARCH_DEPTH + 1] = {};
-        const auto history = getDrawHistoryState();
-        alphaBeta(pos, nnue, 1, 1, 0, -INF_SCORE, pv ? INF_SCORE : 0, pv, true,
-                  true, nodes, stats, line, lengths, &leaf);
-        require(stats.tbRankAttempts == 1 && stats.tbRankComplete == 1 &&
-                stats.tbMovesExcluded == 1 && stats.tbCutoffs == 0,
-                "PV and scout must filter the same defender replies");
-        require(lengths[1] > 0 && moveToUCI(line[1][0]) == "h3g2",
-                "retain the draw-preserving defense");
-        const auto after = getDrawHistoryState();
-        require(positionToFEN(pos) == fen && history.lastValid == after.lastValid &&
-                history.lastIrreversible == after.lastIrreversible,
-                "interior ranking restores the board and history");
-    }
-
-    setup(pos);
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
-    const uint64_t originalKey = searchTTKey(pos);
-    storeTT(originalKey, 6, 1, 123, TT_EXACT, Move{});
-    Move hint{};
-    int score = 0;
-    bool hit = false;
-    require(probeTT(originalKey, 1, 1, -INF_SCORE, INF_SCORE, hint, score, hit) && score == 123,
-            "warm score is reusable for identical reversible history");
-    activeSearch->drawHistory[0] ^= 1;
-    appendDrawHistory(pos.state.hashKey, false, true);
-    require(searchTTKey(pos) != originalKey &&
-            !probeTT(searchTTKey(pos), 1, 1, -INF_SCORE, INF_SCORE, hint, score, hit),
-            "different reversible history must miss a warm score for the same board");
-    const auto treeKey = searchTTKey(pos);
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::RootNnue;
-    require(searchTTKey(pos) != treeKey, "search policies must have distinct TT keys");
-
-    setup(pos);
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
-    activeSearch->nodeLimit = 1;
-    SearchLeaf leaf;
-    SearchStats stats{};
-    enter(pos, 2, leaf, stats);
-    require(activeSearch->stopRequested.load() && positionToFEN(pos) == fen &&
-            getDrawHistoryState().lastValid == 0,
-            "interrupted tree ranking must restore the board and history");
-    auto mate = parseFEN("7k/6Q1/5K2/8/8/8/8/8 b - - 100 1");
-    auto stalemate = parseFEN("7k/5Q2/6K1/8/8/8/8/8 b - - 8 34");
-    for (auto* terminal : {&mate, &stalemate}) {
-        setup(*terminal);
-        activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
-        stats = {};
-        const auto terminalScore = enter(*terminal, 2, leaf, stats);
-        require((terminal == &mate ? terminalScore < -SEARCH_MATE_THRESHOLD : terminalScore == 0) &&
-                stats.tbRankAttempts == 0 && leaf.valid && leaf.terminal,
-                "mate at clock 100 and stalemate must resolve before ranking");
-    }
-    setup(pos);
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::TreeNnue;
-    repeatCurrent(pos);
-    stats = {};
-    require(enter(pos, 2, leaf, stats) == 0 && stats.tbRankAttempts == 0,
-            "recursive repetition resolves before ranking");
-    require(configureSyzygy({}, error), "reset WDL tree fixture tables");
-}
-
-void testRootNnueTTPolicy() {
-    auto pos = parseFEN("8/8/3R4/k1K5/4b3/8/8/8 w - - 0 71");
-    setup(pos);
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::Legacy;
-    const auto ordinaryKey = searchTTKey(pos);
-    storeTT(ordinaryKey, 6, 1, 123, TT_EXACT, Move{});
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::RootNnue;
-    activeSearch->drawHistory[0] ^= 1;
-    appendDrawHistory(pos.state.hashKey, false, true);
-    auto laterClock = pos;
-    laterClock.state.halfMove = 10;
-    Move hint{};
-    int score = 0;
-    bool hit = false;
-    require(searchTTKey(laterClock) == ordinaryKey &&
-            probeTT(searchTTKey(laterClock), 1, 1, -INF_SCORE, INF_SCORE, hint, score, hit) &&
-            score == 123, "root NNUE uses ordinary reusable position keys");
-
-    activeSearch->searchParameters.rule50EvalDamping = true;
-    const auto dampedKey = searchTTKey(laterClock);
-    require(dampedKey != searchTTKey(pos), "root NNUE with damping keys the clock");
-    activeSearch->syzygyPolicy = SyzygySearchPolicy::Legacy;
-    require(searchTTKey(laterClock) == dampedKey, "root NNUE uses ordinary damping keys");
-
-    const char* tables = std::getenv("CHILO_SYZYGY_PATH");
-    if (!tables) return;
-    std::string error;
-    require(configureSyzygy({tables, 4}, error), "load root NNUE tables");
-    SearchLimits limits{2, 0, nullptr, nullptr};
-    limits.useSyzygy = true;
-    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::RootNnue;
-    setup(pos);
-    auto result = searchBestMove(pos, limits);
-    auto hasExact = [](const Position& root) {
-        const auto key = searchTTKey(root);
-        const auto& entry = ttEntry(key);
-        return entry.key == key && entry.flag == TT_EXACT;
-    };
-    require(result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
-            result.syzygyRoot.admittedMoves < result.syzygyRoot.legalMoves && !hasExact(pos),
-            "filtered root NNUE must not publish an unrestricted exact score");
-
-    auto outside = parseFEN("5R2/8/8/8/5pk1/2r5/5K2/8 w - - 10 166");
-    setup(outside);
-    Move legal[MAX_MOVES];
-    require(genLegalMoves(outside, legal) > 1, "uncovered fixture must have multiple moves");
-    limits.restrictRootMove = true;
-    limits.rootMove = legal[0];
-    result = searchBestMove(outside, limits);
-    require(result.syzygyRoot.status == SyzygyRootStatus::Unavailable &&
-            result.depth == 2 && movesEqual(result.bestMove, legal[0]) && !hasExact(outside),
-            "restricted root NNUE must not publish an exact score on ranking fallback");
-    limits.restrictRootMove = false;
-    result = searchBestMove(outside, limits);
-    require(result.depth == 2 && hasExact(outside),
-            "root NNUE with its full legal set may publish an exact score");
-    require(configureSyzygy({}, error), "reset root NNUE fixture tables");
+    require(after.lastReal == history.lastReal && after.lastValid == history.lastValid &&
+            after.lastIrreversible == history.lastIrreversible && hasRepetition(pos, 3),
+            "hash resize retains repetition history");
+    clearSearchCaches();
+    searchBestMove(pos, SearchLimits{2, 0, nullptr, nullptr});
+    require(activeSearch->tt.size() == 64 * MIB_BYTES / sizeof(TTEntry),
+            "clearing search caches retains configured hash capacity");
+    require(setSearchHashSize(DEFAULT_HASH_MIB, error), "restore default hash size");
 }
 
 void testDtzRootContracts() {
@@ -406,11 +235,10 @@ void testDtzRootContracts() {
     const auto legacyKey = searchTTKey(pos);
     SearchLimits limits{2, 0, nullptr, nullptr};
     limits.useSyzygy = true;
-    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::RootDtz;
     auto result = searchBestMove(pos, limits);
-    require(result.syzygyRoot.dtz && result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
+    require(result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
             result.syzygyRoot.admittedMoves < result.syzygyRoot.allowedMoves &&
-            result.stats.tbProbes == 0 && !activeSearch->useSyzygy && searchTTKey(pos) == legacyKey,
+            result.stats.tbProbes == 0 && searchTTKey(pos) == legacyKey,
             "DTZ filters the root with ordinary NNUE search and TT keys");
     const auto& entry = ttEntry(legacyKey);
     require(entry.key != legacyKey || entry.flag != TT_EXACT,
@@ -462,7 +290,6 @@ void testDtzTransitionWdl() {
     setup(covered);
     SearchLimits limits{2, 0, nullptr, nullptr};
     limits.useSyzygy = true;
-    limits.parameters.syzygySearchPolicy = SyzygySearchPolicy::RootDtzWdl;
     const auto ranked = searchBestMove(covered, limits);
     require(ranked.syzygyRoot.status == SyzygyRootStatus::Ranked &&
             ranked.syzygyRoot.interiorMode == SyzygyInteriorMode::Nnue &&
@@ -533,7 +360,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testSyzygyRootFilterContracts(); testSyzygyTreeFilterContracts(); testRootNnueTTPolicy(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

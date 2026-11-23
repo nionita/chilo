@@ -67,8 +67,7 @@
 - `scripts/prepare_search_match.py` materializes supported profiles from the
   current clean committed checkout into isolated Linux AVX2 engines, frozen
   inputs/runners, runnable configs and a hash receipt. The profile source ref
-  records provenance; minimum implementation commits must be ancestors. UCI
-  `LMR` selects `legacy` or `log_quiet`. Use
+  records provenance; minimum implementation commits must be ancestors. Use
   the prepared `launch.py` for verification, start and resume. Preparation and
   dry runs never authorize matches. See `search-experiments.md` for commands.
   Initial tagged profile files retain their historical pending-support notes;
@@ -81,11 +80,13 @@
   gated NMP because it has no per-player NMP selection. See
   `experiments/nmp-parameter-followup.md`; the historical SPRT finished
   game-cap inconclusive at 52,000 games and remains frozen.
-- Logarithmic LMR has independent `lmr_passed_pawn_policy` (`exclude_all` /
-  `exclude_rank_6_7`) and `lmr_pv_policy` (`exclude` / `subtract_one_before_clip` /
-  `subtract_one_after_clip`). Omission preserves the initial profile. The first
-  ordered legal move and root remain unreduced in all combinations. Policies
-  propagate through API, selfplay, UCI and preparation; legacy LMR ignores them.
+- The engine uses logarithmic quiet LMR, protects every passed pawn move,
+  and searches all promotions in quiescence. The first ordered legal move
+  and root remain unreduced. The selectable `LMRPVPolicy` values are
+  `exclude`, `subtract_one_before_clip` (default), and
+  `subtract_one_after_clip`. Historical profiles that select a retired
+  policy require their original executables and runners. UCI `Hash` sets
+  the TT size at runtime in MiB, with default 24 and range 1–1024.
   PV-before accepted H1 against `search-01-logquiet` at 120k and 480k
   nodes/move and at 10+0.1. See `lmr-log-quiet.md` for the evidence and
   the proposed PV-after comparison against the adopted profile.

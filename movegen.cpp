@@ -57,7 +57,6 @@ struct MoveSink {
     int count = 0;
     const LegalityContext* legal = nullptr;
     int limit = MAX_MOVES;
-    QsPromotionPolicy promotions = QsPromotionPolicy::All;
     bool full() const { return count == limit; }
 };
 
@@ -97,7 +96,6 @@ void genPawnMoves(const Position& pos, Color us, MoveSink& sink, bool noisyOnly)
                 };
                 for (Piece pr : promos) {
                     pushMove(sink, from, to, pr, false, false, false);
-                    if (sink.promotions == QsPromotionPolicy::QueenOnly) break;
                 }
             } else if (!noisyOnly) {
                 pushMove(sink, from, to, EMPTY, false, false, false);
@@ -121,7 +119,6 @@ void genPawnMoves(const Position& pos, Color us, MoveSink& sink, bool noisyOnly)
                     };
                     for (Piece pr : promos) {
                         pushMove(sink, from, cap, pr, false, false, false);
-                        if (sink.promotions == QsPromotionPolicy::QueenOnly) break;
                     }
                 } else {
                     pushMove(sink, from, cap, EMPTY, false, false, false);
@@ -198,8 +195,8 @@ void genKingMoves(const Position& pos, Color us, MoveSink& sink, bool noisyOnly)
     }
 }
 
-int genPseudoMoves(const Position& pos, Move* moves, bool noisyOnly, const LegalityContext* legal = nullptr, int limit = MAX_MOVES, QsPromotionPolicy promotions = QsPromotionPolicy::All) {
-    MoveSink sink{moves, 0, legal, limit, promotions};
+int genPseudoMoves(const Position& pos, Move* moves, bool noisyOnly, const LegalityContext* legal = nullptr, int limit = MAX_MOVES) {
+    MoveSink sink{moves, 0, legal, limit};
     Color us = pos.state.sideToMove;
 
     if (legal && (legal->checkers & (legal->checkers - 1))) {
@@ -251,9 +248,9 @@ int genLegalNoisyMoves(const Position& pos, Move* moves) {
     return genLegalPseudoMoves(pos, moves, true);
 }
 
-int genLegalQsMoves(const Position& pos, Move* moves, bool inCheck, QsPromotionPolicy policy) {
+int genLegalQsMoves(const Position& pos, Move* moves, bool inCheck) {
     LegalityContext legal(pos);
-    return genPseudoMoves(pos, moves, !inCheck, &legal, MAX_MOVES, policy);
+    return genPseudoMoves(pos, moves, !inCheck, &legal);
 }
 
 bool hasAnyLegalMove(const Position& pos) {

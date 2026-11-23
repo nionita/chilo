@@ -51,7 +51,7 @@ class Syzygy(unittest.TestCase):
     def test_uci_and_disable(self):
         # Drive the UCI wire directly; synchronous mode makes each go complete
         # before the following configuration command in this scripted session.
-        commands=['uci','setoption name SyzygySearchPolicy value legacy',
+        commands=['uci','setoption name SyzygyProbeLimit value 3',
                   f'setoption name SyzygyPath value {TABLES}','isready',
                   f'position fen {TRADE}','go depth 4',
                   'setoption name SyzygyPath value <empty>',f'position fen {TRADE}','go depth 4',
@@ -62,7 +62,6 @@ class Syzygy(unittest.TestCase):
         self.assertEqual(r.returncode,0,r.stderr)
         self.assertIn('option name SyzygyPath',r.stdout)
         self.assertIn('option name SyzygyProbeLimit type spin default 4 min 0 max 5',r.stdout)
-        self.assertIn('option name SyzygySearchPolicy type combo default root_dtz_wdl',r.stdout)
         chunks=r.stdout.split('bestmove ')
         def last_info(chunk):
             return [line.split() for line in chunk.splitlines() if line.startswith('info depth')][-1]

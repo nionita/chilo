@@ -39,7 +39,7 @@ def load_profile(path, weights_hash, source):
                 'reverse_futility_enabled', 'nmp_scheme'}
     if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy', 'rule50_eval_damping'}:
         raise ValueError('unsupported or missing search settings')
-    if (search['lmr_scheme'] not in ('legacy', 'log_quiet') or
+    if (search['lmr_scheme'] != 'log_quiet' or
         search['futility_margins_indexing'] != 'depth_1_first' or
         search['reverse_futility_enabled'] is not False):
         raise ValueError('unsupported search settings')
@@ -160,11 +160,11 @@ def policy_values(profile):
     if type(search.get('rule50_eval_damping', False)) is not bool:
         raise ValueError('rule50_eval_damping must be boolean')
     qs = search.get('qs_promotion_policy', 'all')
-    if qs not in ('all', 'queen_only'):
+    if qs != 'all':
         raise ValueError('unsupported QS promotion policy')
     pawn = search.get('lmr_passed_pawn_policy', 'exclude_all')
     pv = search.get('lmr_pv_policy', 'exclude')
-    if pawn not in ('exclude_all', 'exclude_rank_6_7') or pv not in (
+    if pawn != 'exclude_all' or pv not in (
             'exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
         raise ValueError('unsupported LMR policy')
     return {'qs_promotion_policy': qs, 'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
@@ -173,8 +173,7 @@ def policy_values(profile):
 def uci_options(profile):
     policy = policy_values(profile)
     return {**({'option.Rule50EvalDamping': str(profile['search']['rule50_eval_damping']).lower()}
-               if 'rule50_eval_damping' in profile['search'] else {}), 'option.QSPromotions': policy['qs_promotion_policy'], 'option.LMR': profile['search']['lmr_scheme'],
-            'option.LMRPassedPawnPolicy': policy['lmr_passed_pawn_policy'],
+               if 'rule50_eval_damping' in profile['search'] else {}),
             'option.LMRPVPolicy': policy['lmr_pv_policy']}
 
 
@@ -227,7 +226,7 @@ def qualify(binary, weights, profile):
     script += 'position startpos\ngo depth 5\nquit\n'
     result = subprocess.run([binary, '--weights', str(weights), '--sync-search'], input=script,
                             text=True, capture_output=True, check=True, timeout=60)
-    if ('option name LMR type combo' not in result.stdout or f'info string LMR {scheme}' not in result.stdout or
+    if (f'info string LMR {scheme}' not in result.stdout or
         nmp_diagnostic(profile) + '\n' not in result.stdout or
         'invalid ' in result.stdout or
         f"rule50_eval_damping {str(profile['search'].get('rule50_eval_damping', False)).lower()}" not in result.stdout or

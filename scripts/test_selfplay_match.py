@@ -106,7 +106,7 @@ class Matches(unittest.TestCase):
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
     def test_lmr_per_player_and_resume_contract(self):
-        self.config["players"][1]["parameters"]["lmr_scheme"] = "legacy"
+        self.config["players"][1]["parameters"]["lmr_pv_policy"] = "exclude"
         self.config["budget"]["nodes"] = 12000
         for player in self.config["players"]:
             player["parameters"]["futility_margins"] = []
@@ -118,7 +118,7 @@ class Matches(unittest.TestCase):
                 reductions[move["player"]] += move["lmr_reductions"]
                 self.assertLessEqual(move["lmr_researches"], move["lmr_reductions"])
                 if move["player"] == 1:
-                    self.assertEqual(move["lmr_in_check_reductions"], 0)
+                    self.assertEqual(move["lmr_pv_reductions"], 0)
         self.assertGreater(reductions[0], 0)
         self.assertGreater(reductions[1], 0)
         before = (self.root / "run/games.jsonl").read_bytes()
@@ -126,13 +126,13 @@ class Matches(unittest.TestCase):
         self.save()
         self.run_match(resume=True)
         self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())
-        self.config["players"][0]["parameters"]["lmr_scheme"] = "legacy"
+        self.config["players"][0]["parameters"]["lmr_pv_policy"] = "exclude"
         self.save()
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
     def test_lmr_policies_per_player_resume_and_validation(self):
         first = self.config['players'][0]['parameters']
-        first.update(lmr_scheme='log_quiet', lmr_passed_pawn_policy='exclude_rank_6_7',
+        first.update(lmr_scheme='log_quiet', lmr_passed_pawn_policy='exclude_all',
                      lmr_pv_policy='subtract_one_after_clip')
         self.save()
         self.run_match()
@@ -148,14 +148,15 @@ class Matches(unittest.TestCase):
         first['lmr_pv_policy'] = 'subtract_one_before_clip'
         self.save()
         self.assertIn('contract mismatch', self.run_match(resume=True, good=False).stderr)
-        for field in ('lmr_pv_policy','lmr_passed_pawn_policy'):
-            first[field] = 'invalid'
+        for field, retired in (('lmr_pv_policy', 'invalid'), ('lmr_passed_pawn_policy', 'exclude_rank_6_7'),
+                               ('qs_promotion_policy', 'queen_only')):
+            first[field] = retired
             self.save()
-            self.assertIn('invalid lmr_', self.run_match(good=False).stderr)
-            first[field] = 'exclude' if field == 'lmr_pv_policy' else 'exclude_all'
+            self.assertIn(field, self.run_match(good=False).stderr)
+            del first[field]
 
     def test_lmr_validation(self):
-        for value in ("unknown", "", 1, True, None, []):
+        for value in ("legacy", "unknown", "", 1, True, None, []):
             with self.subTest(value=value):
                 self.config["players"][0]["parameters"]["lmr_scheme"] = value
                 self.save()

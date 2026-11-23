@@ -170,19 +170,13 @@ Settings settings(const fs::path& path) {
         require(damping.is_boolean(),"rule50_eval_damping must be boolean");
         s.players[i].parameters.rule50EvalDamping=damping.get<bool>();
         const auto qs=parameters.value("qs_promotion_policy",json("all"));
-        require(qs.is_string() && (qs=="all" || qs=="queen_only"),"invalid qs_promotion_policy");
-        s.players[i].parameters.qsPromotionPolicy=qs=="all" ? QsPromotionPolicy::All : QsPromotionPolicy::QueenOnly;
-        const auto lmr=parameters.value("lmr_scheme",json(
-            chilo_search_detail::lmrSchemeName(s.players[i].parameters.lmrScheme)));
-        require(lmr.is_string() && (lmr=="legacy" || lmr=="log_quiet"),
-                "lmr_scheme must be legacy or log_quiet");
-        s.players[i].parameters.lmrScheme=lmr=="log_quiet" ? LmrScheme::LogQuiet : LmrScheme::Legacy;
-        const auto pawnPolicy=parameters.value("lmr_passed_pawn_policy",json(
-            chilo_search_detail::lmrPassedPawnPolicyName(s.players[i].parameters.lmrPassedPawnPolicy)));
+        require(qs=="all","qs_promotion_policy must be all");
+        const auto lmr=parameters.value("lmr_scheme",json("log_quiet"));
+        require(lmr=="log_quiet","lmr_scheme must be log_quiet");
+        const auto pawnPolicy=parameters.value("lmr_passed_pawn_policy",json("exclude_all"));
+        require(pawnPolicy=="exclude_all","lmr_passed_pawn_policy must be exclude_all");
         const auto pvPolicy=parameters.value("lmr_pv_policy",json(
             chilo_search_detail::lmrPvPolicyName(s.players[i].parameters.lmrPvPolicy)));
-        require(pawnPolicy.is_string() && chilo_search_detail::parseLmrPassedPawnPolicy(
-            pawnPolicy.get<std::string>(),s.players[i].parameters.lmrPassedPawnPolicy),"invalid lmr_passed_pawn_policy");
         require(pvPolicy.is_string() && chilo_search_detail::parseLmrPvPolicy(
             pvPolicy.get<std::string>(),s.players[i].parameters.lmrPvPolicy),"invalid lmr_pv_policy");
         const auto model=parameters.value("reverse_futility_margin_model",json("linear"));

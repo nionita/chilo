@@ -482,7 +482,7 @@ int main(int argc, char** argv) {
                 }
                 SearchLimits searchLimits{options.depth, options.movetimeMs, nullptr, nullptr};
                 searchLimits.parameters.rule50EvalDamping = options.rule50EvalDamping;
-                searchLimits.parameters.syzygySearchPolicy = SyzygySearchPolicy::Legacy;
+                searchLimits.syzygyWdlOnly = true;
                 searchLimits.useSyzygy = syzygyAvailable();
                 searchLimits.minSampleDepth = options.minSampleDepth;
                 searchLimits.collectRootMoveResults = ply < options.samplePlies;

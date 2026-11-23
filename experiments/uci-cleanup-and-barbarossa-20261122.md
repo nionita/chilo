@@ -2,11 +2,10 @@
 
 ## UCI cleanup
 
-The shared-table DTZ+WDL adoption is integrated on `develop` at `c168393`.
-That revision exposes `SyzygyPath` and `SyzygyProbeLimit` and retains the
-historical search policy selectors. The cleanup was implemented separately on
-`exp/uci-option-cleanup` at `5bc25d0`. The cleanup commit is outside
-`develop` at this checkpoint.
+The shared-table DTZ+WDL adoption entered `develop` at `c168393`. That
+revision exposed `SyzygyPath` and `SyzygyProbeLimit` alongside the historical
+search policy selectors. The operator approved merging the cleanup from
+`exp/uci-option-cleanup` (`5bc25d0`) into `develop` on 2026-11-23.
 
 The cleanup fixes logarithmic quiet LMR, excludes all passed-pawn moves from
 reductions, and keeps all quiescence promotions. Tablebase-enabled play uses
@@ -108,24 +107,46 @@ contains the receipt, launcher log, PGN and the eval-drop report.
 | `run/games.pgn` | `2067718e88747ce62901524e7dab866fe03b1e7b6a3238e3abfcbf12c7f9d7e5` |
 | `chilo-eval-drops.tsv` | `87c7c6d53cef8e4a263f1a0c07e30782b5c1693512fc881d3d60b90b71e7a204` |
 
-## 400-game match, November 22
+## 400-game match, November 22–23
 
-The second match uses cleanup commit `5bc25d0` and the same Barbarossa
-binary at 60+1, 200 color-swapped pairs, two concurrent games, 64 MiB hash
-per engine and no adjudication. Chilo uses its embedded net and search
-defaults, with `SyzygyPath=/home/nicu/Tune/syzygy/3-5-piece` and the default
-four-piece limit. It uses the same opening book with seed `20261122`.
-Detached launch, concurrent games and autosave were verified. The match was
-in progress when this record was written.
+Chilo-cleanup (`5bc25d0`) played the same Barbarossa `0.9.0-r90e` binary
+at 60+1, with two concurrent games, 64 MiB hash per engine and no
+adjudication. Chilo used its embedded g4t4 net, search defaults,
+`SyzygyPath=/home/nicu/Tune/syzygy/3-5-piece` and the default four-piece
+limit. Fastchess sampled `openings.epd` with seed `20261122`.
+
+The fixed-length match finished all 400 games (200 color-swapped pairs) on
+November 23 in **13:46:49**, with all PGN terminations marked normal.
+The saved log, PGN and autosave agree on the result.
+
+| Metric | Chilo vs Barbarossa |
+|---|---:|
+| Score | 149.5/400 (37.38%) |
+| Wins / losses / draws | 79 / 180 / 141 |
+| Elo | −89.67 ±27.52 |
+| Normalized Elo | −116.20 ±34.05 |
+| LOS | 0.00% |
+| Pentanomial (0–2) | `[42, 58, 65, 29, 6]` |
+| Fastchess DrawRatio | 32.50% |
+| Game draw rate | 35.25% |
+| PairsRatio | 0.35 |
+| WL/DD Ratio | 1.41 |
 
 The run is accessible at
 `~/fastchess/matches/chilo-cleanup-vs-barbarossa-60plus1-400-20261122/`.
 This is a link to the original
 `/home/nicu/Sources/chilo/build/chilo-cleanup-vs-barbarossa-60plus1-400-20261122/`
-directory used in the saved resume paths. The receipt SHA-256 is
-`0e00bdbcc26c397136a0b196ff679e0eda3781c65efa18fbc3ec484b865aef93`.
-Follow `launcher.log`. The PGN is `run/games.pgn` and the autosave is
-`run/fastchess_state.json`.
+directory used in the saved resume paths.
 
-Both Barbarossa runs are external-engine benchmarks. The adopted tablebase
-policy's matched-control evidence is in the [four-piece adoption record](syzygy-01-dtz-wdl-shared-tt4.md).
+| File | SHA-256 |
+|---|---|
+| `match-receipt.json` | `0e00bdbcc26c397136a0b196ff679e0eda3781c65efa18fbc3ec484b865aef93` |
+| `launcher.log` | `c858a3977e0a7b1cf885c006b4426516f311d1f9d6865d1bb20e68dcad9de187` |
+| `run/games.pgn` | `15c2d82802a0a4756b4c67c2e9bd0f6f86aa882a09415ea702c294cd1575e3cf` |
+| `run/fastchess_state.json` | `45100ad2d5cf8e09cf851f5472b4498032413103ba898b548e5fd33014375413` |
+
+The 400 games exercise the simplified UCI build at `Hash=64` and measure
+its performance against Barbarossa. Estimating the cleanup's Elo effect
+would require a matched comparison between the pre-cleanup and cleanup
+Chilo builds. The adopted tablebase policy's matched-control evidence is
+in the [four-piece adoption record](syzygy-01-dtz-wdl-shared-tt4.md).

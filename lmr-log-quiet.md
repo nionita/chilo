@@ -1,5 +1,9 @@
 # Logarithmic quiet-move LMR experiment
 
+The commands and policy selections below record the original experiments.
+Current builds use logarithmic quiet LMR with all passed pawn moves protected.
+Use the frozen binaries for comparisons involving a retired policy.
+
 This record describes the defaults in effect during the experiments below.
 See `search-experiments.md` for the current `develop` defaults.
 

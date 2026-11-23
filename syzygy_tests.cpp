@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
             require(syzygyOutcome(wdl)==0,"rule50 draw category");
         require(syzygyOutcome(SyzygyWdl::Win)==1 && syzygyOutcome(SyzygyWdl::Loss)==-1,"decisive mapping");
         SearchLimits limits{4,0,nullptr,nullptr};limits.useSyzygy=true;limits.collectBestMoveLeaf=true;
-        limits.parameters.syzygySearchPolicy=SyzygySearchPolicy::Legacy;
+        limits.syzygyWdlOnly = true;
         SearchContext context;
         const char* trade="r7/8/8/4k3/8/2K5/8/Q7 w - - 0 1";
         p=parseFEN(trade);const auto before=positionToFEN(p);const auto hash=p.state.hashKey;
