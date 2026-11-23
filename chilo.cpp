@@ -515,7 +515,10 @@ int main(int argc, char** argv) {
                 std::cout << "info string LMR log_quiet passed_pawn_policy exclude_all"
                           << " rule50_eval_damping " << (uciParameters.rule50EvalDamping ? "true" : "false")
                           << " qs_promotions all"
-                          << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
+                          << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy);
+                if constexpr (CHILO_LMR_DEPTH_SCALING)
+                    std::cout << " depth_scaling log2_anchor8_coefficient0.25";
+                std::cout << "\n" << std::flush;
             }
             Position searchPos = currentPos;
             if (syncSearch) {

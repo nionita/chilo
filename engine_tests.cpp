@@ -1618,9 +1618,17 @@ int testLogQuietLmr() {
     }
     for (auto pvPolicy : {LmrPvPolicy::Exclude, LmrPvPolicy::SubtractOneBeforeClip,
                           LmrPvPolicy::SubtractOneAfterClip}) {
-        for (int depth = 3; depth <= 12; ++depth) {
+        for (int depth = 3; depth <= MAX_SEARCH_DEPTH; ++depth) {
             for (int w = 0; w < MAX_MOVES; ++w) {
-                const int nominal = logQuietReductions[w];
+                const double multiplier = CHILO_LMR_DEPTH_SCALING && depth > 8
+                    ? 1.0 + 0.25 * std::log2(depth / 8.0)
+                    : 1.0;
+                const int nominal = static_cast<int>(std::lround(5.5 * std::log1p(w / 25.0) * multiplier));
+                if (logQuietNominalReduction(depth, w) != nominal) {
+                    std::cout << "  FAIL (nominal reduction at depth " << depth
+                              << ", quiet index " << w << ")\n";
+                    return 1;
+                }
                 const int cap = depth - 2;
                 const int expected = pvPolicy == LmrPvPolicy::Exclude ? 0 :
                     pvPolicy == LmrPvPolicy::SubtractOneBeforeClip ? std::min(std::max(0,nominal-1),cap) :
