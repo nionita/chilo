@@ -114,6 +114,43 @@ and results are in `verified-holdout.json`. The previous frozen control, 0.25 / 
 build across 48 replays. Invalid numeric startup arguments were rejected.
 Engine, search-entry, UCI and state-validating perft checks passed.
 
+## 60+1 against Barbarossa
+
+The two candidates played 16 games each on the same eight openings and
+colors (seed `1903753307`). The 0.40 / 10 profile scored **7/16**
+(4 wins, 6 losses, 6 draws). The 0.55 / 8 profile scored **5/16**
+(3 wins, 9 losses, 4 draws). Both runs ended normally.
+
+The profiles' mean PGN depths were 14.81 and 15.15. On 46 turns with the
+same complete game history they were 12.11 and 12.15. The stronger
+scaling was deeper eight times and shallower five times. Above 12 pieces
+the means were 13.09 and 12.81, with Barbarossa at 14.83 and 14.31,
+respectively. The higher overall mean from 0.55 / 8 does not establish a
+depth gain on matching positions.
+
+A reference screen of 941 eligible Chilo turns in the 15 losses retained
+seven errors at 100k and 500k Stockfish nodes. Six remained above the same
+threshold at 2M. In round 4 with White and round 6 with White, both
+profiles and the no-scaling control still selected the game error at 4×
+the original node budget. Their PVs ended in twofold repetition even
+though Barbarossa had a stronger continuation. With the same budget rooted
+after `17.Nb5`, all three chose `...g5` and scored Chilo −208 cp.
+Rooting after `14.Be3` in round 6 gave Chilo −502. In round 8 with White,
+all three reached depth 14 at the same raised node cap. The 0.40 / 10
+profile found `Nd3`, the control found `Qe2`, and 0.55 / 8 retained
+`Nc2`. The 2M reference valued those choices at −112, −67 and −204 cp.
+
+Keep 0.40 / 10 as the better of these two candidates for further testing
+on this evidence. There was no timed control on this book, and the match
+sample is too small to estimate an Elo gain. The game replays identify
+opponent deviations from optimistic draw lines for follow-up.
+
+The separate PGNs and receipts are under
+`~/fastchess/matches/lmr-depth-barbarossa-60plus1-8pairs-20261123/`.
+The detailed report, PGN depth counts, reference screening, and same-history
+replays are under `build/lmr-depth-barbarossa-mini-analysis-20261123/`
+in the main workspace.
+
 ## Reproduction
 
 From this topic checkout:
