@@ -151,6 +151,30 @@ The detailed report, PGN depth counts, reference screening, and same-history
 replays are under `build/lmr-depth-barbarossa-mini-analysis-20261123/`
 in the main workspace.
 
+## Three-way 60+1 pilot
+
+All three profiles used the same executable from `855b96c`, embedded g4t4,
+64 MiB Hash, four-piece Syzygy and one engine thread. Each pairing played
+the same eight freshly drawn starts with colors swapped (seed `119657956`),
+with two concurrent games and sequential pairings. All 48 games finished
+normally. The PGNs, opening order, args, autosaves and hashes were verified.
+
+| First profile vs second | First score | Wins / losses / draws | Mean reported depths, first / second |
+|---|---:|---:|---:|
+| 0.40 / 10 vs scaling off | 8/16 (50.0%) | 4 / 4 / 8 | 15.75 / 15.43 |
+| 0.55 / 8 vs scaling off | 7.5/16 (46.9%) | 4 / 5 / 7 | 14.71 / 14.80 |
+| 0.40 / 10 vs 0.55 / 8 | 8.5/16 (53.1%) | 5 / 4 / 7 | 14.42 / 14.28 |
+
+Scaling off and 0.40 / 10 tied on 16.5/32 overall. The 0.55 / 8 profile
+scored 15/32. The two differences were half a point apiece in games
+sharing the same small book. The pilot leaves both the possible gain from
+0.40 / 10 and the possible penalty from 0.55 / 8 unresolved. Mean reported
+depths include positions that diverged during play. Retain scaling off as
+the baseline and 0.40 / 10 as the candidate for a larger matched test.
+
+The separate PGNs, autosaves, receipts and final standings are under
+`~/fastchess/matches/lmr-depth-round-robin-60plus1-8pairs-20261123/`.
+
 ## Reproduction
 
 From this topic checkout:
