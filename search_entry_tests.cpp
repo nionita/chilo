@@ -3,6 +3,7 @@
 #include "engine.h"
 #include <cstdlib>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string>
 
@@ -108,6 +109,71 @@ void testHorizonTt() {
         require(tb ? probeCalls == 1 : probeCalls == 0, "TB must precede horizon TT cutoff");
     }
 }
+// Exhaust all legal recaptures on the target square. Each side can stop
+// exchanging, as in SEE. This uses move generation instead of SEE's attack map.
+int legalRecaptureGain(Position& pos, int target) {
+    Move moves[MAX_MOVES];
+    const int count = genLegalNoisyMoves(pos, moves);
+    int best = 0;
+    for (int i = 0; i < count; ++i) {
+        const Move move = moves[i];
+        if (move.to() != target || !isCaptureMove(pos, move)) continue;
+        const int gain = moveValueGuess(capturedPieceForMove(pos, move)) + promotionGain(move);
+        UndoState state;
+        doMove(pos, move, state);
+        best = std::max(best, gain - legalRecaptureGain(pos, target));
+        undo(pos, move, state);
+    }
+    return best;
+}
+
+void testSeePruningPredicate() {
+    // A synthetic knight pin and two positions from the depth-2 loss replay.
+    for (const auto& [fen, notation] : {
+            std::pair{"4k3/4n3/8/5p2/8/8/2B5/K3R3 w - - 0 1", "c2f5"},
+            std::pair{"3rr3/5p1k/1ppq2p1/p1n4p/P1Pb3P/B4BP1/2Q2P1K/3R1R2 w - - 1 18", "f3h5"},
+            std::pair{"6R1/p3Q3/1p2r1p1/4kp2/3p4/7P/6K1/2q5 w - - 8 46", "g8g6"}}) {
+        auto pos = parseFEN(fen);
+        Move move;
+        require(parseUCIMove(pos, notation, move), "pinned recapture fixture");
+        auto child = pos;
+        UndoState state;
+        doMove(child, move, state);
+        const int gain = moveValueGuess(capturedPieceForMove(pos, move)) + promotionGain(move);
+        const int reference = gain - legalRecaptureGain(child, move.to());
+        require(reference == 100, "legal exchange oracle wins the pawn");
+        require(staticExchangeEval(pos, move) == reference,
+                "SEE must not count a recapture that exposes its own king");
+        require(staticExchangeEvalIsNonNegative(pos, move),
+                "fast SEE must retain a capture whose only recapturer is pinned");
+    }
+
+    // Exercise both the acceptance shortcut and its full-SEE fallback on
+    // legitimate moves from deterministic games, with either color to move.
+    std::mt19937 random(20261124);
+    size_t nonnegative = 0, negative = 0;
+    for (int game = 0; game < 16; ++game) {
+        auto pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        for (int ply = 0; ply < 64; ++ply) {
+            Move moves[MAX_MOVES];
+            const int count = genLegalMoves(pos, moves);
+            if (count == 0) break;
+            for (int i = 0; i < count; ++i) {
+                const Move move = moves[i];
+                if (!isCaptureMove(pos, move) && move.promotion() == EMPTY) continue;
+                const bool nonnegativeSee = staticExchangeEval(pos, move) >= 0;
+                require(staticExchangeEvalIsNonNegative(pos, move) == nonnegativeSee,
+                        "fast SEE and full SEE disagree on a legal tactical move");
+                if (nonnegativeSee) ++nonnegative;
+                else ++negative;
+            }
+            UndoState state;
+            doMove(pos, moves[random() % static_cast<unsigned>(count)], state);
+        }
+    }
+    require(negative >= 100 && nonnegative >= 100, "SEE corpus must cover both signs");
+}
+
 void testQuiescenceStalemate() {
     auto parent = parseFEN("k7/8/2K5/1Q6/8/8/6PP/8 w - - 0 1");
     Move move{};
@@ -396,7 +462,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

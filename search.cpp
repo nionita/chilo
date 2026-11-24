@@ -289,17 +289,17 @@ int seeGain(SeeState& state, int sq, Color side, Piece targetPiece) {
         removeSeePiece(state, side, attacker, fromSq);
         addSeePiece(state, side, occupant, sq);
 
-        bool legalKingCapture = true;
-        if (pt(attacker) == 6 && attackersToSquare(state, sq, defendingSide) != 0) legalKingCapture = false;
+        const auto king = state.pieces[side][pieceTypeIndex(pieceFor(side, 5))];
+        const bool legalCapture = king != 0 && attackersToSquare(state, __builtin_ctzll(king), defendingSide) == 0;
 
         int gain = 0;
-        if (legalKingCapture) gain = std::max(0, immediateGain - seeGain(state, sq, defendingSide, occupant));
+        if (legalCapture) gain = std::max(0, immediateGain - seeGain(state, sq, defendingSide, occupant));
 
         removeSeePiece(state, side, occupant, sq);
         addSeePiece(state, side, attacker, fromSq);
         addSeePiece(state, defendingSide, targetPiece, sq);
 
-        if (legalKingCapture) return gain;
+        if (legalCapture) return gain;
         attackers &= ~bitAt(fromSq);
     }
     return 0;
