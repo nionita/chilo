@@ -83,3 +83,47 @@ out=build/barbarossa-qs-stalemate-replay
 /home/nicu/Sources/chilo/.venv/bin/python "$out/replay.py" \
   "$out" build/stalemate-nofut/release-avx2/chilo
 ```
+
+## Follow-up SEE and checked-node audit
+
+The QS fast predicate agreed with full SEE on the audited captures. Both
+original paths could count illegal recaptures by absolutely pinned pieces.
+For example, in `4k3/4n3/8/5p2/8/8/2B5/K3R3 w - - 0 1`, SEE returned
+−230 for `Bxf5` because it counted `...Nxf5`. The knight on e7 cannot
+leave the e-file. An independent exchange calculation that enumerates
+legal recaptures returns +100. The corrected SEE checks whether each
+recapture leaves its own king safe.
+
+The differential used 2,926 legal captures across the 2,049 positions in
+the earlier Barbarossa replay and the synthetic knight-pin fixture. The
+original SEE sign disagreed with the legal-exchange calculation three
+times. All three were falsely negative, including two game positions.
+The corrected SEE sign agreed throughout this corpus. The direct
+regression covers all three pins. A deterministic legal-game test also
+compares the fast predicate with the full SEE sign for both colors.
+
+Checked QS already guarded stand pat, SEE pruning and delta pruning.
+The horizon TT and tablebase entry cutoffs could still return before
+searching an evasion. Checked QS now enters the evasion search directly.
+Ordinary beta cutoffs can happen after an evasion has been searched.
+Checkmate, repetition, the fifty-move rule and interruption retain their
+dedicated handling. An interrupted checked node no longer returns a
+static score or publishes a leaf.
+
+The checked-node test observes the moves actually made at the checked
+position. Under a fail-low scout window it requires the full set of legal
+evasions, including a negative-SEE capture and a quiet block. It also
+covers a seeded horizon TT entry, a tablebase shortcut, a beta cutoff
+after a searched evasion, checkmate and cancellation. The early TT return
+and pinned knight both reproduced as regression failures before their
+respective fixes.
+
+Release and state-validating search-entry and engine tests passed with
+the Syzygy fixtures. State-validating perft still returned 197,281 at
+start-position depth 4 and 97,862 at Kiwipete depth 3. The delta margin
+is 200 and the requested margin audit was conditional on finding no bug.
+This audit verified the in-check delta bypass. It did not retune or
+measure the margin outside check.
+
+The corpus, audit source, before/after output and validation logs are in
+`build/barbarossa-qs-audit/`.

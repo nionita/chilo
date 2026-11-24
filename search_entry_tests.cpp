@@ -7,17 +7,20 @@
 #include <stdexcept>
 #include <string>
 
+void countedDoMove(Position&, const Move&, UndoState&);
 int countedEvaluate(const Position&);
 int countedAccumulatorEvaluate(const Position&, const NnueAccumulator&);
 void countedInitAccumulator(const Position&, NnueAccumulator&);
 bool countedSyzygyEligible(const Position&);
 SyzygyWdl countedSyzygyProbe(const Position&);
+#define doMove countedDoMove
 #define evaluate countedEvaluate
 #define evaluateWithAccumulator countedAccumulatorEvaluate
 #define initNnueAccumulator countedInitAccumulator
 #define syzygyEligible countedSyzygyEligible
 #define probeSyzygyWdl countedSyzygyProbe
 #include "search.cpp"
+#undef doMove
 #undef evaluate
 #undef evaluateWithAccumulator
 #undef initNnueAccumulator
@@ -28,8 +31,13 @@ namespace {
 int evalCalls = 0, initCalls = 0, eligibilityCalls = 0, probeCalls = 0;
 bool forceEligible = false, inspectHistory = false, stopOnEval = false;
 int resetEvaluations = 0;
+bool observeCheckedQs = false;
+uint64_t checkedQsKey = 0;
+int checkedQsEvalCalls = 0, checkedQsTbCalls = 0;
+std::vector<uint32_t> checkedQsMoves;
 void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
 void inspectEvalHistory(const Position& pos) {
+    if (observeCheckedQs && pos.state.hashKey == checkedQsKey) ++checkedQsEvalCalls;
     if (stopOnEval) activeSearch->stopRequested.store(true);
     if (!inspectHistory) return;
     require(activeSearch->drawHistory[activeSearch->lastValid] == pos.state.hashKey,
@@ -52,7 +60,7 @@ void setup(const Position& p, bool tb = false) {
     activeSearch->searchParameters = SearchParameters{};
     activeSearch->isolateTranspositionTable = false;
     forceEligible = tb;
-    inspectHistory = stopOnEval = false;
+    inspectHistory = stopOnEval = observeCheckedQs = false;
     resetDrawHistory(p);
     counters();
 }
@@ -222,6 +230,69 @@ void testMateAndEscapableCheck() {
         require(evalCalls == 0 && eligibilityCalls == 0 && probeCalls == 0, "boundary must avoid NNUE and TB");
     }
 }
+void testCheckedQuiescenceEvasions() {
+    auto checked = parseFEN("7k/8/8/p7/Qb6/5N2/8/4K3 w - - 0 1");
+    require(inCheck(checked, WHITE), "checked QS fixture");
+    Move legal[MAX_MOVES], sacrifice, block;
+    const int count = genLegalMoves(checked, legal);
+    require(parseUCIMove(checked, "a4b4", sacrifice) && staticExchangeEval(checked, sacrifice) < 0,
+            "fixture includes a negative-SEE capture evasion");
+    require(parseUCIMove(checked, "f3d2", block) && !isCaptureMove(checked, block),
+            "fixture includes a quiet interposition");
+    std::vector<uint32_t> expected;
+    for (int i = 0; i < count; ++i) expected.push_back(legal[i].bits);
+    std::sort(expected.begin(), expected.end());
+
+    const auto observe = [&](bool tables) {
+        setup(checked, tables);
+        checkedQsKey = checked.state.hashKey;
+        checkedQsEvalCalls = checkedQsTbCalls = 0;
+        checkedQsMoves.clear();
+        observeCheckedQs = true;
+    };
+    for (int depth : {-1, 0}) {
+        observe(false);
+        if (depth == 0) storeTT(searchTTKey(checked), 10, 1, 1234, TT_EXACT, Move{});
+        SearchLeaf leaf;
+        SearchStats stats{};
+        // Even a high alpha must allow the losing capture and quiet block.
+        enter(checked, depth, leaf, stats, 10001, 10000);
+        std::sort(checkedQsMoves.begin(), checkedQsMoves.end());
+        require(checkedQsMoves == expected, "checked QS must search every evasion without a beta cutoff");
+        require(checkedQsEvalCalls == 0 && stats.qcheckNodes > 0, "checked QS must not evaluate stand pat");
+    }
+
+    observe(false);
+    SearchLeaf leaf;
+    SearchStats stats{};
+    enter(checked, -1, leaf, stats, -10000);
+    require(checkedQsMoves.size() == 1 && stats.qcheckNodes > 0 && checkedQsEvalCalls == 0,
+            "checked QS must search an evasion before an ordinary beta cutoff");
+
+    observe(true);
+    SearchStats tableStats{};
+    // The tablebase spy returns a win; the original entry would exit without making a move.
+    enter(checked, -1, leaf, tableStats, -10000);
+    require(!checkedQsMoves.empty() && checkedQsTbCalls == 0 && checkedQsEvalCalls == 0,
+            "checked QS must bypass tablebase cutoffs and stand pat at the checked node");
+
+    observe(false);
+    activeSearch->stopRequested.store(true);
+    leaf.valid = true;
+    SearchStats stoppedStats{};
+    require(enter(checked, -1, leaf, stoppedStats) == -INF_SCORE && !leaf.valid &&
+            checkedQsMoves.empty() && checkedQsEvalCalls == 0,
+            "interrupted checked QS must abort without returning a static score");
+    observeCheckedQs = false;
+
+    auto mate = parseFEN("7k/5K2/8/8/8/8/8/7R b - - 0 1");
+    setup(mate);
+    SearchStats mateStats{};
+    require(enter(mate, -1, leaf, mateStats) == -SEARCH_MATE_SCORE + 1 &&
+            leaf.valid && leaf.terminal && leaf.inCheck && evalCalls == 0,
+            "checked QS returns checkmate without evaluating a position with no evasions");
+}
+
 void testQuiescenceHistory() {
     auto p = parseFEN("7k/8/5K2/8/8/8/8/7R b - - 10 1");
     setup(p);
@@ -244,10 +315,10 @@ void testQuiescenceHistory() {
 
     }
     DrawHistoryState after{};
-    // Captures and quiet promotions reset the boundary; no earlier occurrence
-    // may cut off their child. Also exercise sibling/evasion history restoration.
+    // Captures and quiet promotions reset the boundary. The first child is
+    // out of check so the stopped search can still exercise its static leaf.
     for (bool stopped : {false, true}) for (const char* fen : {"7k/r7/8/8/8/8/8/R1K5 w - - 10 1",
-                            "7k/P7/8/8/8/8/8/2K5 w - - 10 1"}) {
+                            "8/P6k/8/8/8/8/8/2K5 w - - 10 1"}) {
         p = parseFEN(fen); setup(p); inspectHistory = true; stopOnEval = stopped;
         const auto initial = positionToFEN(p); const auto h = getDrawHistoryState();
         SearchLeaf retained; SearchStats st{}; enter(p, -1, retained, st);
@@ -452,17 +523,25 @@ void testDtzTransitionWdl() {
 
 }
 
+void countedDoMove(Position& pos, const Move& move, UndoState& state) {
+    if (observeCheckedQs && pos.state.hashKey == checkedQsKey) checkedQsMoves.push_back(move.bits);
+    doMove(pos, move, state);
+}
 int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
 int countedAccumulatorEvaluate(const Position& pos, const NnueAccumulator& acc) {
     ++evalCalls; inspectEvalHistory(pos); return evaluateWithAccumulator(pos, acc);
 }
 void countedInitAccumulator(const Position& pos, NnueAccumulator& acc) { ++initCalls; initNnueAccumulator(pos, acc); }
 bool countedSyzygyEligible(const Position& pos) { ++eligibilityCalls; return forceEligible || syzygyEligible(pos); }
-SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::Win; }
+SyzygyWdl countedSyzygyProbe(const Position& pos) {
+    if (observeCheckedQs && pos.state.hashKey == checkedQsKey) ++checkedQsTbCalls;
+    ++probeCalls;
+    return SyzygyWdl::Win;
+}
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testCheckedQuiescenceEvasions(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

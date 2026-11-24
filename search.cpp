@@ -858,17 +858,25 @@ int quiescenceTerminalScore(const Position& pos, int ply, bool checked, SearchLe
     return score;
 }
 
-int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf);
+int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, bool inCheckNow,
+                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf);
 int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
                uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf, bool probeHorizonTt = false) {
     int drawScore = 0;
     if (searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
+    const bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     if (shouldStop()) {
+        if (inCheckNow) {
+            if (leaf) leaf->valid = false;
+            return alpha;
+        }
         int score = evaluateSearchPosition(pos, nnueState, nnuePly);
-        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
+        setLeaf(leaf, pos, score, false, false);
         return score;
     }
+    // A live checked node must establish its bound by searching evasions.
+    if (inCheckNow)
+        return quiescenceBody(pos, nnueState, ply, nnuePly, true, alpha, beta, nodes, stats, leaf);
     const auto bounds = tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, true);
     if (bounds.cutoff) return bounds.score;
     // Preserve alpha-beta's non-PV horizon TT cutoffs, after entry/TB checks.
@@ -877,21 +885,20 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
     bool ttHit = false;
     if (probeHorizonTt && probeTT(searchTTKey(pos), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
         if (!hasAnyLegalMove(pos))
-            return quiescenceTerminalScore(pos, ply, inCheck(pos, pos.state.sideToMove), leaf);
+            return quiescenceTerminalScore(pos, ply, false, leaf);
         if (leaf) leaf->valid = false;
         return std::clamp(ttScore, bounds.lower, bounds.upper);
     }
-    int score = quiescenceBody(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf);
+    int score = quiescenceBody(pos, nnueState, ply, nnuePly, false, alpha, beta, nodes, stats, leaf);
     int bounded = std::clamp(score, bounds.lower, bounds.upper);
     if (bounded != score && leaf) leaf->valid = false;
     return bounded;
 }
 
-int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
+int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, bool inCheckNow,
+                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
     countNode(nodes);
     stats.qnodes++;
-    bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     if (inCheckNow) stats.qcheckNodes++;
     else stats.qnormalNodes++;
     int standPat = 0;
