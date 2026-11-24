@@ -135,6 +135,36 @@ int legalRecaptureGain(Position& pos, int target) {
     return best;
 }
 
+void testSeeShortcutBoundaries() {
+    struct Fixture {
+        const char* name;
+        const char* fen;
+        const char* move;
+        int gainVersusOccupant;
+        int expectedSee;
+    };
+    const Fixture fixtures[] = {
+        {"favorable capture with a recapture", "4k3/8/2p5/3r4/4P3/8/8/4K3 w - - 0 1", "e4d5", 1, 400},
+        {"equal exchange", "8/8/8/8/8/4k3/4r3/4R1K1 w - - 0 1", "e1e2", 0, 0},
+        {"small gain with no recapture", "4k3/8/8/8/8/8/4p3/4R1K1 w - - 0 1", "e1e2", -1, 100},
+        {"poisoned capture", "8/8/8/8/7b/4k3/4r3/4Q1K1 w - - 0 1", "e1e2", -1, -400},
+        {"black promotion recapture", "7k/8/8/8/8/8/5p2/K5qR w - - 0 1", "h1g1", 1, -400},
+        {"white promotion recapture", "k5Qr/5P2/8/8/8/8/8/7K b - - 0 1", "h8g8", 1, -400},
+    };
+    for (const auto& fixture : fixtures) {
+        const auto pos = parseFEN(fixture.fen);
+        Move move;
+        require(parseUCIMove(pos, fixture.move, move), fixture.name);
+        const auto info = makeSeeMoveInfo(pos, move);
+        const int difference = info.gain - info.occupyingValue;
+        require((difference > 0) - (difference < 0) == fixture.gainVersusOccupant, fixture.name);
+        const int full = staticExchangeEval(pos, move);
+        require(full == fixture.expectedSee, fixture.name);
+        if (staticExchangeEvalIsNonNegative(pos, move) != (full >= 0))
+            throw std::runtime_error(std::string("fast SEE sign mismatch: ") + fixture.name);
+    }
+}
+
 void testSeePruningPredicate() {
     // A synthetic knight pin and two positions from the depth-2 loss replay.
     for (const auto& [fen, notation] : {
@@ -541,7 +571,7 @@ SyzygyWdl countedSyzygyProbe(const Position& pos) {
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testCheckedQuiescenceEvasions(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testSeeShortcutBoundaries(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testCheckedQuiescenceEvasions(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }
