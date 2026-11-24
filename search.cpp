@@ -852,6 +852,12 @@ TbBounds tablebaseBounds(Position& pos, int ply, int alpha, int beta, uint64_t& 
     return bounds;
 }
 
+int quiescenceTerminalScore(const Position& pos, int ply, bool checked, SearchLeaf* leaf) {
+    const int score = checked ? terminalScore(pos, ply) : 0;
+    setLeaf(leaf, pos, score, checked, true);
+    return score;
+}
+
 int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
                uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf);
 int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
@@ -870,6 +876,8 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
     int ttScore = 0;
     bool ttHit = false;
     if (probeHorizonTt && probeTT(searchTTKey(pos), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+        if (!hasAnyLegalMove(pos))
+            return quiescenceTerminalScore(pos, ply, inCheck(pos, pos.state.sideToMove), leaf);
         if (leaf) leaf->valid = false;
         return std::clamp(ttScore, bounds.lower, bounds.upper);
     }
@@ -892,6 +900,8 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     if (!inCheckNow) {
         standPat = evaluateSearchPosition(pos, nnueState, nnuePly);
         if (standPat >= beta) {
+            if (!hasAnyLegalMove(pos))
+                return quiescenceTerminalScore(pos, ply, false, leaf);
             stats.qStandPatCutoffs++;
             setLeaf(leaf, pos, standPat, false, false);
             return beta;
@@ -906,11 +916,9 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     int moveCount = genLegalQsMoves(pos, moves, inCheckNow);
     stats.qMovesGenerated += moveCount;
     if (moveCount == 0) {
-        if (inCheckNow) {
-            int score = terminalScore(pos, ply);
-            setLeaf(leaf, pos, score, true, true);
-            return score;
-        }
+        // An empty tactical move list also occurs in ordinary quiet positions.
+        if (inCheckNow || !hasAnyLegalMove(pos))
+            return quiescenceTerminalScore(pos, ply, inCheckNow, leaf);
         setLeaf(leaf, pos, standPat, false, false);
         return alpha;
     }

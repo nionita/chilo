@@ -62,15 +62,16 @@ void repeatCurrent(const Position& p, int occurrences = 2) {
         appendDrawHistory(p.state.hashKey, false, true);
     }
 }
-int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats, int beta = INF_SCORE) {
+int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
+          int beta = INF_SCORE, int alpha = -INF_SCORE) {
     SearchNnueState state;
     initSearchNnueState(p, state);
     counters();
     uint64_t nodes = 0;
     Move pv[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
     int lengths[MAX_SEARCH_DEPTH + 1] = {};
-    if (depth < 0) return quiescence(p, state, 1, 0, -INF_SCORE, beta, nodes, stats, &leaf);
-    return alphaBeta(p, state, depth, 1, 0, -INF_SCORE, beta, false, false,
+    if (depth < 0) return quiescence(p, state, 1, 0, alpha, beta, nodes, stats, &leaf);
+    return alphaBeta(p, state, depth, 1, 0, alpha, beta, false, false,
                      activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf);
 }
 void testDrawBeforeWork() {
@@ -105,6 +106,41 @@ void testHorizonTt() {
         require(enter(p, 0, leaf, stats) == (tb ? SEARCH_TB_SCORE : 1234), "horizon TT cutoff retains TB bounds");
         require(evalCalls == 0 && !leaf.valid, "TT horizon has no fabricated evaluation payload");
         require(tb ? probeCalls == 1 : probeCalls == 0, "TB must precede horizon TT cutoff");
+    }
+}
+void testQuiescenceStalemate() {
+    auto parent = parseFEN("k7/8/2K5/1Q6/8/8/6PP/8 w - - 0 1");
+    Move move{};
+    require(parseUCIMove(parent, "b5b6", move), "stalemate move fixture");
+    auto child = parent;
+    UndoState undoState;
+    doMove(child, move, undoState);
+    require(isStalemate(child), "Qb6 produces stalemate");
+    for (const auto& window : {std::pair{-INF_SCORE, INF_SCORE}, std::pair{-10001, -10000},
+                               std::pair{1, 2}}) {
+        setup(child);
+        SearchLeaf leaf;
+        SearchStats stats{};
+        require(enter(child, -1, leaf, stats, window.second, window.first) == 0,
+                "QS stalemate returns zero even outside the window");
+        require(leaf.valid && leaf.terminal && !leaf.inCheck && leaf.score == 0,
+                "QS stalemate leaf");
+    }
+    setup(child);
+    storeTT(searchTTKey(child), 1, 1, -900, TT_EXACT, Move{});
+    SearchLeaf leaf;
+    SearchStats stats{};
+    require(enter(child, 0, leaf, stats) == 0 && leaf.valid && leaf.terminal,
+            "stalemate takes precedence over horizon TT cutoff");
+
+    for (int depth : {1, 2}) {
+        setup(parent);
+        SearchLimits limits{depth, 0, nullptr, nullptr};
+        limits.restrictRootMove = true;
+        limits.rootMove = move;
+        const auto result = searchBestMove(parent, limits);
+        require(result.completed && result.depth == depth && result.score == 0,
+                "forced Qb6 is a draw from both search depths");
     }
 }
 void testMateAndEscapableCheck() {
@@ -360,7 +396,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }
