@@ -432,7 +432,7 @@ void popSearchHistory(int savedLastValid, int savedLastIrreversible) {
 void doNullMove(Position& pos, NullMoveState& state) {
     state = pos.state;
 
-    pos.state.hashKey ^= enPassantHash(pos.state.enPassant);
+    pos.state.hashKey ^= enPassantHash(pos);
     pos.state.enPassant = -1;
     pos.state.sideToMove = pos.state.sideToMove == WHITE ? BLACK : WHITE;
     pos.state.halfMove++;

@@ -174,6 +174,93 @@ void testNullSubtrees() {
     setup(p, true); SearchLeaf ordinary; SearchStats ordinaryStats{}; enter(p, -1, ordinary, ordinaryStats);
     require(probeCalls == 1 && ordinaryStats.tbHits == 1, "TB test spy must be active outside null subtree");
 }
+void testEnPassantHash() {
+    struct Fixture {
+        const char* fen;
+        bool legalCapture;
+    };
+    const Fixture fixtures[] = {
+        {"8/p6p/1p3kp1/2p5/1P1nQp1q/P7/6R1/6K1 b - b3 0 44", false}, // No capturing pawn.
+        {"k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", false},            // Pinned pawn.
+        {"7k/8/8/r4pPK/8/8/8/8 w - f6 0 1", false},                // Both pawns shield the king.
+        {"k3r3/8/8/2PpP3/8/8/8/4K3 w - d6 0 1", true},            // One of two capturers is pinned.
+        {"7k/8/8/3pP3/4K3/8/8/8 w - d6 0 1", true},               // Capture evades check.
+        {"7k/8/8/8/3pP3/8/8/K7 b - e3 0 1", true},                // Black can capture.
+    };
+    for (const auto& fixture : fixtures) {
+        auto pos = parseFEN(fixture.fen);
+        auto withoutTarget = pos;
+        withoutTarget.state.enPassant = -1;
+        require((computeHash(withoutTarget) != pos.state.hashKey) == fixture.legalCapture,
+                "only legal en passant captures affect the hash");
+        require(positionToFEN(pos) == fixture.fen, "FEN retains the en passant target");
+
+        Move moves[MAX_MOVES];
+        const int count = genLegalMoves(pos, moves);
+        bool generatedCapture = false;
+        const auto before = pos;
+        for (int i = 0; i < count; ++i) {
+            generatedCapture |= moves[i].isEnPassant();
+            UndoState state;
+            doMove(pos, moves[i], state);
+            require(hashConsistent(pos), "ordinary move removes the en passant hash");
+            undo(pos, moves[i], state);
+            require(positionsEqual(pos, before), "undo restores the en passant position");
+        }
+        require(generatedCapture == fixture.legalCapture, "hash agrees with legal en passant moves");
+        NullMoveState nullState;
+        doNullMove(pos, nullState);
+        require(pos.state.enPassant == -1 && hashConsistent(pos), "null move removes the en passant hash");
+        undoNullMove(pos, nullState);
+        require(positionsEqual(pos, before), "null undo restores the en passant position");
+    }
+
+    for (bool pinned : {false, true}) {
+        auto pos = parseFEN(pinned ? "k3r3/3p4/8/4P3/8/8/8/4K3 b - - 0 1"
+                                   : "7k/3p4/8/4P3/8/8/8/K7 b - - 0 1");
+        const auto before = pos;
+        Move push{};
+        require(parseUCIMove(pos, "d7d5", push) && push.isDoublePush(), "double-push fixture");
+        UndoState state;
+        doMove(pos, push, state);
+        auto withoutTarget = pos;
+        withoutTarget.state.enPassant = -1;
+        require(pos.state.enPassant != -1 && hashConsistent(pos) &&
+                (pos.state.hashKey == computeHash(withoutTarget)) == pinned,
+                "double push hashes only a legal capture");
+        undo(pos, push, state);
+        require(positionsEqual(pos, before), "double-push undo restores the original key");
+    }
+}
+
+void testThreefoldAfterDoublePush() {
+    struct Fixture {
+        const char* fen;
+        const char* cycle[4];
+    };
+    // The two positions where Fastchess warned about a PV past threefold.
+    const Fixture fixtures[] = {
+        {"8/p6p/1p3kp1/2p5/1P1nQp1q/P7/6R1/6K1 b - b3 0 44", {"f6g7", "e4b7", "g7f6", "b7e4"}},
+        {"8/2R5/7k/4pp2/P4n1b/1N6/8/4rBK1 b - a3 0 47", {"f4e2", "g1g2", "e2f4", "g2g1"}},
+    };
+    for (const auto& fixture : fixtures) {
+        auto pos = parseFEN(fixture.fen);
+        setup(pos);
+        for (int i = 0; i < 2; ++i) {
+            for (const char* uci : fixture.cycle) {
+                const auto before = pos;
+                Move move{};
+                require(parseUCIMove(pos, uci, move), "recorded repetition move is legal");
+                UndoState state;
+                doMove(pos, move, state);
+                recordRealMoveForDrawHistory(before, move, pos);
+            }
+            require(hasRepetition(pos, 3) == (i == 1), "first occurrence with an unavailable target counts");
+        }
+        const auto result = searchBestMove(pos, SearchLimits{2, 0, nullptr, nullptr});
+        require(result.completed && !result.hasMove && result.score == 0, "threefold draw recorded at the root");
+    }
+}
 void testRoot() {
     for (bool tb : {false, true}) {
         SearchLimits limits{2, 0, nullptr, nullptr}; limits.useSyzygy = tb;
@@ -360,7 +447,7 @@ SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testEnPassantHash(); testThreefoldAfterDoublePush(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }
