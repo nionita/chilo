@@ -323,6 +323,80 @@ void testCheckedQuiescenceEvasions() {
             "checked QS returns checkmate without evaluating a position with no evasions");
 }
 
+void testFrontierChecks() {
+    const std::pair<const char*, const char*> fixtures[] = {
+        {"r2r1n1k/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 w - - 7 22", "d6f7"},
+        {"4k3/8/8/8/4B3/8/8/K3R3 w - - 0 1", "e4b7"},
+        {"5k2/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1"},
+    };
+    for (const auto& [fen, uci] : fixtures) {
+        auto p = parseFEN(fen);
+        const auto key = p.state.hashKey;
+        Move expected{};
+        require(parseUCIMove(p, uci, expected), "frontier fixture move is legal");
+        for (bool enabled : {false, true}) {
+            Move moves[MAX_MOVES];
+            bool checks[MAX_MOVES];
+            SearchStats stats{};
+            bool* flags = enabled ? checks : nullptr;
+            const int count = generateQuiescenceMoves(p, moves, flags, false, stats);
+            orderQSMoves(p, moves, count, flags);
+            bool found = false;
+            for (int i = 0; i < count; ++i) {
+                if (moves[i].bits == expected.bits) {
+                    found = true;
+                    require(enabled && checks[i], "check classification survives QS ordering");
+                }
+            }
+            require(found == enabled, "quiet check must appear only at the enabled frontier");
+            require(positionToFEN(p) == fen && p.state.hashKey == key, "check generation restores position");
+        }
+    }
+
+    auto checked = parseFEN("r2r1nk1/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 b - - 6 21");
+    for (bool enabled : {false, true}) {
+        setup(checked);
+        activeSearch->searchParameters.qsFrontierChecks = enabled;
+        SearchLeaf leaf;
+        SearchStats stats{};
+        enter(checked, 0, leaf, stats);
+        require(stats.qcheckNodes > 0 && (stats.qFrontierChecksSearched > 0) == enabled,
+                "initial QS check evasion preserves the frontier allowance");
+    }
+}
+
+void testCheckExtensions() {
+    auto checked = parseFEN("r2r1nk1/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 b - - 6 21");
+    int depth = 0;
+    int budget = CHECK_EXTENSION_BUDGET;
+    require(extendCheckedNode(checked, 2, depth, budget) && depth == 1 && budget == CHECK_EXTENSION_BUDGET - 1,
+            "an in-check horizon spends one extension");
+    depth = MAX_SEARCH_DEPTH - 2;
+    require(!extendCheckedNode(checked, 2, depth, budget), "extensions stay within the PV stack");
+    budget = 0;
+    depth = 0;
+    require(!extendCheckedNode(checked, 2, depth, budget), "empty check extension budget is respected");
+
+    for (bool atRoot : {false, true}) {
+        auto p = atRoot ? checked
+                       : parseFEN("r2r1nk1/2Q3bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 w - - 5 21");
+        for (bool enabled : {false, true}) {
+            setup(p);
+            SearchLimits limits{};
+            limits.depth = 1;
+            limits.parameters.checkExtensions = enabled;
+            limits.restrictRootMove = true;
+            require(parseUCIMove(p, atRoot ? "g8h8" : "c7c4", limits.rootMove), "extension fixture root move");
+            const auto before = positionToFEN(p);
+            const auto result = searchBestMove(p, limits);
+            require(result.depth == 1 && (result.stats.checkExtensions > 0) == enabled,
+                    "root reports nominal depth and counts enabled check extensions");
+            require((result.pvLength > 1) == enabled && positionToFEN(p) == before,
+                    "real check extension preserves an extra regular ply and restores position");
+        }
+    }
+}
+
 void testQuiescenceHistory() {
     auto p = parseFEN("7k/8/5K2/8/8/8/8/7R b - - 10 1");
     setup(p);
@@ -571,7 +645,7 @@ SyzygyWdl countedSyzygyProbe(const Position& pos) {
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testSeeShortcutBoundaries(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testCheckedQuiescenceEvasions(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork(); testHorizonTt(); testSeeShortcutBoundaries(); testSeePruningPredicate(); testQuiescenceStalemate(); testMateAndEscapableCheck(); testCheckedQuiescenceEvasions(); testFrontierChecks(); testCheckExtensions(); testQuiescenceHistory(); testNullSubtrees(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

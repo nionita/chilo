@@ -152,6 +152,9 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " qdelta_skip " << result.stats.qDeltaSkipped
               << " qsearched " << result.stats.qMovesSearched
               << " qstandpat_cut " << result.stats.qStandPatCutoffs
+              << " qfront_checks " << result.stats.qFrontierChecksGenerated
+              << " qfront_searched " << result.stats.qFrontierChecksSearched
+              << " check_extensions " << result.stats.checkExtensions
               << " qcut1 " << result.stats.qCutoffs[0]
               << " qcut2 " << result.stats.qCutoffs[1]
               << " qcut3 " << result.stats.qCutoffs[2]
@@ -346,6 +349,7 @@ SearchLimits parseGoCommand(const std::vector<std::string>& tokens, const Positi
 
 int main(int argc, char** argv) {
     std::string explicitWeightsPath;
+    SearchParameters uciParameters{};
     bool syncSearch =
 #if defined(_WIN32)
         true;
@@ -364,6 +368,10 @@ int main(int argc, char** argv) {
                 return 1;
             }
             explicitWeightsPath = argv[++i];
+        } else if (arg == "--qs-frontier-checks") {
+            uciParameters.qsFrontierChecks = true;
+        } else if (arg == "--check-extensions") {
+            uciParameters.checkExtensions = true;
         } else if (arg == "--sync-search") {
             syncSearch = true;
         } else if (arg == "--async-search") {
@@ -379,7 +387,6 @@ int main(int argc, char** argv) {
 
     Position currentPos = parseFEN(STARTPOS_FEN);
     resetDrawHistory(currentPos);
-    SearchParameters uciParameters{};
     SyzygyConfig syzygyConfig;
     std::thread searchThread;
     std::atomic<bool> searchRunning{false};
