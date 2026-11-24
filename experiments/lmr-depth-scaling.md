@@ -175,6 +175,34 @@ the baseline and 0.40 / 10 as the candidate for a larger matched test.
 The separate PGNs, autosaves, receipts and final standings are under
 `~/fastchess/matches/lmr-depth-round-robin-60plus1-8pairs-20261123/`.
 
+## 200-pair direct test at 60+1
+
+The fixed-length match from November 23–24 compared 0.40 / 10 against
+depth scaling off. Both used the same AVX2 executable from `855b96c`,
+embedded g4t4, 64 MiB Hash, four-piece Syzygy, one thread per engine and
+two concurrent games. Seed `1781870033` selected 200 fresh color-swapped
+openings. All 400 games terminated normally. The match finished at its
+game cap in 12:15:47.
+
+The candidate scored **197/400 (49.25%)**, with 105 wins, 111 losses and
+184 draws. Fastchess reported **−5.21 ±23.87 Elo** and
+**−7.45 ±34.05 normalized Elo**, with pentanomial `[15, 46, 79, 50, 10]`.
+The result is inconclusive. Depth scaling off remains the baseline.
+
+The candidate and control averaged 15.18 and 15.13 completed root plies
+respectively (median 14 for both). Above 12 pieces the means were 13.24
+and 13.22. In the 1,351 turns before or at the first differing move in
+each color-swapped pair, with game history and side to move identical,
+both averaged 12.02 completed plies. The candidate was deeper 162 times,
+shallower 159 times and tied 1,030 times. This subset emphasizes early
+play. Root depth alone cannot count the changed reduced scouts.
+
+Both PGN and final autosave agree with the logged result. The 200 opening
+pairs, options, executable and frozen file hashes were verified. The
+[match directory](/home/nicu/fastchess/matches/lmr-c040-a10-vs-base-60plus1-200pairs-20261123/)
+contains the receipt and original PGN. The PGN SHA-256 is
+`c2cf91253ed77a75eddf36daa3da51a3dea145c45f754925d15205479b92fee5`.
+
 ## Reproduction
 
 From this topic checkout:
