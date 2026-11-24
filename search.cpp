@@ -769,12 +769,14 @@ void noteNullMoveCutoff(SearchStats& stats, int depth) {
     else stats.nullMoveCutoffsD4p++;
 }
 
-// Search uses a twofold cycle shortcut; the root requires actual threefold.
-bool hasRepetition(const Position& pos, int requiredOccurrences) {
+bool hasRepetition(const Position& pos, int requiredOccurrences, bool allowSearchCycle = false) {
     if (!activeSearch->drawHistoryInitialized) return false;
     int occurrences = 1;
     for (int i = activeSearch->lastValid - 2; i >= activeSearch->lastIrreversible; i -= 2) {
-        if (activeSearch->drawHistory[i] == pos.state.hashKey && ++occurrences >= requiredOccurrences) return true;
+        if (activeSearch->drawHistory[i] != pos.state.hashKey) continue;
+        // The last real position is the root. Only a cycle entirely below it
+        // is a twofold search draw.
+        if (++occurrences >= requiredOccurrences || (allowSearchCycle && i > activeSearch->lastReal)) return true;
     }
     return false;
 }
@@ -782,9 +784,9 @@ bool hasRepetition(const Position& pos, int requiredOccurrences) {
 // Cheap rule checks precede stop fallback, TB probing, TT and NNUE inference.
 // Null subtrees contain synthetic turns and cannot establish a rule draw.
 bool searchEntryDraw(const Position& pos, int ply, SearchLeaf* leaf, int& score,
-                     int requiredOccurrences = 2) {
+                     bool allowSearchCycle = true) {
     if (activeSearch->nullDepth) return false;
-    if (!isDrawByFiftyMove(pos) && !hasRepetition(pos, requiredOccurrences)) return false;
+    if (!isDrawByFiftyMove(pos) && !hasRepetition(pos, 3, allowSearchCycle)) return false;
     const bool checked = inCheck(pos, pos.state.sideToMove);
     Move legal[MAX_MOVES];
     score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
@@ -1377,7 +1379,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     clearBestMoveEval(result);
 
     if (dtzRoot) result.syzygyRoot.interiorMode = SyzygyInteriorMode::Nnue;
-    if (searchEntryDraw(pos, 0, nullptr, result.score, 3)) {
+    if (searchEntryDraw(pos, 0, nullptr, result.score, false)) {
         if (dtzRoot) result.syzygyRoot.status = SyzygyRootStatus::Terminal;
         result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - startTime).count();
