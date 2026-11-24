@@ -127,3 +127,45 @@ measure the margin outside check.
 
 The corpus, audit source, before/after output and validation logs are in
 `build/barbarossa-qs-audit/`.
+
+## Depth-2 recheck after the SEE and checked-QS fixes
+
+The recheck used `a52cc22`. It repeated the same 32 losses and nine
+stalemate controls with futility and RFP disabled. The frozen control
+returned identical scores, PVs and node counts on all 2,049 positions.
+The fixed build changed 12 moves in the loss sample relative to the
+frozen engine, up from six with the stalemate fix alone.
+
+Compared directly with the stalemate-only build, the two additional
+fixes changed six moves and seven scores in the 1,419 loss positions.
+The six moves came from five different games and all reproduced with
+fresh state and the same PGN history. They changed one more move and no
+scores in the 630 stalemate-control positions.
+
+| Round | Stalemate fix only | With both additional fixes | 1M-node Stockfish score, Chilo perspective | First build with new choice |
+|---|---|---|---|---|
+| 32 | `46...Qf5` | `46...Qf6` | mated in 1 → mated in 1 | SEE |
+| 171 | `30.Ra3` | `30.f5` | −459 → +344 cp | SEE |
+| 419 | `10...f5` | `10...Re4` | −199 → 0 cp | SEE |
+| 484 | `83.Rf5` | `83.Rd4` | mated in 8 → mated in 7 | Checked QS |
+| 484 | `90.Kf6` | `90.Kxg7` | mated in 2 → mated in 7 | Checked QS |
+| 893 | `41...Bf4` | `41...Kg5` | mated in 3 → mated in 3 | SEE |
+
+Stockfish 16 searched the child after both moves at 200k and 1M nodes.
+The two early improvements held at both budgets. The other four were
+forced losses at 1M under both choices. The SEE-only attribution uses
+the separate `6c0ac27` checkpoint at the six changed roots with fresh
+search state. No games were played from the alternate continuations.
+
+The original 100-position score experiment used the default futility
+setting. For that recheck the new Chilo build used the same setting,
+hash and disabled tablebases. The stored Barbarossa and Stockfish scores
+were reused. Chilo changed one move and one score, both in round 25
+(`68...Kg5` → `68...Kf7`, −685 → −598 cp from White's perspective).
+Its rank correlation with Stockfish on the same 96 positions went from
+0.89319 to 0.89327. Barbarossa's remained 0.84329.
+
+The replay data, paired score comparison, cold confirmations and reference
+grades are in `build/barbarossa-qs-depth2-recheck/` in this worktree.
+They measure search decisions on saved positions. Playing strength and
+timing remain unmeasured for these corrections.
