@@ -17,6 +17,7 @@ namespace {
 
 constexpr int INF_SCORE = 30000;
 constexpr int DELTA_MARGIN = 200;
+constexpr int CHECK_EXTENSION_BUDGET = 2;
 constexpr int NULL_MOVE_REDUCTION = 3;
 constexpr int DEEP_NULL_MOVE_REDUCTION = 4;
 constexpr int NNUE_REBUILD_PIECE_THRESHOLD = 5;
@@ -467,12 +468,20 @@ TTEntry& ttEntry(uint64_t key) {
     return activeSearch->tt[mask ? key & mask : key % activeSearch->ttEntries];
 }
 
-uint64_t searchTTKey(const Position& pos) {
-    if (!(activeSearch->useSyzygy && !activeSearch->playingTablebases) &&
-        !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
-    uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
-    if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
-    return pos.state.hashKey ^ splitmix64(salt);
+uint64_t searchTTKey(const Position& pos, int extensionsLeft = 0) {
+    const auto& parameters = activeSearch->searchParameters;
+    uint64_t key = pos.state.hashKey;
+    if ((activeSearch->useSyzygy && !activeSearch->playingTablebases) || parameters.rule50EvalDamping) {
+        uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
+        if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
+        key ^= splitmix64(salt);
+    }
+    if (parameters.qsFrontierChecks) key ^= 0x85d6771ff339df37ULL;
+    if (parameters.checkExtensions) {
+        uint64_t salt = 0x52eba9d894f3bd19ULL ^ static_cast<uint64_t>(extensionsLeft);
+        key ^= splitmix64(salt);
+    }
+    return key;
 }
 
 bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMove, int& score,
@@ -585,21 +594,24 @@ void orderMoves(const Position& pos, Move* moves, int count, const Move* preferr
     }
 }
 
-void orderQSMoves(const Position& pos, Move* moves, int count) {
+void orderQSMoves(const Position& pos, Move* moves, int count, bool* checkingMoves = nullptr) {
     int scores[MAX_MOVES];
     for (int i = 0; i < count; i++) scores[i] = qsMoveOrderScore(pos, moves[i]);
 
     for (int i = 1; i < count; i++) {
         Move move = moves[i];
         int score = scores[i];
+        const bool givesCheck = checkingMoves && checkingMoves[i];
         int j = i - 1;
         while (j >= 0 && scores[j] < score) {
             moves[j + 1] = moves[j];
             scores[j + 1] = scores[j];
+            if (checkingMoves) checkingMoves[j + 1] = checkingMoves[j];
             j--;
         }
         moves[j + 1] = move;
         scores[j + 1] = score;
+        if (checkingMoves) checkingMoves[j + 1] = givesCheck;
     }
 }
 
@@ -678,6 +690,9 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
     target.qDeltaSkipped += source.qDeltaSkipped;
     target.qMovesSearched += source.qMovesSearched;
     target.qStandPatCutoffs += source.qStandPatCutoffs;
+    target.qFrontierChecksGenerated += source.qFrontierChecksGenerated;
+    target.qFrontierChecksSearched += source.qFrontierChecksSearched;
+    target.checkExtensions += source.checkExtensions;
     for (int i = 0; i < 4; i++) {
         target.qCutoffs[i] += source.qCutoffs[i];
         target.nonPvCutoffs[i] += source.nonPvCutoffs[i];
@@ -860,10 +875,33 @@ int quiescenceTerminalScore(const Position& pos, int ply, bool checked, SearchLe
     return score;
 }
 
+int generateQuiescenceMoves(Position& pos, Move* moves, bool* checkingMoves, bool inCheckNow,
+                            SearchStats& stats) {
+    if (!checkingMoves) return genLegalQsMoves(pos, moves, inCheckNow);
+
+    const int legalCount = genLegalMoves(pos, moves);
+    int kept = 0;
+    for (int i = 0; i < legalCount; ++i) {
+        const Move move = moves[i];
+        const bool tactical = isTacticalMove(pos, move);
+        UndoState undoState;
+        doMove(pos, move, undoState);
+        const bool givesCheck = inCheck(pos, pos.state.sideToMove);
+        undo(pos, move, undoState);
+        if (!tactical && !givesCheck) continue;
+        if (givesCheck) ++stats.qFrontierChecksGenerated;
+        checkingMoves[kept] = givesCheck;
+        moves[kept++] = move;
+    }
+    return kept;
+}
+
 int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, bool inCheckNow,
-                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf);
+                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf,
+                  bool frontierChecks, int extensionsLeft);
 int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf, bool probeHorizonTt = false) {
+               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf, bool probeHorizonTt = false,
+               bool frontierChecks = false, int extensionsLeft = 0) {
     int drawScore = 0;
     if (searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
     const bool inCheckNow = inCheck(pos, pos.state.sideToMove);
@@ -878,27 +916,28 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
     }
     // A live checked node must establish its bound by searching evasions.
     if (inCheckNow)
-        return quiescenceBody(pos, nnueState, ply, nnuePly, true, alpha, beta, nodes, stats, leaf);
+        return quiescenceBody(pos, nnueState, ply, nnuePly, true, alpha, beta, nodes, stats, leaf, frontierChecks, extensionsLeft);
     const auto bounds = tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, true);
     if (bounds.cutoff) return bounds.score;
     // Preserve alpha-beta's non-PV horizon TT cutoffs, after entry/TB checks.
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
-    if (probeHorizonTt && probeTT(searchTTKey(pos), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    if (probeHorizonTt && probeTT(searchTTKey(pos, extensionsLeft), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
         if (!hasAnyLegalMove(pos))
             return quiescenceTerminalScore(pos, ply, false, leaf);
         if (leaf) leaf->valid = false;
         return std::clamp(ttScore, bounds.lower, bounds.upper);
     }
-    int score = quiescenceBody(pos, nnueState, ply, nnuePly, false, alpha, beta, nodes, stats, leaf);
+    int score = quiescenceBody(pos, nnueState, ply, nnuePly, false, alpha, beta, nodes, stats, leaf, frontierChecks, extensionsLeft);
     int bounded = std::clamp(score, bounds.lower, bounds.upper);
     if (bounded != score && leaf) leaf->valid = false;
     return bounded;
 }
 
 int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, bool inCheckNow,
-                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
+                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf,
+                  bool frontierChecks, int extensionsLeft) {
     countNode(nodes);
     stats.qnodes++;
     if (inCheckNow) stats.qcheckNodes++;
@@ -922,7 +961,9 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     }
 
     Move moves[MAX_MOVES];
-    int moveCount = genLegalQsMoves(pos, moves, inCheckNow);
+    bool checkingMoves[MAX_MOVES];
+    bool* frontierMoveChecks = frontierChecks && !inCheckNow ? checkingMoves : nullptr;
+    const int moveCount = generateQuiescenceMoves(pos, moves, frontierMoveChecks, inCheckNow, stats);
     stats.qMovesGenerated += moveCount;
     if (moveCount == 0) {
         // An empty tactical move list also occurs in ordinary quiet positions.
@@ -932,12 +973,13 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
         return alpha;
     }
 
-    orderQSMoves(pos, moves, moveCount);
+    orderQSMoves(pos, moves, moveCount, frontierMoveChecks);
 
     int searchedMoveIndex = 0;
     for (int i = 0; i < moveCount; i++) {
         const Move& move = moves[i];
-        if (!inCheckNow) {
+        const bool frontierCheck = frontierMoveChecks && frontierMoveChecks[i];
+        if (!inCheckNow && !frontierCheck) {
             if (isCaptureMove(pos, move) && !staticExchangeEvalIsNonNegative(pos, move)) {
                 stats.qSeeSkipped++;
                 continue;
@@ -952,6 +994,7 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
 
         int cutoffMoveIndex = searchedMoveIndex++;
         stats.qMovesSearched++;
+        if (frontierCheck) ++stats.qFrontierChecksSearched;
         bool childUsesNnue = childPieceCountAfterMove(pos, move) > NNUE_REBUILD_PIECE_THRESHOLD;
         NnueMoveDelta nnueDelta{};
         if (childUsesNnue) nnueDelta = makeNnueMoveDelta(pos, move);
@@ -967,7 +1010,10 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
             childNnuePly = nnuePly + 1;
         }
         SearchLeaf childLeaf{};
-        int score = -quiescence(pos, nnueState, ply + 1, childNnuePly, -beta, -alpha, nodes, stats, &childLeaf);
+        // Carry the allowance through initial forced evasions. The first
+        // non-checked QS node uses it up, even on its capture branches.
+        int score = -quiescence(pos, nnueState, ply + 1, childNnuePly, -beta, -alpha, nodes, stats, &childLeaf,
+                                false, frontierChecks && inCheckNow, extensionsLeft);
         popSearchHistory(savedLastValid, savedLastIrreversible);
         undo(pos, move, undoState);
 
@@ -995,17 +1041,32 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     return alpha;
 }
 
+// The extension preserves remaining depth for the evasion, but regular
+// search still cannot exceed the PV stack or spend the budget twice.
+bool extendCheckedNode(const Position& pos, int ply, int& depth, int& extensionsLeft) {
+    if (extensionsLeft == 0 || depth < 0 || depth >= MAX_SEARCH_DEPTH - ply ||
+        !inCheck(pos, pos.state.sideToMove)) return false;
+    ++depth;
+    --extensionsLeft;
+    return true;
+}
+
 int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
-              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf);
+              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf, int extensionsLeft);
 int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
-              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
+              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf, int extensionsLeft = 0) {
     pvLength[ply] = 0;
-    // Quiescence owns its entry checks; do not repeat them at the horizon.
-    if (depth <= 0) return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf, !isPv);
+    // At the horizon, a checked node can still spend one extension.
+    if (extendCheckedNode(pos, ply, depth, extensionsLeft)) ++stats.checkExtensions;
+    // Quiescence owns its entry checks.
+    if (depth <= 0) {
+        return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf, !isPv,
+                          activeSearch->searchParameters.qsFrontierChecks, extensionsLeft);
+    }
     int drawScore = 0;
     if (allowDrawChecks && searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
     if (shouldStop()) {
@@ -1016,7 +1077,7 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
     const auto bounds = tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, false);
     if (bounds.cutoff) { pvLength[ply] = 0; return bounds.score; }
     int score = alphaBetaBody(pos, nnueState, depth, ply, nnuePly, alpha, beta,
-        isPv, allowNull, allowDrawChecks, nodes, stats, pvTable, pvLength, leaf);
+        isPv, allowNull, allowDrawChecks, nodes, stats, pvTable, pvLength, leaf, extensionsLeft);
     int bounded = std::clamp(score, bounds.lower, bounds.upper);
     if (bounded != score && leaf) leaf->valid = false;
     return bounded;
@@ -1025,11 +1086,11 @@ int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int
 int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
-              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
+              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf, int extensionsLeft) {
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
-    const uint64_t ttKey = searchTTKey(pos);
+    const uint64_t ttKey = searchTTKey(pos, extensionsLeft);
     if (!isPv && probeTT(ttKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
@@ -1087,7 +1148,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         doNullMove(pos, nullState);
         ++activeSearch->nullDepth;
         int score = -alphaBeta(pos, nnueState, nullChildDepth, ply + 1, nnuePly, -beta, -beta + 1,
-                               false, false, false, nodes, stats, pvTable, pvLength, nullptr);
+                               false, false, false, nodes, stats, pvTable, pvLength, nullptr, extensionsLeft);
         --activeSearch->nullDepth;
         undoNullMove(pos, nullState);
         if (shouldStop()) return alpha;
@@ -1195,19 +1256,19 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         }
         if (i == 0) {
             score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha, isPv, true, allowDrawChecks,
-                               nodes, stats, pvTable, pvLength, &childLeaf);
+                               nodes, stats, pvTable, pvLength, &childLeaf, extensionsLeft);
         } else {
             score = -alphaBeta(pos, nnueState, searchDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
-                               false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                               false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extensionsLeft);
             if (score > alpha && reduced) {
                 ++stats.lmrResearches;
                 if (isPv) ++stats.lmrPvResearches;
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
-                                   false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                                   false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extensionsLeft);
             }
             if (score > alpha) {
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha,
-                                   isPv, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                                   isPv, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extensionsLeft);
             }
         }
         popSearchHistory(savedLastValid, savedLastIrreversible);
@@ -1503,6 +1564,9 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         int bestPvLength = 1;
         uint64_t iterationNodes = 0;
         SearchStats iterationStats{};
+        int effectiveDepth = depth;
+        int extensionsLeft = activeSearch->searchParameters.checkExtensions ? CHECK_EXTENSION_BUDGET : 0;
+        if (extendCheckedNode(pos, 0, effectiveDepth, extensionsLeft)) ++iterationStats.checkExtensions;
         bool interrupted = false;
         SearchLeaf bestMoveLeaf{};
         std::vector<RootMoveResult> iterationRootResults;
@@ -1540,20 +1604,20 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
             SearchLeaf childLeaf{};
             if (collectRootScores) {
                 SearchLeaf* childLeafOut = collectRootDetails ? &childLeaf : nullptr;
-                score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -INF_SCORE, INF_SCORE, true, true, true,
-                                   iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                score = -alphaBeta(pos, nnueState, effectiveDepth - 1, 1, childNnuePly, -INF_SCORE, INF_SCORE, true, true, true,
+                                   iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extensionsLeft);
             } else {
                 if (i == 0) {
                     SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
-                    score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
-                                       iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                    score = -alphaBeta(pos, nnueState, effectiveDepth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
+                                       iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extensionsLeft);
                 } else {
-                    score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -alpha - 1, -alpha, false, true, true,
-                                       iterationNodes, iterationStats, pvTable, pvLength, nullptr);
+                    score = -alphaBeta(pos, nnueState, effectiveDepth - 1, 1, childNnuePly, -alpha - 1, -alpha, false, true, true,
+                                       iterationNodes, iterationStats, pvTable, pvLength, nullptr, extensionsLeft);
                     if (score > alpha) {
                         SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
-                        score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
-                                           iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                        score = -alphaBeta(pos, nnueState, effectiveDepth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
+                                           iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extensionsLeft);
                     }
                 }
             }
@@ -1619,7 +1683,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         // Restricted minimax values cannot serve as unrestricted TT scores.
         const bool restrictedScore = restricted >= 0 && dtzRoot;
         if (!rootCandidatesReduced && !restrictedScore)
-            storeTT(searchTTKey(pos), depth, 0, bestScore, TT_EXACT, bestMove);
+            storeTT(searchTTKey(pos, extensionsLeft), effectiveDepth, 0, bestScore, TT_EXACT, bestMove);
 
         if (limits.futilityMarginSiteResult != nullptr && depth == maxDepth) {
             FutilityMarginSiteResult& trace = *limits.futilityMarginSiteResult;
