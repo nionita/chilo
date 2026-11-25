@@ -1,0 +1,47 @@
+{
+  "schema": "chilo.search_profile_spec.v1",
+  "id": "search-03-checking",
+  "kind": "adopted working baseline specification",
+  "source_ref": "baseline/search-03-checking",
+  "implementation_minimum_commit": "fef275c72e892d3122a9943a3647403c36a657da",
+  "status": "Operator-adopted defaults; depth-2 bundle evidence and exploratory timed results",
+  "search": {
+    "lmr_scheme": "log_quiet",
+    "futility_margins": [
+      0,
+      40,
+      158,
+      488,
+      754
+    ],
+    "futility_margins_indexing": "depth_1_first",
+    "reverse_futility_enabled": false,
+    "nmp_scheme": "legacy",
+    "lmr_passed_pawn_policy": "exclude_all",
+    "lmr_pv_policy": "subtract_one_before_clip",
+    "qs_promotion_policy": "all",
+    "qs_frontier_checks": true,
+    "check_extensions": true
+  },
+  "required_compile_defines": {
+    "CHILO_NMP_GATED_DYNAMIC": 0
+  },
+  "network": {
+    "name": "g4t4-64x8",
+    "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "path_hint": "~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin"
+  },
+  "configuration_support": {
+    "search_api_and_selfplay": "implemented",
+    "uci_lmr_selection": "implemented",
+    "general_profile_materialization": "implemented",
+    "uci_checking_selection": "implemented",
+    "per_player_checking": "implemented"
+  },
+  "evidence": {
+    "baseline_profile": "search-02-pv-before",
+    "note": "experiments/barbarossa-search-adoption-20261125.md",
+    "archive": "evidence/barbarossa-search-investigation-20261125"
+  },
+  "adopted_on": "2026-11-25"
+}

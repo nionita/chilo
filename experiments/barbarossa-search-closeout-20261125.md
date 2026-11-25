@@ -1,5 +1,9 @@
 # Barbarossa search investigation closeout
 
+The branch table is the closeout snapshot. The subsequent operator decision
+and integration are recorded in
+[the adoption note](barbarossa-search-adoption-20261125.md).
+
 The investigation used frozen g4t4 Chilo builds and Barbarossa 0.9.0-r90e.
 The goal was to identify actual playing mistakes and distinguish search,
 evaluation and rules issues. The results support carrying forward engine

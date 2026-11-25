@@ -6,11 +6,15 @@ conclusions.
 
 ## Working baseline and evidence
 
-Use `search-02-pv-before` as the working baseline for further search experiments.
-It adds PV-before reductions to `search-01-logquiet`, with passed pawn moves
-protected, spsa150b futility, legacy NMP, RFP off, all QS promotions and frozen
-g4t4. This profile supplies the defaults for ordinary builds from `develop`.
-Keep `search-01-logquiet` and `search-00-legacy` as earlier references.
+Use `search-03-checking` as the working baseline. It enables frontier QS
+checks and bounded check extensions, and includes the QS, SEE and repetition
+fixes from the Barbarossa investigation. It inherits PV-before quiet LMR,
+passed-pawn protection, spsa150b futility, legacy NMP, RFP off, all QS
+promotions and the frozen g4t4 net. These are the defaults for ordinary
+builds from `develop`. See the
+[adoption record](experiments/barbarossa-search-adoption-20261125.md).
+Keep `search-02-pv-before`, `search-01-logquiet` and `search-00-legacy`
+as earlier references.
 Fresh preparations fix the LMR scheme to `log_quiet`, passed pawn policy to
 `exclude_all`, and quiescence promotion policy to `all`. Profiles and match
 configs may declare those values explicitly. Use the archived binary and
@@ -49,7 +53,8 @@ establishes safety or strength across all time controls.
 | `exp/nmp-variation` | Initial topic pointer for a new NMP idea on the adopted baseline |
 | `baseline/search-00-legacy` | Immutable source snapshot; select `search-00-legacy.json` |
 | `baseline/search-01-logquiet` | Immutable source snapshot; select `search-01-logquiet.json` |
-| `baseline/search-02-pv-before` | Adopted PV-before checkpoint; select `search-02-pv-before.json` |
+| `baseline/search-02-pv-before` | Earlier PV-before checkpoint with both checking options off |
+| `baseline/search-03-checking` | Current working baseline; select `search-03-checking.json` |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 The topic branches initially point to the same integration commit as `develop`.
@@ -66,8 +71,8 @@ points to the original result notes; it is not a timed-strength acceptance tag.
 ## Explicit profiles
 
 The `experiments/profiles/search-*.json` files are committed specifications
-consumed by `scripts/prepare_search_match.py`. The three baseline profiles vary
-only in their LMR scheme or PV policy. Margin arrays list depths
+consumed by `scripts/prepare_search_match.py`. The older baseline profiles record the progression of LMR policies.
+Margin arrays list depths
 1–5: the leading zero in `[0,40,158,488,754]` is intentional, not a depth-zero
 placeholder. The frozen network is selected by SHA-256, not a mutable alias.
 
@@ -76,7 +81,13 @@ under test. Match preparation still records the full effective configuration.
 Fixed-node match JSON requires explicit weights and futility margins. Omitted
 LMR settings inherit the engine defaults in new builds.
 `SearchLimits.parameters` and per-player selfplay match JSON support
-LMR PV policy, futility and RFP settings. Gated/dynamic NMP remains compile-time
+LMR PV policy, futility, RFP and the independent booleans `qs_frontier_checks`
+and `check_extensions`. UCI exposes the two check options as
+`QSFrontierChecks` and `CheckExtensions`. Profile preparation resolves
+omitted check options to false for older named profiles. Direct selfplay
+configs with omitted check options use the engine defaults and record the
+effective values. Frozen runs retain their original executable and settings.
+Gated/dynamic NMP remains compile-time
 selectable. The preparation tool uses the Makefile and futility variant helper
 to compile settings explicitly. Tagged profile files retain their original
 pending-support metadata as historical specifications.
@@ -95,8 +106,8 @@ Commit all source/tool changes before preparation. Both players use the current
 clean committed checkout, with each profile's minimum implementation commit
 verified as an ancestor. `source_ref` records baseline provenance; it does not
 check out old code. Preparation supports explicit depth-one-first futility arrays,
-logarithmic LMR, selectable PV policy, RFP off and legacy NMP, with an exact
-network hash.
+logarithmic LMR, selectable PV and checking options, RFP off and legacy NMP,
+with an exact network hash.
 Timed preparation additionally supports the existing three-parameter
 gated/dynamic NMP formula described below.
 Both presets accept plain four/six-field FEN books, ignoring blank/comment

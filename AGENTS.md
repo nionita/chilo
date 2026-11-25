@@ -44,15 +44,17 @@
   before timed acceptance. Code availability, a selected experimental profile,
   and time-control-specific strength evidence are separate things. Perft and
   full-state restoration checks remain required for relevant engine changes.
-- The operator adopted `search-02-pv-before` as the working baseline on
-  2026-11-18: logarithmic quiet LMR with `subtract_one_before_clip` at PV
-  nodes, all passed pawn moves protected, spsa150b `[0,40,158,488,754]` at
-  depths 1–5, legacy NMP, RFP off, all QS promotions and the frozen g4t4 net.
-  Ordinary builds from `develop` use this profile by default. When a new
-  working baseline is adopted, update the corresponding build defaults in
-  the same integration change.
-  `search-01-logquiet` and `search-00-legacy` retain their reference roles.
-  See `experiments/profiles/` for explicit profile specifications.
+- The operator adopted `search-03-checking` as the working baseline on
+  2026-11-25. Ordinary builds from `develop` enable frontier QS checks and
+  bounded check extensions. The profile inherits logarithmic quiet LMR with
+  `subtract_one_before_clip` at PV nodes, passed-pawn protection, spsa150b
+  `[0,40,158,488,754]` at depths 1–5, legacy NMP, RFP off, all QS promotions
+  and the frozen g4t4 net. The checks are independently selectable as
+  `QSFrontierChecks` and `CheckExtensions` in UCI, or with the CLI switches
+  `--no-qs-frontier-checks` and `--no-check-extensions`. For match profiles,
+  the booleans are `qs_frontier_checks` and `check_extensions`.
+  `search-02-pv-before`, `search-01-logquiet` and `search-00-legacy` retain
+  their reference roles. See `experiments/profiles/` for explicit profiles.
 - For tablebase-enabled play, the operator adopted four-piece root DTZ plus
   interior WDL fallback with shared TT keys on 2026-11-21. The
   [adoption record](experiments/syzygy-01-dtz-wdl-shared-tt4.md) pins the
