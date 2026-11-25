@@ -3,20 +3,24 @@
 #include "engine.h"
 #include <cstdlib>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string>
 
+void countedDoMove(Position&, const Move&, UndoState&);
 int countedEvaluate(const Position&);
 int countedAccumulatorEvaluate(const Position&, const NnueAccumulator&);
 void countedInitAccumulator(const Position&, NnueAccumulator&);
 bool countedSyzygyEligible(const Position&);
 SyzygyWdl countedSyzygyProbe(const Position&);
+#define doMove countedDoMove
 #define evaluate countedEvaluate
 #define evaluateWithAccumulator countedAccumulatorEvaluate
 #define initNnueAccumulator countedInitAccumulator
 #define syzygyEligible countedSyzygyEligible
 #define probeSyzygyWdl countedSyzygyProbe
 #include "search.cpp"
+#undef doMove
 #undef evaluate
 #undef evaluateWithAccumulator
 #undef initNnueAccumulator
@@ -27,8 +31,13 @@ namespace {
 int evalCalls = 0, initCalls = 0, eligibilityCalls = 0, probeCalls = 0;
 bool forceEligible = false, inspectHistory = false, stopOnEval = false;
 int resetEvaluations = 0;
+bool observeCheckedQs = false;
+uint64_t checkedQsKey = 0;
+int checkedQsEvalCalls = 0, checkedQsTbCalls = 0;
+std::vector<uint32_t> checkedQsMoves;
 void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
 void inspectEvalHistory(const Position& pos) {
+    if (observeCheckedQs && pos.state.hashKey == checkedQsKey) ++checkedQsEvalCalls;
     if (stopOnEval) activeSearch->stopRequested.store(true);
     if (!inspectHistory) return;
     require(activeSearch->drawHistory[activeSearch->lastValid] == pos.state.hashKey,
@@ -51,7 +60,7 @@ void setup(const Position& p, bool tb = false) {
     activeSearch->searchParameters = SearchParameters{};
     activeSearch->isolateTranspositionTable = false;
     forceEligible = tb;
-    inspectHistory = stopOnEval = false;
+    inspectHistory = stopOnEval = observeCheckedQs = false;
     resetDrawHistory(p);
     counters();
 }
@@ -62,15 +71,16 @@ void repeatCurrent(const Position& p, int occurrences = 2) {
         appendDrawHistory(p.state.hashKey, false, true);
     }
 }
-int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats, int beta = INF_SCORE) {
+int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
+          int beta = INF_SCORE, int alpha = -INF_SCORE) {
     SearchNnueState state;
     initSearchNnueState(p, state);
     counters();
     uint64_t nodes = 0;
     Move pv[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
     int lengths[MAX_SEARCH_DEPTH + 1] = {};
-    if (depth < 0) return quiescence(p, state, 1, 0, -INF_SCORE, beta, nodes, stats, &leaf);
-    return alphaBeta(p, state, depth, 1, 0, -INF_SCORE, beta, false, false,
+    if (depth < 0) return quiescence(p, state, 1, 0, alpha, beta, nodes, stats, &leaf);
+    return alphaBeta(p, state, depth, 1, 0, alpha, beta, false, false,
                      activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf);
 }
 void testDrawBeforeWork() {
@@ -107,6 +117,136 @@ void testHorizonTt() {
         require(tb ? probeCalls == 1 : probeCalls == 0, "TB must precede horizon TT cutoff");
     }
 }
+// Exhaust all legal recaptures on the target square. Each side can stop
+// exchanging, as in SEE. This uses move generation instead of SEE's attack map.
+int legalRecaptureGain(Position& pos, int target) {
+    Move moves[MAX_MOVES];
+    const int count = genLegalNoisyMoves(pos, moves);
+    int best = 0;
+    for (int i = 0; i < count; ++i) {
+        const Move move = moves[i];
+        if (move.to() != target || !isCaptureMove(pos, move)) continue;
+        const int gain = moveValueGuess(capturedPieceForMove(pos, move)) + promotionGain(move);
+        UndoState state;
+        doMove(pos, move, state);
+        best = std::max(best, gain - legalRecaptureGain(pos, target));
+        undo(pos, move, state);
+    }
+    return best;
+}
+
+void testSeeShortcutBoundaries() {
+    struct Fixture {
+        const char* name;
+        const char* fen;
+        const char* move;
+        int gainVersusOccupant;
+        int expectedSee;
+    };
+    const Fixture fixtures[] = {
+        {"favorable capture with a recapture", "4k3/8/2p5/3r4/4P3/8/8/4K3 w - - 0 1", "e4d5", 1, 400},
+        {"equal exchange", "8/8/8/8/8/4k3/4r3/4R1K1 w - - 0 1", "e1e2", 0, 0},
+        {"small gain with no recapture", "4k3/8/8/8/8/8/4p3/4R1K1 w - - 0 1", "e1e2", -1, 100},
+        {"poisoned capture", "8/8/8/8/7b/4k3/4r3/4Q1K1 w - - 0 1", "e1e2", -1, -400},
+        {"black promotion recapture", "7k/8/8/8/8/8/5p2/K5qR w - - 0 1", "h1g1", 1, -400},
+        {"white promotion recapture", "k5Qr/5P2/8/8/8/8/8/7K b - - 0 1", "h8g8", 1, -400},
+    };
+    for (const auto& fixture : fixtures) {
+        const auto pos = parseFEN(fixture.fen);
+        Move move;
+        require(parseUCIMove(pos, fixture.move, move), fixture.name);
+        const auto info = makeSeeMoveInfo(pos, move);
+        const int difference = info.gain - info.occupyingValue;
+        require((difference > 0) - (difference < 0) == fixture.gainVersusOccupant, fixture.name);
+        const int full = staticExchangeEval(pos, move);
+        require(full == fixture.expectedSee, fixture.name);
+        if (staticExchangeEvalIsNonNegative(pos, move) != (full >= 0))
+            throw std::runtime_error(std::string("fast SEE sign mismatch: ") + fixture.name);
+    }
+}
+
+void testSeePruningPredicate() {
+    // A synthetic knight pin and two positions from the depth-2 loss replay.
+    for (const auto& [fen, notation] : {
+            std::pair{"4k3/4n3/8/5p2/8/8/2B5/K3R3 w - - 0 1", "c2f5"},
+            std::pair{"3rr3/5p1k/1ppq2p1/p1n4p/P1Pb3P/B4BP1/2Q2P1K/3R1R2 w - - 1 18", "f3h5"},
+            std::pair{"6R1/p3Q3/1p2r1p1/4kp2/3p4/7P/6K1/2q5 w - - 8 46", "g8g6"}}) {
+        auto pos = parseFEN(fen);
+        Move move;
+        require(parseUCIMove(pos, notation, move), "pinned recapture fixture");
+        auto child = pos;
+        UndoState state;
+        doMove(child, move, state);
+        const int gain = moveValueGuess(capturedPieceForMove(pos, move)) + promotionGain(move);
+        const int reference = gain - legalRecaptureGain(child, move.to());
+        require(reference == 100, "legal exchange oracle wins the pawn");
+        require(staticExchangeEval(pos, move) == reference,
+                "SEE must not count a recapture that exposes its own king");
+        require(staticExchangeEvalIsNonNegative(pos, move),
+                "fast SEE must retain a capture whose only recapturer is pinned");
+    }
+
+    // Exercise both the acceptance shortcut and its full-SEE fallback on
+    // legitimate moves from deterministic games, with either color to move.
+    std::mt19937 random(20261124);
+    size_t nonnegative = 0, negative = 0;
+    for (int game = 0; game < 16; ++game) {
+        auto pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+        for (int ply = 0; ply < 64; ++ply) {
+            Move moves[MAX_MOVES];
+            const int count = genLegalMoves(pos, moves);
+            if (count == 0) break;
+            for (int i = 0; i < count; ++i) {
+                const Move move = moves[i];
+                if (!isCaptureMove(pos, move) && move.promotion() == EMPTY) continue;
+                const bool nonnegativeSee = staticExchangeEval(pos, move) >= 0;
+                require(staticExchangeEvalIsNonNegative(pos, move) == nonnegativeSee,
+                        "fast SEE and full SEE disagree on a legal tactical move");
+                if (nonnegativeSee) ++nonnegative;
+                else ++negative;
+            }
+            UndoState state;
+            doMove(pos, moves[random() % static_cast<unsigned>(count)], state);
+        }
+    }
+    require(negative >= 100 && nonnegative >= 100, "SEE corpus must cover both signs");
+}
+
+void testQuiescenceStalemate() {
+    auto parent = parseFEN("k7/8/2K5/1Q6/8/8/6PP/8 w - - 0 1");
+    Move move{};
+    require(parseUCIMove(parent, "b5b6", move), "stalemate move fixture");
+    auto child = parent;
+    UndoState undoState;
+    doMove(child, move, undoState);
+    require(isStalemate(child), "Qb6 produces stalemate");
+    for (const auto& window : {std::pair{-INF_SCORE, INF_SCORE}, std::pair{-10001, -10000},
+                               std::pair{1, 2}}) {
+        setup(child);
+        SearchLeaf leaf;
+        SearchStats stats{};
+        require(enter(child, -1, leaf, stats, window.second, window.first) == 0,
+                "QS stalemate returns zero even outside the window");
+        require(leaf.valid && leaf.terminal && !leaf.inCheck && leaf.score == 0,
+                "QS stalemate leaf");
+    }
+    setup(child);
+    storeTT(searchTTKey(child), 1, 1, -900, TT_EXACT, Move{});
+    SearchLeaf leaf;
+    SearchStats stats{};
+    require(enter(child, 0, leaf, stats) == 0 && leaf.valid && leaf.terminal,
+            "stalemate takes precedence over horizon TT cutoff");
+
+    for (int depth : {1, 2}) {
+        setup(parent);
+        SearchLimits limits{depth, 0, nullptr, nullptr};
+        limits.restrictRootMove = true;
+        limits.rootMove = move;
+        const auto result = searchBestMove(parent, limits);
+        require(result.completed && result.depth == depth && result.score == 0,
+                "forced Qb6 is a draw from both search depths");
+    }
+}
 void testMateAndEscapableCheck() {
     for (bool tb : {false, true}) for (bool stopped : {false, true})
     for (int depth : {-1, 0, 2}) for (bool mate : {false, true}) {
@@ -120,6 +260,69 @@ void testMateAndEscapableCheck() {
         require(evalCalls == 0 && eligibilityCalls == 0 && probeCalls == 0, "boundary must avoid NNUE and TB");
     }
 }
+void testCheckedQuiescenceEvasions() {
+    auto checked = parseFEN("7k/8/8/p7/Qb6/5N2/8/4K3 w - - 0 1");
+    require(inCheck(checked, WHITE), "checked QS fixture");
+    Move legal[MAX_MOVES], sacrifice, block;
+    const int count = genLegalMoves(checked, legal);
+    require(parseUCIMove(checked, "a4b4", sacrifice) && staticExchangeEval(checked, sacrifice) < 0,
+            "fixture includes a negative-SEE capture evasion");
+    require(parseUCIMove(checked, "f3d2", block) && !isCaptureMove(checked, block),
+            "fixture includes a quiet interposition");
+    std::vector<uint32_t> expected;
+    for (int i = 0; i < count; ++i) expected.push_back(legal[i].bits);
+    std::sort(expected.begin(), expected.end());
+
+    const auto observe = [&](bool tables) {
+        setup(checked, tables);
+        checkedQsKey = checked.state.hashKey;
+        checkedQsEvalCalls = checkedQsTbCalls = 0;
+        checkedQsMoves.clear();
+        observeCheckedQs = true;
+    };
+    for (int depth : {-1, 0}) {
+        observe(false);
+        if (depth == 0) storeTT(searchTTKey(checked), 10, 1, 1234, TT_EXACT, Move{});
+        SearchLeaf leaf;
+        SearchStats stats{};
+        // Even a high alpha must allow the losing capture and quiet block.
+        enter(checked, depth, leaf, stats, 10001, 10000);
+        std::sort(checkedQsMoves.begin(), checkedQsMoves.end());
+        require(checkedQsMoves == expected, "checked QS must search every evasion without a beta cutoff");
+        require(checkedQsEvalCalls == 0 && stats.qcheckNodes > 0, "checked QS must not evaluate stand pat");
+    }
+
+    observe(false);
+    SearchLeaf leaf;
+    SearchStats stats{};
+    enter(checked, -1, leaf, stats, -10000);
+    require(checkedQsMoves.size() == 1 && stats.qcheckNodes > 0 && checkedQsEvalCalls == 0,
+            "checked QS must search an evasion before an ordinary beta cutoff");
+
+    observe(true);
+    SearchStats tableStats{};
+    // The tablebase spy returns a win; the original entry would exit without making a move.
+    enter(checked, -1, leaf, tableStats, -10000);
+    require(!checkedQsMoves.empty() && checkedQsTbCalls == 0 && checkedQsEvalCalls == 0,
+            "checked QS must bypass tablebase cutoffs and stand pat at the checked node");
+
+    observe(false);
+    activeSearch->stopRequested.store(true);
+    leaf.valid = true;
+    SearchStats stoppedStats{};
+    require(enter(checked, -1, leaf, stoppedStats) == -INF_SCORE && !leaf.valid &&
+            checkedQsMoves.empty() && checkedQsEvalCalls == 0,
+            "interrupted checked QS must abort without returning a static score");
+    observeCheckedQs = false;
+
+    auto mate = parseFEN("7k/5K2/8/8/8/8/8/7R b - - 0 1");
+    setup(mate);
+    SearchStats mateStats{};
+    require(enter(mate, -1, leaf, mateStats) == -SEARCH_MATE_SCORE + 1 &&
+            leaf.valid && leaf.terminal && leaf.inCheck && evalCalls == 0,
+            "checked QS returns checkmate without evaluating a position with no evasions");
+}
+
 void testQuiescenceHistory() {
     auto p = parseFEN("7k/8/5K2/8/8/8/8/7R b - - 10 1");
     setup(p);
@@ -142,10 +345,10 @@ void testQuiescenceHistory() {
 
     }
     DrawHistoryState after{};
-    // Captures and quiet promotions reset the boundary; no earlier occurrence
-    // may cut off their child. Also exercise sibling/evasion history restoration.
+    // Captures and quiet promotions reset the boundary. The first child is
+    // out of check so the stopped search can still exercise its static leaf.
     for (bool stopped : {false, true}) for (const char* fen : {"7k/r7/8/8/8/8/8/R1K5 w - - 10 1",
-                            "7k/P7/8/8/8/8/8/2K5 w - - 10 1"}) {
+                            "8/P6k/8/8/8/8/8/2K5 w - - 10 1"}) {
         p = parseFEN(fen); setup(p); inspectHistory = true; stopOnEval = stopped;
         const auto initial = positionToFEN(p); const auto h = getDrawHistoryState();
         SearchLeaf retained; SearchStats st{}; enter(p, -1, retained, st);
@@ -437,17 +640,39 @@ void testDtzTransitionWdl() {
 
 }
 
+void countedDoMove(Position& pos, const Move& move, UndoState& state) {
+    if (observeCheckedQs && pos.state.hashKey == checkedQsKey) checkedQsMoves.push_back(move.bits);
+    doMove(pos, move, state);
+}
 int countedEvaluate(const Position& pos) { ++evalCalls; inspectEvalHistory(pos); return evaluate(pos); }
 int countedAccumulatorEvaluate(const Position& pos, const NnueAccumulator& acc) {
     ++evalCalls; inspectEvalHistory(pos); return evaluateWithAccumulator(pos, acc);
 }
 void countedInitAccumulator(const Position& pos, NnueAccumulator& acc) { ++initCalls; initNnueAccumulator(pos, acc); }
 bool countedSyzygyEligible(const Position& pos) { ++eligibilityCalls; return forceEligible || syzygyEligible(pos); }
-SyzygyWdl countedSyzygyProbe(const Position&) { ++probeCalls; return SyzygyWdl::Win; }
+SyzygyWdl countedSyzygyProbe(const Position& pos) {
+    if (observeCheckedQs && pos.state.hashKey == checkedQsKey) ++checkedQsTbCalls;
+    ++probeCalls;
+    return SyzygyWdl::Win;
+}
 
 int main() {
     try {
-        testDrawBeforeWork(); testHorizonTt(); testMateAndEscapableCheck(); testQuiescenceHistory(); testNullSubtrees(); testEnPassantHash(); testThreefoldAfterDoublePush(); testRoot(); testHashResize(); testDtzRootContracts(); testDtzTransitionWdl();
+        testDrawBeforeWork();
+        testHorizonTt();
+        testMateAndEscapableCheck();
+        testQuiescenceHistory();
+        testNullSubtrees();
+        testEnPassantHash();
+        testThreefoldAfterDoublePush();
+        testRoot();
+        testHashResize();
+        testDtzRootContracts();
+        testDtzTransitionWdl();
+        testSeeShortcutBoundaries();
+        testSeePruningPredicate();
+        testQuiescenceStalemate();
+        testCheckedQuiescenceEvasions();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }
