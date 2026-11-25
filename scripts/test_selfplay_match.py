@@ -133,7 +133,8 @@ class Matches(unittest.TestCase):
     def test_lmr_policies_per_player_resume_and_validation(self):
         first = self.config['players'][0]['parameters']
         first.update(lmr_scheme='log_quiet', lmr_passed_pawn_policy='exclude_all',
-                     lmr_pv_policy='subtract_one_after_clip')
+                     lmr_pv_policy='subtract_one_after_clip', qs_frontier_checks=False,
+                     check_extensions=True)
         self.save()
         self.run_match()
         manifest = json.loads((self.root / 'run/manifest.json').read_text())
@@ -141,6 +142,10 @@ class Matches(unittest.TestCase):
         self.assertEqual(players[0]['parameters']['lmr_pv_policy'], 'subtract_one_after_clip')
         self.assertEqual(players[1]['parameters']['lmr_scheme'], 'log_quiet')
         self.assertEqual(players[1]['parameters']['lmr_pv_policy'], 'subtract_one_before_clip')
+        self.assertFalse(players[0]['parameters']['qs_frontier_checks'])
+        self.assertTrue(players[0]['parameters']['check_extensions'])
+        self.assertTrue(players[1]['parameters']['qs_frontier_checks'])
+        self.assertTrue(players[1]['parameters']['check_extensions'])
         for game in self.games():
             for move in game['moves']:
                 self.assertIn('lmr_pv_reductions', move)
@@ -149,7 +154,8 @@ class Matches(unittest.TestCase):
         self.save()
         self.assertIn('contract mismatch', self.run_match(resume=True, good=False).stderr)
         for field, retired in (('lmr_pv_policy', 'invalid'), ('lmr_passed_pawn_policy', 'exclude_rank_6_7'),
-                               ('qs_promotion_policy', 'queen_only')):
+                               ('qs_promotion_policy', 'queen_only'), ('qs_frontier_checks', 1),
+                               ('check_extensions', 'false')):
             first[field] = retired
             self.save()
             self.assertIn(field, self.run_match(good=False).stderr)

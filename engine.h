@@ -295,8 +295,8 @@ struct SearchParameters {
     int reverseFutilityMarginPerDepth = CHILO_RFP_MARGIN_PER_DEPTH;
     ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
-    bool qsFrontierChecks = false;
-    bool checkExtensions = false;
+    bool qsFrontierChecks = true;
+    bool checkExtensions = true;
 };
 
 // Optional root-search trace used only by the empirical futility-margin

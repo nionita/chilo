@@ -37,7 +37,7 @@ def load_profile(path, weights_hash, source):
     search = profile['search']
     expected = {'lmr_scheme', 'futility_margins', 'futility_margins_indexing',
                 'reverse_futility_enabled', 'nmp_scheme'}
-    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy', 'rule50_eval_damping'}:
+    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy', 'rule50_eval_damping', 'qs_frontier_checks', 'check_extensions'}:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] != 'log_quiet' or
         search['futility_margins_indexing'] != 'depth_1_first' or
@@ -45,6 +45,7 @@ def load_profile(path, weights_hash, source):
         raise ValueError('unsupported search settings')
     nmp_settings(profile)
     policy_values(profile)
+    checking_values(profile)
     margins = require_margins(search['futility_margins'], 'futility_margins')
     if max(margins) > 1000000:
         raise ValueError('futility margin exceeds 1000000')
@@ -169,18 +170,36 @@ def policy_values(profile):
         raise ValueError('unsupported LMR policy')
     return {'qs_promotion_policy': qs, 'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
 
+def checking_values(profile):
+    search = profile['search']
+    # Older profile specifications predate both options.
+    values = {key: search.get(key, False) for key in ('qs_frontier_checks', 'check_extensions')}
+    if any(type(value) is not bool for value in values.values()):
+        raise ValueError('checking options must be boolean')
+    return values
+
+
+def checking_diagnostic(profile):
+    return 'info string checking' + ''.join(
+        f' {key} {str(value).lower()}' for key, value in checking_values(profile).items())
+
+
 
 def uci_options(profile):
     policy = policy_values(profile)
+    checking = checking_values(profile)
     return {**({'option.Rule50EvalDamping': str(profile['search']['rule50_eval_damping']).lower()}
                if 'rule50_eval_damping' in profile['search'] else {}),
-            'option.LMRPVPolicy': policy['lmr_pv_policy']}
+            'option.LMRPVPolicy': policy['lmr_pv_policy'],
+            'option.QSFrontierChecks': str(checking['qs_frontier_checks']).lower(),
+            'option.CheckExtensions': str(checking['check_extensions']).lower()}
 
 
 def parameters(profile):
     return {**({'rule50_eval_damping': profile['search']['rule50_eval_damping']}
                if 'rule50_eval_damping' in profile['search'] else {}), **{key: profile['search'][key] for key in
-            ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')}, **policy_values(profile)}
+            ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')},
+            **policy_values(profile), **checking_values(profile)}
 
 
 def configurations(args, profiles, builds):
@@ -228,6 +247,7 @@ def qualify(binary, weights, profile):
                             text=True, capture_output=True, check=True, timeout=60)
     if (f'info string LMR {scheme}' not in result.stdout or
         nmp_diagnostic(profile) + '\n' not in result.stdout or
+        checking_diagnostic(profile) + '\n' not in result.stdout or
         'invalid ' in result.stdout or
         f"rule50_eval_damping {str(profile['search'].get('rule50_eval_damping', False)).lower()}" not in result.stdout or
         f"passed_pawn_policy {policy_values(profile)['lmr_passed_pawn_policy']}" not in result.stdout or

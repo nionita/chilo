@@ -370,8 +370,12 @@ int main(int argc, char** argv) {
             explicitWeightsPath = argv[++i];
         } else if (arg == "--qs-frontier-checks") {
             uciParameters.qsFrontierChecks = true;
+        } else if (arg == "--no-qs-frontier-checks") {
+            uciParameters.qsFrontierChecks = false;
         } else if (arg == "--check-extensions") {
             uciParameters.checkExtensions = true;
+        } else if (arg == "--no-check-extensions") {
+            uciParameters.checkExtensions = false;
         } else if (arg == "--sync-search") {
             syncSearch = true;
         } else if (arg == "--async-search") {
@@ -425,6 +429,8 @@ int main(int argc, char** argv) {
                       << chilo_search_detail::lmrPvPolicyName(defaults.lmrPvPolicy)
                       << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "option name Rule50EvalDamping type check default false\n";
+            std::cout << "option name QSFrontierChecks type check default true\n";
+            std::cout << "option name CheckExtensions type check default true\n";
             std::cout << "option name SyzygyPath type string default <empty>\n";
             std::cout << "option name SyzygyProbeLimit type spin default " << SyzygyConfig{}.probeLimit
                       << " min 0 max 5\n";
@@ -472,20 +478,26 @@ int main(int argc, char** argv) {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 std::cout << "info string " << error << "\n" << std::flush;
             } else if (tokens.size() >= 3 && tokens[1] == "name" &&
-                       (tokens[2] == "LMRPVPolicy" || tokens[2] == "Rule50EvalDamping")) {
+                       (tokens[2] == "LMRPVPolicy" || tokens[2] == "Rule50EvalDamping" ||
+                        tokens[2] == "QSFrontierChecks" || tokens[2] == "CheckExtensions")) {
                 SearchParameters selected = uciParameters;
                 bool valid = tokens.size() == 5 && tokens[3] == "value";
-                if (valid && tokens[2] == "Rule50EvalDamping") {
-                    valid = tokens[4] == "true" || tokens[4] == "false";
-                    if (valid) selected.rule50EvalDamping = tokens[4] == "true";
-                } else if (valid) {
+                if (valid && tokens[2] == "LMRPVPolicy") {
                     valid = chilo_search_detail::parseLmrPvPolicy(tokens[4], selected.lmrPvPolicy);
+                } else if (valid) {
+                    valid = tokens[4] == "true" || tokens[4] == "false";
+                    const bool enabled = tokens[4] == "true";
+                    if (tokens[2] == "Rule50EvalDamping") selected.rule50EvalDamping = enabled;
+                    else if (tokens[2] == "QSFrontierChecks") selected.qsFrontierChecks = enabled;
+                    else selected.checkExtensions = enabled;
                 }
                 if (!valid) {
                     std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                     std::cout << "info string invalid " << tokens[2] << " value\n" << std::flush;
                 } else if (selected.lmrPvPolicy != uciParameters.lmrPvPolicy ||
-                           selected.rule50EvalDamping != uciParameters.rule50EvalDamping) {
+                           selected.rule50EvalDamping != uciParameters.rule50EvalDamping ||
+                           selected.qsFrontierChecks != uciParameters.qsFrontierChecks ||
+                           selected.checkExtensions != uciParameters.checkExtensions) {
                     stopAndJoinSearch();
                     clearSearchCaches();
                     uciParameters = selected;
@@ -519,6 +531,9 @@ int main(int argc, char** argv) {
                 } else {
                     std::cout << "legacy\n";
                 }
+                std::cout << "info string checking qs_frontier_checks "
+                          << (uciParameters.qsFrontierChecks ? "true" : "false")
+                          << " check_extensions " << (uciParameters.checkExtensions ? "true" : "false") << '\n';
                 std::cout << "info string LMR log_quiet passed_pawn_policy exclude_all"
                           << " rule50_eval_damping " << (uciParameters.rule50EvalDamping ? "true" : "false")
                           << " qs_promotions all"

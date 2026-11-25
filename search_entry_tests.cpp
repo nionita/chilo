@@ -58,6 +58,9 @@ void setup(const Position& p, bool tb = false) {
     activeSearch->useSyzygy = tb;
     activeSearch->nullDepth = 0;
     activeSearch->searchParameters = SearchParameters{};
+    // Individual fixtures enable the checking options when examining them.
+    activeSearch->searchParameters.qsFrontierChecks = false;
+    activeSearch->searchParameters.checkExtensions = false;
     activeSearch->isolateTranspositionTable = false;
     forceEligible = tb;
     inspectHistory = stopOnEval = observeCheckedQs = false;

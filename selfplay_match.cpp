@@ -165,12 +165,18 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","qs_frontier_checks","check_extensions","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
         const auto damping=parameters.value("rule50_eval_damping",json(false));
         require(damping.is_boolean(),"rule50_eval_damping must be boolean");
         s.players[i].parameters.rule50EvalDamping=damping.get<bool>();
         const auto qs=parameters.value("qs_promotion_policy",json("all"));
         require(qs=="all","qs_promotion_policy must be all");
+        const auto frontierChecks=parameters.value("qs_frontier_checks",json(s.players[i].parameters.qsFrontierChecks));
+        const auto checkExtensions=parameters.value("check_extensions",json(s.players[i].parameters.checkExtensions));
+        require(frontierChecks.is_boolean(),"qs_frontier_checks must be boolean");
+        require(checkExtensions.is_boolean(),"check_extensions must be boolean");
+        s.players[i].parameters.qsFrontierChecks=frontierChecks.get<bool>();
+        s.players[i].parameters.checkExtensions=checkExtensions.get<bool>();
         const auto lmr=parameters.value("lmr_scheme",json("log_quiet"));
         require(lmr=="log_quiet","lmr_scheme must be log_quiet");
         const auto pawnPolicy=parameters.value("lmr_passed_pawn_policy",json("exclude_all"));
@@ -204,6 +210,8 @@ Settings settings(const fs::path& path) {
         if (parameters.contains("rule50_eval_damping"))
             effectivePlayers.back()["parameters"]["rule50_eval_damping"]=damping;
         effectivePlayers.back()["parameters"]["qs_promotion_policy"]=qs;
+        effectivePlayers.back()["parameters"]["qs_frontier_checks"]=frontierChecks;
+        effectivePlayers.back()["parameters"]["check_extensions"]=checkExtensions;
         effectivePlayers.back()["parameters"]["lmr_scheme"]=lmr;
         effectivePlayers.back()["parameters"]["lmr_passed_pawn_policy"]=pawnPolicy;
         effectivePlayers.back()["parameters"]["lmr_pv_policy"]=pvPolicy;

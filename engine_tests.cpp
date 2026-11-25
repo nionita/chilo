@@ -1735,6 +1735,8 @@ int testRule50EvalDamping() {
             Position p = parseFEN(fen); p.state.halfMove = clock;
             SearchLimits limits{1,0,nullptr,nullptr};
             limits.parameters.rule50EvalDamping = damping;
+            // This fixture measures the stand-pat score and its leaf payload.
+            limits.parameters.qsFrontierChecks = false;
             limits.collectRootMoveResults = true;
             limits.restrictRootMove = true;
             check(parseUCIMove(p,"c1d1",limits.rootMove), "fixture move");
