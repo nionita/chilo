@@ -89,7 +89,7 @@ void testDrawBeforeWork() {
         auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
         if (!repetition) p.state.halfMove = 100;
         setup(p, tb);
-        if (repetition) repeatCurrent(p);
+        if (repetition) repeatCurrent(p, 3);
         storeTT(searchTTKey(p), 10, 1, 1234, TT_EXACT, Move{});
         activeSearch->stopRequested.store(stopped);
         SearchLeaf leaf; SearchStats stats{};
@@ -106,6 +106,42 @@ void testDrawBeforeWork() {
         require(leaf.valid && !leaf.terminal && leaf.score == evaluate(p), "raw stopped payload");
     }
 }
+void testSearchRepetitionScope() {
+    auto pos = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+    const auto key = pos.state.hashKey;
+    const auto draw = [&] {
+        SearchLeaf leaf;
+        int score = -1;
+        const bool result = searchEntryDraw(pos, 4, &leaf, score);
+        if (result) require(score == 0 && leaf.valid && leaf.terminal, "search repetition is a draw");
+        return result;
+    };
+
+    setup(pos);
+    for (int i = 1; i <= 4; ++i)
+        appendDrawHistory(i == 4 ? key : key ^ static_cast<uint64_t>(i), false, i <= 2);
+    require(hasRepetition(pos, 2) && !draw(), "real-history first occurrence requires threefold");
+    for (int i = 5; i <= 8; ++i)
+        appendDrawHistory(i == 8 ? key : key ^ static_cast<uint64_t>(i), false, false);
+    require(draw(), "mixed real and searched history counts all three occurrences");
+
+    setup(pos);
+    for (int i = 1; i <= 4; ++i)
+        appendDrawHistory(i == 4 ? key : key ^ static_cast<uint64_t>(i), false, false);
+    require(!draw(), "first occurrence at the root still requires threefold");
+
+    auto other = parseFEN("7k/8/8/8/8/8/8/1RK5 w - - 0 1");
+    setup(other);
+    for (int i = 1; i <= 6; ++i)
+        appendDrawHistory(i == 2 || i == 6 ? key : key ^ static_cast<uint64_t>(i), false, false);
+    require(draw(), "twofold strictly below the root is a search cycle");
+    int score = -1;
+    require(!searchEntryDraw(pos, 0, nullptr, score, false),
+            "root adjudication still requires threefold");
+    activeSearch->nullDepth = 1;
+    require(!draw(), "synthetic null search ignores repetition");
+}
+
 void testHorizonTt() {
     auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
     for (bool tb : {false, true}) {
@@ -329,8 +365,8 @@ void testQuiescenceHistory() {
     Move move{}; require(parseUCIMove(p, "h8g8", move), "quiet evasion fixture");
     auto child = p; UndoState u; doMove(child, move, u);
     activeSearch->drawHistory[0] ^= 1; // The starting checked position itself has not repeated.
-    appendDrawHistory(child.state.hashKey, false, true);
-    appendDrawHistory(p.state.hashKey, false, true);
+    appendDrawHistory(child.state.hashKey, false, false);
+    appendDrawHistory(p.state.hashKey, false, false);
     const auto before = positionToFEN(p); const auto history = getDrawHistoryState();
     for (int beta : {-1, INF_SCORE}) {
         SearchLeaf leaf; SearchStats stats{};
@@ -673,6 +709,7 @@ int main() {
         testSeePruningPredicate();
         testQuiescenceStalemate();
         testCheckedQuiescenceEvasions();
+        testSearchRepetitionScope();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }
