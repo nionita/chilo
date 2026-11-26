@@ -606,16 +606,21 @@ void testHashResize() {
     repeatCurrent(pos, 3);
     const auto history = getDrawHistoryState();
     std::string error;
-    require(activeSearch->ttEntries == TT_SIZE && activeSearch->ttMask == TT_SIZE - 1,
-            "default hash keeps the previous index");
+    require(activeSearch->ttEntries == (COMPACT_TT ? 1572864u : 1048576u) &&
+            activeSearch->ttMask == (COMPACT_TT ? 0 : TT_SIZE - 1),
+            "default hash capacity and index mode");
+    require(&ttEntry(TT_SIZE - 1) == &activeSearch->tt.back() &&
+            &ttEntry(TT_SIZE) == &activeSearch->tt.front(),
+            "default index reaches the final slot and wraps");
     const uint64_t key = pos.state.hashKey;
     storeTT(key, 5, 1, 123, TT_EXACT, Move{});
     require(!setSearchHashSize(0, error) && ttEntry(key).key == key,
             "invalid resize retains a warm table");
     require(setSearchHashSize(64, error) &&
             activeSearch->tt.size() == 64 * MIB_BYTES / sizeof(TTEntry) &&
-            activeSearch->ttMask == 0 && ttEntry(key).key != key,
-            "64 MiB hash uses modulo and clears old entries");
+            activeSearch->ttMask == (COMPACT_TT ? activeSearch->ttEntries - 1 : 0) &&
+            ttEntry(key).key != key,
+            "64 MiB hash selects the expected index mode and clears old entries");
     const auto after = getDrawHistoryState();
     require(after.lastReal == history.lastReal && after.lastValid == history.lastValid &&
             after.lastIrreversible == history.lastIrreversible && hasRepetition(pos, 3),
@@ -625,6 +630,140 @@ void testHashResize() {
     require(activeSearch->tt.size() == 64 * MIB_BYTES / sizeof(TTEntry),
             "clearing search caches retains configured hash capacity");
     require(setSearchHashSize(DEFAULT_HASH_MIB, error), "restore default hash size");
+}
+
+void testTTBounds() {
+    auto pos = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+    setup(pos);
+    constexpr uint64_t key = 42;
+    Move move{}, hint{};
+    require(parseUCIMove(pos, "a1a2", move), "TT move fixture");
+    int score = 0;
+    bool hit = false;
+    const int mate = SEARCH_MATE_SCORE - 8;
+    storeTT(key, MAX_SEARCH_DEPTH, 3, mate, TT_EXACT, move);
+    require(probeTT(key, MAX_SEARCH_DEPTH, 5, -INF_SCORE, INF_SCORE, hint, score, hit) &&
+            hit && score == mate - 2 && hint.bits == move.bits, "TT preserves exact mate score, depth and move");
+    storeTT(key, 7, 3, -mate, TT_EXACT, move);
+    require(probeTT(key, 7, 5, -INF_SCORE, INF_SCORE, hint, score, hit) &&
+            hit && score == -mate + 2, "TT preserves negative mate distance");
+    storeTT(key, 7, 0, 40, TT_LOWER, move);
+    require(probeTT(key, 7, 0, 0, 40, hint, score, hit) && score == 40 &&
+            !probeTT(key, 7, 0, 0, 41, hint, score, hit) && hit &&
+            !probeTT(key, 8, 0, 0, 40, hint, score, hit) && hit,
+            "TT lower bound requires sufficient depth and beta coverage");
+    storeTT(key, 7, 0, -40, TT_UPPER, move);
+    require(probeTT(key, 7, 0, -40, 0, hint, score, hit) && score == -40 &&
+            !probeTT(key, 7, 0, -41, 0, hint, score, hit) && hit,
+            "TT upper bound requires alpha coverage");
+}
+
+void testCompactTTAging() {
+    SearchContext::Impl game;
+    SearchBinding binding(&game);
+    const auto start = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    auto pos = start;
+    setup(pos);
+    const auto play = [&](const char* uci) {
+        const auto before = pos;
+        Move move{};
+        require(parseUCIMove(pos, uci, move), "TT aging move fixture");
+        UndoState state;
+        doMove(pos, move, state);
+        recordRealMoveForDrawHistory(before, move, pos);
+    };
+    const SearchLimits limits{2, 0, nullptr, nullptr};
+    searchBestMove(pos, limits);
+    play("g1f3");
+    play("g8f6");
+    searchBestMove(pos, limits);
+    require(game.ttGeneration == 0, "root searches and reversible moves leave the generation alone");
+
+    play("e2e4");
+    play("b8c6");
+    searchBestMove(pos, limits);
+    require(game.ttGeneration == 1, "an irreversible move ages the TT even after a quiet reply");
+    searchBestMove(pos, limits);
+    require(game.ttGeneration == 1, "repeated search does not re-age the TT");
+
+    pos = start;
+    resetDrawHistory(pos);
+    for (const char* move : {"g1f3", "g8f6", "e2e4", "b8c6", "b1c3"}) play(move);
+    searchBestMove(pos, limits);
+    require(game.ttGeneration == 1, "replaying UCI move history with another quiet move preserves the generation");
+
+    SearchContext::Impl other;
+    {
+        SearchBinding otherBinding(&other);
+        searchBestMove(pos, limits);
+        require(other.ttGeneration == 0, "a separate context starts with no known irreversible moves");
+    }
+
+    pos = parseFEN("4k3/p7/8/8/8/8/8/R3K3 w - - 7 1");
+    resetDrawHistory(pos);
+    play("a1a7");
+    searchBestMove(pos, limits);
+    require(game.ttGeneration == 2, "capture by a non-pawn ages the TT");
+
+    pos = parseFEN("4k3/8/8/8/8/8/8/4K2R w K - 7 1");
+    resetDrawHistory(pos);
+    play("h1h2");
+    searchBestMove(pos, limits);
+    require(pos.state.halfMove == 8 && game.ttGeneration == 3,
+            "quiet rook move that loses castling rights ages the TT");
+
+    pos = parseFEN("4k3/8/8/8/8/8/8/4K1R1 w - - 0 1");
+    searchBestMove(pos, limits);
+    require(game.ttGeneration == 3, "historyless FEN does not imply an irreversible move");
+}
+
+void testCompactTTIsolationAndWrap() {
+    SearchContext::Impl game;
+    SearchBinding binding(&game);
+    auto pos = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
+    setup(pos);
+    constexpr uint64_t ordinaryKey = 42, isolatedKey = 43;
+    Move hint{};
+    int score = 0;
+    bool hit = false;
+    const auto probe = [&](uint64_t key) {
+        return probeTT(key, 4, 0, -INF_SCORE, INF_SCORE, hint, score, hit);
+    };
+    storeTT(ordinaryKey, 4, 0, 100, TT_EXACT, Move{});
+    game.isolateTranspositionTable = true;
+    beginTTSearch();
+    require(!probe(ordinaryKey) && !hit, "isolated search rejects a warm ordinary entry");
+    storeTT(isolatedKey, 4, 0, 101, TT_EXACT, Move{});
+    require(probe(isolatedKey) && score == 101, "isolated entry is usable within its invocation");
+    beginTTSearch();
+    require(!probe(isolatedKey) && !hit, "next isolated search rejects earlier isolated entries");
+
+    game.isolatedTtGeneration = TT_GENERATION_MASK;
+    beginTTSearch();
+    require(game.isolatedTtGeneration == 0 && ttEntry(isolatedKey).flag == TT_NONE,
+            "isolated wrap removes entries from an older cycle");
+    storeTT(isolatedKey, 4, 0, 102, TT_EXACT, Move{});
+    game.isolateTranspositionTable = false;
+    require(game.ttGeneration == 0 && probe(ordinaryKey) && score == 100 &&
+            !probe(isolatedKey) && !hit, "ordinary search keeps its generation and rejects isolated entries");
+
+    game.ttGeneration = TT_GENERATION_MASK - 1;
+    appendDrawHistory(pos.state.hashKey ^ 1, true, true);
+    beginTTSearch();
+    require(game.ttGeneration == TT_GENERATION_MASK && probe(ordinaryKey),
+            "ordinary search can reuse older ordinary entries");
+    const uint64_t collidingKey = ordinaryKey + game.ttEntries;
+    storeTT(collidingKey, 3, 0, 103, TT_EXACT, Move{});
+    require(ttEntry(ordinaryKey).key == collidingKey, "shallower entry replaces a stale collision");
+    if constexpr (!CHILO_TT_ALWAYS_OVERWRITE) {
+        storeTT(ordinaryKey, 2, 0, 104, TT_EXACT, Move{});
+        require(ttEntry(ordinaryKey).key == collidingKey, "deeper current entry survives a collision");
+    }
+
+    appendDrawHistory(pos.state.hashKey ^ 2, true, true);
+    beginTTSearch();
+    require(game.ttGeneration == 0 && ttEntry(ordinaryKey).flag == TT_NONE &&
+            ttEntry(isolatedKey).flag == TT_EXACT, "ordinary wrap clears only ordinary entries");
 }
 
 void testDtzRootContracts() {
@@ -637,6 +776,7 @@ void testDtzRootContracts() {
     setup(pos);
     const auto legacyKey = searchTTKey(pos);
     SearchLimits limits{2, 0, nullptr, nullptr};
+    limits.parameters = activeSearch->searchParameters; // Match the unsalted keys from setup().
     limits.useSyzygy = true;
     auto result = searchBestMove(pos, limits);
     require(result.syzygyRoot.status == SyzygyRootStatus::Ranked &&
@@ -692,6 +832,7 @@ void testDtzTransitionWdl() {
     auto transition = parseFEN("8/8/6p1/5P1p/8/4K2k/8/8 b - - 0 64");
     setup(covered);
     SearchLimits limits{2, 0, nullptr, nullptr};
+    limits.parameters = activeSearch->searchParameters; // Match the unsalted keys from setup().
     limits.useSyzygy = true;
     const auto ranked = searchBestMove(covered, limits);
     require(ranked.syzygyRoot.status == SyzygyRootStatus::Ranked &&
@@ -780,6 +921,11 @@ int main() {
         testThreefoldAfterDoublePush();
         testRoot();
         testHashResize();
+        testTTBounds();
+        if constexpr (COMPACT_TT) {
+            testCompactTTAging();
+            testCompactTTIsolationAndWrap();
+        }
         testDtzRootContracts();
         testDtzTransitionWdl();
         testSeeShortcutBoundaries();

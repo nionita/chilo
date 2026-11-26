@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <cstdint>
 #include <new>
+#include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -24,6 +26,15 @@ constexpr int NNUE_REBUILD_PIECE_THRESHOLD = 5;
 #ifndef CHILO_TT_ALWAYS_OVERWRITE
 #define CHILO_TT_ALWAYS_OVERWRITE 0
 #endif
+
+#ifndef CHILO_TT_COMPACT
+#define CHILO_TT_COMPACT 1
+#endif
+
+constexpr bool COMPACT_TT = CHILO_TT_COMPACT != 0;
+using TTGeneration = std::conditional_t<COMPACT_TT, uint16_t, uint32_t>;
+constexpr TTGeneration TT_ISOLATED_BIT = 0x8000;
+constexpr TTGeneration TT_GENERATION_MASK = TT_ISOLATED_BIT - 1;
 
 enum TTFlag : uint8_t { TT_NONE, TT_EXACT, TT_LOWER, TT_UPPER };
 
@@ -42,12 +53,15 @@ struct TTEntry {
     int16_t score = 0;
     uint8_t depth = 0;
     uint8_t flag = TT_NONE;
-    uint32_t generation = 0;
+    TTGeneration generation = 0;
 };
+static_assert(sizeof(TTEntry) == (COMPACT_TT ? 16 : 24));
 
 constexpr std::size_t MIB_BYTES = 1024u * 1024u;
 constexpr std::size_t TT_SIZE = DEFAULT_HASH_MIB * MIB_BYTES / sizeof(TTEntry);
-static_assert(TT_SIZE == (1u << 20));
+constexpr std::size_t ttIndexMask(std::size_t entries) {
+    return (entries & (entries - 1)) == 0 ? entries - 1 : 0;
+}
 
 using NullMoveState = PositionState;
 
@@ -106,8 +120,10 @@ struct SearchContext::Impl {
 #endif
     std::vector<TTEntry> tt;
     std::size_t ttEntries = TT_SIZE;
-    std::size_t ttMask = TT_SIZE - 1;
-    uint32_t ttGeneration = 0;
+    std::size_t ttMask = ttIndexMask(TT_SIZE);
+    TTGeneration ttGeneration = 0;
+    TTGeneration isolatedTtGeneration = 0;
+    std::optional<uint64_t> lastTtIrreversibleKey;
     Move killers[MAX_SEARCH_DEPTH][2]{};
     int history[2][64][64] = {};
     std::vector<uint64_t> drawHistory = std::vector<uint64_t>(MAX_DRAW_HISTORY);
@@ -463,6 +479,43 @@ int scoreFromTT(int score, int ply) {
     return score;
 }
 
+TTGeneration currentTTGeneration() {
+    if constexpr (COMPACT_TT) {
+        if (activeSearch->isolateTranspositionTable)
+            return TT_ISOLATED_BIT | activeSearch->isolatedTtGeneration;
+    }
+    return activeSearch->ttGeneration;
+}
+
+void advanceCompactTTGeneration(TTGeneration& generation, TTGeneration isolationBit) {
+    if (generation == TT_GENERATION_MASK) {
+        for (TTEntry& entry : activeSearch->tt) {
+            if ((entry.generation & TT_ISOLATED_BIT) == isolationBit) entry = TTEntry{};
+        }
+        generation = 0;
+    } else {
+        ++generation;
+    }
+}
+
+void beginTTSearch() {
+    if constexpr (COMPACT_TT) {
+        if (activeSearch->isolateTranspositionTable) {
+            advanceCompactTTGeneration(activeSearch->isolatedTtGeneration, TT_ISOLATED_BIT);
+        } else if (activeSearch->lastIrreversible > 0) {
+            // UCI replays the whole game on each position command. Compare the
+            // position after the latest irreversible move across searches.
+            const uint64_t key = activeSearch->drawHistory[activeSearch->lastIrreversible];
+            if (activeSearch->lastTtIrreversibleKey != key) {
+                advanceCompactTTGeneration(activeSearch->ttGeneration, 0);
+                activeSearch->lastTtIrreversibleKey = key;
+            }
+        }
+    } else {
+        if (++activeSearch->ttGeneration == 0) activeSearch->ttGeneration = 1;
+    }
+}
+
 TTEntry& ttEntry(uint64_t key) {
     const std::size_t mask = activeSearch->ttMask;
     return activeSearch->tt[mask ? key & mask : key % activeSearch->ttEntries];
@@ -489,7 +542,11 @@ bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMo
     entryHit = false;
     const TTEntry& entry = ttEntry(key);
     if (entry.key != key) return false;
-    if (activeSearch->isolateTranspositionTable && entry.generation != activeSearch->ttGeneration) return false;
+    if (activeSearch->isolateTranspositionTable) {
+        if (entry.generation != currentTTGeneration()) return false;
+    } else if constexpr (COMPACT_TT) {
+        if (entry.generation & TT_ISOLATED_BIT) return false;
+    }
     entryHit = entry.flag != TT_NONE;
     if (isValidMove(entry.bestMove)) bestMove = entry.bestMove;
     if (entry.depth < depth) return false;
@@ -503,10 +560,11 @@ bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMo
 
 void storeTT(uint64_t key, int depth, int ply, int score, TTFlag flag, const Move& bestMove) {
     TTEntry& entry = ttEntry(key);
+    const TTGeneration generation = currentTTGeneration();
 #if !CHILO_TT_ALWAYS_OVERWRITE
     if (entry.key != key &&
         entry.key != 0 &&
-        entry.generation == activeSearch->ttGeneration &&
+        entry.generation == generation &&
         entry.depth > depth) {
         return;
     }
@@ -517,7 +575,7 @@ void storeTT(uint64_t key, int depth, int ply, int score, TTFlag flag, const Mov
     entry.score = static_cast<int16_t>(scoreToTT(score, ply));
     entry.depth = static_cast<uint8_t>(std::max(depth, 0));
     entry.flag = flag;
-    entry.generation = activeSearch->ttGeneration;
+    entry.generation = generation;
 }
 
 void clearSearchHeuristics() {
@@ -1421,10 +1479,10 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                                      limits.sampleCallback != nullptr;
     const std::string rootFen = limits.sampleCallback != nullptr ? positionToFEN(pos) : std::string();
 
-    if (++activeSearch->ttGeneration == 0) activeSearch->ttGeneration = 1;
     clearSearchHeuristics();
     if (!activeSearch->drawHistoryInitialized || activeSearch->drawHistory[activeSearch->lastReal] != pos.state.hashKey) resetDrawHistory(pos);
     activeSearch->lastValid = activeSearch->lastReal;
+    beginTTSearch();
 
     SearchResult result{};
     result.bestMove = Move{};
@@ -1739,8 +1797,9 @@ bool setSearchHashSize(int mib, std::string& error) {
         return false;
     }
     activeSearch->ttEntries = entries;
-    activeSearch->ttMask = (entries & (entries - 1)) == 0 ? entries - 1 : 0;
+    activeSearch->ttMask = ttIndexMask(entries);
     activeSearch->ttGeneration = 0;
+    activeSearch->isolatedTtGeneration = 0;
     clearSearchHeuristics();
     return true;
 }
@@ -1748,6 +1807,7 @@ bool setSearchHashSize(int mib, std::string& error) {
 void clearSearchCaches() {
     activeSearch->tt.clear();
     activeSearch->ttGeneration = 0;
+    activeSearch->isolatedTtGeneration = 0;
     clearSearchHeuristics();
 }
 
