@@ -355,7 +355,7 @@ SearchLimits parseGoCommand(const std::vector<std::string>& tokens, const Positi
 int main(int argc, char** argv) {
     std::string explicitWeightsPath;
     SearchParameters uciParameters{};
-    constexpr bool defaultPartialRootResult = false;
+    constexpr bool defaultPartialRootResult = true;
     bool usePartialRootResult = defaultPartialRootResult;
     bool syncSearch =
 #if defined(_WIN32)
