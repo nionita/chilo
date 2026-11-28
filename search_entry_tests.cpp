@@ -83,8 +83,9 @@ int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
     Move pv[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
     int lengths[MAX_SEARCH_DEPTH + 1] = {};
     if (depth < 0) return quiescence(p, state, 1, 0, alpha, beta, nodes, stats, &leaf);
+    const bool extendCheck = canExtendCheck(depth, 1) && inCheck(p, p.state.sideToMove);
     return alphaBeta(p, state, depth, 1, 0, alpha, beta, false, false,
-                     activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf);
+                     activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf, extendCheck);
 }
 void testDrawBeforeWork() {
     for (bool tb : {false, true}) for (bool stopped : {false, true})
@@ -410,14 +411,11 @@ void testCheckExtensions() {
     auto checked = parseFEN("r2r1nk1/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 b - - 6 21");
     auto unchecked = parseFEN("r2r1nk1/2Q3bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 w - - 5 21");
     setup(checked);
-    int depth = 0;
-    require(!extendCheckedNode(checked, 2, depth) && depth == 0, "disabled extension leaves depth alone");
+    require(!canExtendCheck(0, 2), "disabled extension leaves depth alone");
     activeSearch->searchParameters.checkExtensions = true;
-    require(!extendCheckedNode(unchecked, 2, depth) && depth == 0, "unchecked nodes do not extend");
-    require(extendCheckedNode(checked, 2, depth) && depth == 1, "extend a checked horizon by one ply");
-    depth = MAX_SEARCH_DEPTH - 2;
-    require(!extendCheckedNode(checked, 2, depth) && depth == MAX_SEARCH_DEPTH - 2,
-            "extensions stay within the PV stack");
+    require(!canExtendCheck(0, 0), "the root never extends");
+    require(canExtendCheck(0, 2), "a checked horizon can extend");
+    require(!canExtendCheck(MAX_SEARCH_DEPTH - 2, 2), "extensions stay within the PV stack");
 
     for (bool atRoot : {false, true}) {
         auto p = atRoot ? checked : unchecked;
@@ -493,6 +491,80 @@ void testCheckExtensions() {
         limits.parameters.checkExtensions = enabled;
         searchBestMove(mate, limits);
         require(ttEntry(key).flag == TT_NONE, "option changes invalidate earlier TT entries");
+    }
+    limits.parameters.checkExtensions = true;
+    searchBestMove(mate, limits);
+    storeTT(key, 1, 1, 1234, TT_EXACT, Move{});
+    limits.parameters.checkExtensionSEE = true;
+    searchBestMove(mate, limits);
+    require(ttEntry(key).flag == TT_NONE, "changing the SEE gate invalidates earlier TT entries");
+}
+
+void testSeeGatedCheckExtensions() {
+    struct Fixture {
+        const char* fen;
+        const char* move;
+        int expectedSEE;
+        bool mateSacrifice = false;
+    };
+    const Fixture fixtures[] = {
+        {"7k/8/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 0},
+        {"7k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", -500},
+        {"r6k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 0},
+        {"5k2/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", 0},
+        {"4k3/8/8/3pP3/8/8/8/K3R3 w - d6 0 1", "e5d6", 100},
+        {"7k/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q", 800},
+        {"5r1k/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", -730, true},
+        {"5rnk/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", -400, true},
+        {"k7/8/8/2q5/8/7n/6PP/5R1K b - - 0 1", "c5g1", -730, true},
+    };
+    for (const auto& fixture : fixtures) {
+        auto pos = parseFEN(fixture.fen);
+        const auto before = positionToFEN(pos);
+        Move move{};
+        require(parseUCIMove(pos, fixture.move, move), "checking SEE fixture move");
+        const Piece captured = capturedPieceForMove(pos, move);
+        auto child = pos;
+        UndoState state;
+        doMove(child, move, state);
+        require(inCheck(child, child.state.sideToMove), "fixture move gives check");
+        const int target = move.isCastle() ? move.to() - 1 : move.to();
+        const int reference = moveValueGuess(captured) + promotionGain(move) - legalRecaptureGain(child, target);
+        if (reference != fixture.expectedSEE) {
+            throw std::runtime_error(std::string("unexpected legal checking SEE in ") + fixture.fen +
+                                     ": " + std::to_string(reference));
+        }
+        require(checkingMoveSEE(child, move, captured) == reference, "checking move SEE matches legal captures");
+
+        for (bool enabled : {false, true}) {
+            setup(pos);
+            SearchLimits limits{};
+            limits.depth = 1;
+            limits.parameters.checkExtensions = enabled;
+            limits.parameters.checkExtensionSEE = true;
+            limits.restrictRootMove = true;
+            limits.rootMove = move;
+            const auto result = searchBestMove(pos, limits);
+            require(result.completed && result.depth == 1 && positionToFEN(pos) == before,
+                    "checking SEE fixture search completes and restores the board");
+            require((result.stats.checkExtensions > 0) == (enabled && reference >= 0),
+                    "apply the extension only to non-negative SEE checks when enabled");
+        }
+
+        if (fixture.mateSacrifice) {
+            for (bool restricted : {false, true}) {
+                setup(pos);
+                SearchLimits limits{};
+                limits.depth = 5;
+                limits.parameters.checkExtensionSEE = true;
+                limits.restrictRootMove = restricted;
+                limits.rootMove = move;
+                const auto result = searchBestMove(pos, limits);
+                require(result.completed && isMateScore(result.score) && result.score > 0 &&
+                        mateDistancePlies(result.score) == 3,
+                        "SEE-gated extensions still find the sacrificial mate in two");
+            }
+        }
     }
 }
 
@@ -1006,6 +1078,7 @@ int main() {
         testSearchRepetitionScope();
         testFrontierChecks();
         testCheckExtensions();
+        testSeeGatedCheckExtensions();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

@@ -297,6 +297,7 @@ struct SearchParameters {
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
     bool qsFrontierChecks = true;
     bool checkExtensions = true;
+    bool checkExtensionSEE = false;
 };
 
 // Optional root-search trace used only by the empirical futility-margin

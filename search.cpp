@@ -1088,13 +1088,25 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     return alpha;
 }
 
-// An evasion preserves remaining depth when the PV stack has room.
-bool extendCheckedNode(const Position& pos, int ply, int& depth) {
-    if (!activeSearch->searchParameters.checkExtensions || ply == 0 ||
-        depth < 0 || depth >= MAX_SEARCH_DEPTH - ply ||
-        !inCheck(pos, pos.state.sideToMove)) return false;
-    ++depth;
-    return true;
+bool canExtendCheck(int depth, int ply) {
+    return activeSearch->searchParameters.checkExtensions && ply > 0 &&
+           depth >= 0 && depth < MAX_SEARCH_DEPTH - ply;
+}
+
+int checkingMoveSEE(const Position& after, const Move& move, Piece capturedPiece) {
+    int target = move.to();
+    if (move.isCastle()) target += F(target) == 6 ? -1 : 1;
+    const Piece occupant = pieceAt(after, target);
+    if (pt(occupant) == 6) return 0; // A legal king move cannot be recaptured.
+    SeeState state{};
+    initSeeState(after, state);
+    return moveValueGuess(capturedPiece) + promotionGain(move) -
+           seeGain(state, target, after.state.sideToMove, occupant);
+}
+
+bool passesCheckExtensionSEE(const Position& after, const Move& move, Piece capturedPiece) {
+    return !activeSearch->searchParameters.checkExtensionSEE ||
+           checkingMoveSEE(after, move, capturedPiece) >= 0;
 }
 
 int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
@@ -1104,9 +1116,12 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
 int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
-              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
+              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf, bool extendCheck) {
     pvLength[ply] = 0;
-    if (extendCheckedNode(pos, ply, depth)) ++stats.checkExtensions;
+    if (extendCheck) {
+        ++depth;
+        ++stats.checkExtensions;
+    }
     // Quiescence owns its entry checks.
     if (depth <= 0) {
         return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf, !isPv,
@@ -1193,7 +1208,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         doNullMove(pos, nullState);
         ++activeSearch->nullDepth;
         int score = -alphaBeta(pos, nnueState, nullChildDepth, ply + 1, nnuePly, -beta, -beta + 1,
-                               false, false, false, nodes, stats, pvTable, pvLength, nullptr);
+                               false, false, false, nodes, stats, pvTable, pvLength, nullptr, false);
         --activeSearch->nullDepth;
         undoNullMove(pos, nullState);
         if (shouldStop()) return alpha;
@@ -1280,6 +1295,9 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         }
         int score = 0;
         int fullDepth = depth - 1;
+        // Checking moves use fullDepth in both the scout and any re-search.
+        const bool extendCheck = givesCheck && canExtendCheck(fullDepth, ply + 1) &&
+            passesCheckExtensionSEE(pos, move, moveInfo.capturedPiece);
         int searchDepth = fullDepth;
         bool reduced = false;
         SearchLeaf childLeaf{};
@@ -1301,19 +1319,19 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         }
         if (i == 0) {
             score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha, isPv, true, allowDrawChecks,
-                               nodes, stats, pvTable, pvLength, &childLeaf);
+                               nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
         } else {
             score = -alphaBeta(pos, nnueState, searchDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
-                               false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                               false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
             if (score > alpha && reduced) {
                 ++stats.lmrResearches;
                 if (isPv) ++stats.lmrPvResearches;
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
-                                   false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                                   false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
             }
             if (score > alpha) {
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha,
-                                   isPv, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                                   isPv, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
             }
         }
         popSearchHistory(savedLastValid, savedLastIrreversible);
@@ -1413,7 +1431,8 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     // TT keys are shared across extension histories within one search policy.
-    if (activeSearch->searchParameters.checkExtensions != limits.parameters.checkExtensions)
+    if (activeSearch->searchParameters.checkExtensions != limits.parameters.checkExtensions ||
+        activeSearch->searchParameters.checkExtensionSEE != limits.parameters.checkExtensionSEE)
         clearSearchCaches();
     if (activeSearch->tt.empty()) activeSearch->tt.resize(activeSearch->ttEntries);
     const bool useTb = limits.useSyzygy && syzygyAvailable();
@@ -1645,24 +1664,26 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                 prepareChildSearchNnue(nnueState, 0, nnueDelta);
                 childNnuePly = 1;
             }
+            const bool extendCheck = canExtendCheck(depth - 1, 1) && inCheck(pos, pos.state.sideToMove) &&
+                passesCheckExtensionSEE(pos, move, moveInfo.capturedPiece);
             int score;
             SearchLeaf childLeaf{};
             if (collectRootScores) {
                 SearchLeaf* childLeafOut = collectRootDetails ? &childLeaf : nullptr;
                 score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -INF_SCORE, INF_SCORE, true, true, true,
-                                   iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                                   iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extendCheck);
             } else {
                 if (i == 0) {
                     SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
                     score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
-                                       iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                                       iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extendCheck);
                 } else {
                     score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -alpha - 1, -alpha, false, true, true,
-                                       iterationNodes, iterationStats, pvTable, pvLength, nullptr);
+                                       iterationNodes, iterationStats, pvTable, pvLength, nullptr, extendCheck);
                     if (score > alpha) {
                         SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
                         score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
-                                           iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                                           iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extendCheck);
                     }
                 }
             }
