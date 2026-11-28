@@ -408,19 +408,19 @@ void testFrontierChecks() {
 
 void testCheckExtensions() {
     auto checked = parseFEN("r2r1nk1/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 b - - 6 21");
+    auto unchecked = parseFEN("r2r1nk1/2Q3bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 w - - 5 21");
+    setup(checked);
     int depth = 0;
-    int budget = CHECK_EXTENSION_BUDGET;
-    require(extendCheckedNode(checked, 2, depth, budget) && depth == 1 && budget == CHECK_EXTENSION_BUDGET - 1,
-            "an in-check horizon spends one extension");
+    require(!extendCheckedNode(checked, 2, depth) && depth == 0, "disabled extension leaves depth alone");
+    activeSearch->searchParameters.checkExtensions = true;
+    require(!extendCheckedNode(unchecked, 2, depth) && depth == 0, "unchecked nodes do not extend");
+    require(extendCheckedNode(checked, 2, depth) && depth == 1, "extend a checked horizon by one ply");
     depth = MAX_SEARCH_DEPTH - 2;
-    require(!extendCheckedNode(checked, 2, depth, budget), "extensions stay within the PV stack");
-    budget = 0;
-    depth = 0;
-    require(!extendCheckedNode(checked, 2, depth, budget), "empty check extension budget is respected");
+    require(!extendCheckedNode(checked, 2, depth) && depth == MAX_SEARCH_DEPTH - 2,
+            "extensions stay within the PV stack");
 
     for (bool atRoot : {false, true}) {
-        auto p = atRoot ? checked
-                       : parseFEN("r2r1nk1/2Q3bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 w - - 5 21");
+        auto p = atRoot ? checked : unchecked;
         for (bool enabled : {false, true}) {
             setup(p);
             SearchLimits limits{};
@@ -430,11 +430,69 @@ void testCheckExtensions() {
             require(parseUCIMove(p, atRoot ? "g8h8" : "c7c4", limits.rootMove), "extension fixture root move");
             const auto before = positionToFEN(p);
             const auto result = searchBestMove(p, limits);
-            require(result.depth == 1 && (result.stats.checkExtensions > 0) == enabled,
-                    "root reports nominal depth and counts enabled check extensions");
-            require((result.pvLength > 1) == enabled && positionToFEN(p) == before,
+            const bool extends = enabled && !atRoot;
+            require(result.completed && result.depth == 1 && (result.stats.checkExtensions > 0) == extends,
+                    "the checked child extends while the checked root stays at nominal depth");
+            require((result.pvLength > 1) == extends && positionToFEN(p) == before,
                     "real check extension preserves an extra regular ply and restores position");
         }
+    }
+
+    // Rf8+ Qxf8+ Qxf8+ forces three checked nodes below the root.
+    auto counterchecks = parseFEN("2K3k1/6qr/5R2/8/8/5Q2/8/5b2 w - - 0 1");
+    setup(counterchecks);
+    SearchLimits chainLimits{};
+    chainLimits.depth = 1;
+    chainLimits.restrictRootMove = true;
+    require(parseUCIMove(counterchecks, "f6f8", chainLimits.rootMove), "countercheck fixture root move");
+    const auto chain = searchBestMove(counterchecks, chainLimits);
+    require(chain.completed && chain.depth == 1 && chain.stats.checkExtensions >= 3 && chain.pvLength >= 4 &&
+            moveToUCI(chain.pv[1]) == "g7f8" && moveToUCI(chain.pv[2]) == "f3f8",
+            "the third checked node on a line still extends at the horizon");
+
+    setup(checked);
+    SearchLimits rootLimits{};
+    rootLimits.depth = 1;
+    const auto root = searchBestMove(checked, rootLimits);
+    const auto rootKey = searchTTKey(checked);
+    require(root.completed && ttEntry(rootKey).key == rootKey && ttEntry(rootKey).depth == 1,
+            "store the checked root at nominal depth");
+
+    for (int storedDepth : {0, 1}) {
+        setup(checked);
+        const auto key = searchTTKey(checked);
+        activeSearch->searchParameters.checkExtensions = true;
+        require(searchTTKey(checked) == key, "check extensions do not affect the TT key");
+        constexpr int cachedScore = 1234;
+        storeTT(key, storedDepth, 1, cachedScore, TT_EXACT, Move{});
+        SearchStats stats{};
+        SearchLeaf leaf{};
+        const int score = enter(checked, 0, leaf, stats);
+        require(stats.checkExtensions == 1 && stats.tt.hits == 1,
+                "checked horizon probes the regular TT after extending");
+        if (storedDepth == 1) {
+            require(score == cachedScore && evalCalls == 0, "effective-depth TT entry cuts off");
+        } else {
+            require(evalCalls > 0, "a TT entry one ply too shallow cannot cut off");
+            require(ttEntry(key).key == key && ttEntry(key).depth == 1, "store the effective depth");
+        }
+    }
+
+    auto mate = parseFEN("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
+    setup(mate);
+    SearchLimits limits{};
+    limits.depth = 1;
+    limits.parameters.checkExtensions = false;
+    limits.parameters.qsFrontierChecks = false;
+    searchBestMove(mate, limits);
+    const auto key = searchTTKey(checked);
+    for (bool enabled : {true, false}) {
+        storeTT(key, 1, 1, 1234, TT_EXACT, Move{});
+        searchBestMove(mate, limits);
+        require(ttEntry(key).flag == TT_EXACT, "reused context keeps entries within one setting");
+        limits.parameters.checkExtensions = enabled;
+        searchBestMove(mate, limits);
+        require(ttEntry(key).flag == TT_NONE, "option changes invalidate earlier TT entries");
     }
 }
 
