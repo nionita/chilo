@@ -1469,6 +1469,8 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     auto startTime = std::chrono::steady_clock::now();
     const bool collectRootDetails = limits.collectRootMoveResults;
     const bool collectRootScores = limits.collectRootMoveScores || collectRootDetails;
+    const bool usePartialRootResult = limits.usePartialRootResult && !collectRootScores &&
+                                      limits.sampleCallback == nullptr && limits.futilityMarginSiteResult == nullptr;
     const bool collectBestMoveLeaf = limits.collectBestMoveLeaf || limits.collectRootMoveResults ||
                                      limits.sampleCallback != nullptr;
     const std::string rootFen = limits.sampleCallback != nullptr ? positionToFEN(pos) : std::string();
@@ -1628,8 +1630,9 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         Move prefixBestMove{};
         int prefixMoveCount = 0;
 
-        for (int i = 0; i < rootCount; i++) {
-            const Move& move = iterationMoves[i];
+        int rootIndex = 0;
+        for (; rootIndex < rootCount; rootIndex++) {
+            const Move& move = iterationMoves[rootIndex];
             const bool prefixMove = (isCaptureMove(pos, move) && staticExchangeEvalIsNonNegative(pos, move)) ||
                                     move.promotion() != EMPTY;
             if (!prefixMove && !prefixSnapshotTaken && prefixMoveCount > 0) {
@@ -1659,7 +1662,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                 score = -alphaBeta(pos, nnueState, effectiveDepth - 1, 1, childNnuePly, -INF_SCORE, INF_SCORE, true, true, true,
                                    iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extensionsLeft);
             } else {
-                if (i == 0) {
+                if (rootIndex == 0) {
                     SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
                     score = -alphaBeta(pos, nnueState, effectiveDepth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
                                        iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extensionsLeft);
@@ -1712,25 +1715,30 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
 
         result.nodes += iterationNodes;
         addSearchStats(result.stats, iterationStats);
-        if (interrupted) {
-            result.completed = false;
-            break;
-        }
+        result.completed = !interrupted;
+        // The move at rootIndex is discarded on stop, including any scout
+        // result that still needed a wider re-search.
+        if (interrupted && (!usePartialRootResult || rootIndex == 0)) break;
 
-        preferredMove = bestMove;
         result.bestMove = bestMove;
         for (int i = 0; i < bestPvLength; i++) result.pv[i] = bestPv[i];
         result.pvLength = bestPvLength;
         result.score = bestScore;
         result.depth = depth;
-        result.completedNodes = result.nodes;
+        result.scoreIsLowerBound = interrupted;
         result.elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                                std::chrono::steady_clock::now() - startTime)
                                .count();
-        result.completed = true;
-        result.rootMoveResults = std::move(iterationRootResults);
         if (collectBestMoveLeaf) setBestMoveEval(result, bestMoveLeaf);
         else clearBestMoveEval(result);
+        if (interrupted) {
+            if (limits.infoCallback != nullptr) limits.infoCallback(result, limits.infoUserData);
+            break;
+        }
+
+        preferredMove = bestMove;
+        result.completedNodes = result.nodes;
+        result.rootMoveResults = std::move(iterationRootResults);
 
         // Restricted minimax values cannot serve as unrestricted TT scores.
         const bool restrictedScore = restricted >= 0 && dtzRoot;

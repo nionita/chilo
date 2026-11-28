@@ -1252,6 +1252,59 @@ int testSearchFindsMateInOneForBothSides() {
     return 0;
 }
 
+int testPartialRootResult() {
+    std::cout << "Partial root result on interruption\n";
+    const Position initial = parseFEN("rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2");
+    struct Case {
+        uint64_t nodeLimit;
+        bool usePartialRootResult;
+        int depth;
+        int score;
+        bool lowerBound;
+        const char* move;
+        const char* reply;
+    };
+    // With the embedded net, depth 1 finishes at node 44. Its winner f1d3
+    // completes first at depth 2, at node 104. The d2d4 scout finishes at
+    // 405, then its full re-search finishes at 434 and takes the lead.
+    const Case cases[] = {
+        {1, true, 0, 0, false, "a2a3", ""},
+        {80, true, 1, 75, false, "f1d3", ""},
+        {104, true, 1, 75, false, "f1d3", ""},
+        {105, true, 2, -18, true, "f1d3", "d7d5"},
+        {415, true, 2, 22, true, "d2d3", "d7d5"},
+        {435, true, 2, 64, true, "d2d4", "c5d4"},
+        {435, false, 1, 75, false, "f1d3", ""},
+        {0, true, 2, 64, false, "d2d4", "c5d4"},
+        {0, false, 2, 64, false, "d2d4", "c5d4"},
+    };
+
+    for (const Case& test : cases) {
+        Position pos = initial;
+        resetDrawHistory(pos);
+        SearchLimits limits{2, 0, nullptr, nullptr};
+        limits.isolateTranspositionTable = true;
+        limits.nodeLimit = test.nodeLimit;
+        limits.usePartialRootResult = test.usePartialRootResult;
+        const SearchResult result = searchBestMove(pos, limits);
+        const uint64_t expectedNodes = test.nodeLimit == 0 ? 551 : test.nodeLimit;
+        const uint64_t completedNodes = test.nodeLimit == 0 ? expectedNodes : test.nodeLimit == 1 ? 0 : 44;
+        const int pvLength = *test.reply == '\0' ? 1 : 2;
+        if (!positionsEqual(pos, initial) || !result.hasMove || result.completed != (test.nodeLimit == 0) ||
+            result.scoreIsLowerBound != test.lowerBound || result.depth != test.depth || result.score != test.score ||
+            result.nodes != expectedNodes || result.completedNodes != completedNodes ||
+            moveToUCI(result.bestMove) != test.move || result.pvLength != pvLength ||
+            moveToUCI(result.pv[0]) != test.move || (pvLength == 2 && moveToUCI(result.pv[1]) != test.reply)) {
+            std::cout << "  FAIL (node limit " << test.nodeLimit << ", partial mode "
+                      << test.usePartialRootResult << ")\n";
+            return 1;
+        }
+    }
+
+    std::cout << "  PASS\n";
+    return 0;
+}
+
 int testFixedNodeSearchLimits() {
     std::cout << "Test 23: Fixed Node Search Limit Test\n";
 
@@ -1831,6 +1884,7 @@ int main() {
     failures += testMateScoreHelpers();
     failures += testSearchFindsMateInOneForBothSides();
     failures += testFixedNodeSearchLimits();
+    failures += testPartialRootResult();
     failures += testReverseFutilityDecisions();
     failures += testReverseFutilitySearch();
     failures += testGatedNullMoveFormulas();
