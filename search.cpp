@@ -11,7 +11,6 @@
 #include <cstdint>
 #include <new>
 #include <optional>
-#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -27,12 +26,7 @@ constexpr int NNUE_REBUILD_PIECE_THRESHOLD = 5;
 #define CHILO_TT_ALWAYS_OVERWRITE 0
 #endif
 
-#ifndef CHILO_TT_COMPACT
-#define CHILO_TT_COMPACT 1
-#endif
-
-constexpr bool COMPACT_TT = CHILO_TT_COMPACT != 0;
-using TTGeneration = std::conditional_t<COMPACT_TT, uint16_t, uint32_t>;
+using TTGeneration = uint16_t;
 constexpr TTGeneration TT_ISOLATED_BIT = 0x8000;
 constexpr TTGeneration TT_GENERATION_MASK = TT_ISOLATED_BIT - 1;
 
@@ -55,7 +49,7 @@ struct TTEntry {
     uint8_t flag = TT_NONE;
     TTGeneration generation = 0;
 };
-static_assert(sizeof(TTEntry) == (COMPACT_TT ? 16 : 24));
+static_assert(sizeof(TTEntry) == 16);
 
 constexpr std::size_t MIB_BYTES = 1024u * 1024u;
 constexpr std::size_t TT_SIZE = DEFAULT_HASH_MIB * MIB_BYTES / sizeof(TTEntry);
@@ -480,14 +474,12 @@ int scoreFromTT(int score, int ply) {
 }
 
 TTGeneration currentTTGeneration() {
-    if constexpr (COMPACT_TT) {
-        if (activeSearch->isolateTranspositionTable)
-            return TT_ISOLATED_BIT | activeSearch->isolatedTtGeneration;
-    }
+    if (activeSearch->isolateTranspositionTable)
+        return TT_ISOLATED_BIT | activeSearch->isolatedTtGeneration;
     return activeSearch->ttGeneration;
 }
 
-void advanceCompactTTGeneration(TTGeneration& generation, TTGeneration isolationBit) {
+void advanceTTGeneration(TTGeneration& generation, TTGeneration isolationBit) {
     if (generation == TT_GENERATION_MASK) {
         for (TTEntry& entry : activeSearch->tt) {
             if ((entry.generation & TT_ISOLATED_BIT) == isolationBit) entry = TTEntry{};
@@ -499,20 +491,16 @@ void advanceCompactTTGeneration(TTGeneration& generation, TTGeneration isolation
 }
 
 void beginTTSearch() {
-    if constexpr (COMPACT_TT) {
-        if (activeSearch->isolateTranspositionTable) {
-            advanceCompactTTGeneration(activeSearch->isolatedTtGeneration, TT_ISOLATED_BIT);
-        } else if (activeSearch->lastIrreversible > 0) {
-            // UCI replays the whole game on each position command. Compare the
-            // position after the latest irreversible move across searches.
-            const uint64_t key = activeSearch->drawHistory[activeSearch->lastIrreversible];
-            if (activeSearch->lastTtIrreversibleKey != key) {
-                advanceCompactTTGeneration(activeSearch->ttGeneration, 0);
-                activeSearch->lastTtIrreversibleKey = key;
-            }
+    if (activeSearch->isolateTranspositionTable) {
+        advanceTTGeneration(activeSearch->isolatedTtGeneration, TT_ISOLATED_BIT);
+    } else if (activeSearch->lastIrreversible > 0) {
+        // UCI replays the whole game on each position command. Compare the
+        // position after the latest irreversible move across searches.
+        const uint64_t key = activeSearch->drawHistory[activeSearch->lastIrreversible];
+        if (activeSearch->lastTtIrreversibleKey != key) {
+            advanceTTGeneration(activeSearch->ttGeneration, 0);
+            activeSearch->lastTtIrreversibleKey = key;
         }
-    } else {
-        if (++activeSearch->ttGeneration == 0) activeSearch->ttGeneration = 1;
     }
 }
 
@@ -545,8 +533,8 @@ bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMo
     if (entry.key != key) return false;
     if (activeSearch->isolateTranspositionTable) {
         if (entry.generation != currentTTGeneration()) return false;
-    } else if constexpr (COMPACT_TT) {
-        if (entry.generation & TT_ISOLATED_BIT) return false;
+    } else if (entry.generation & TT_ISOLATED_BIT) {
+        return false;
     }
     entryHit = entry.flag != TT_NONE;
     stats.hits += entryHit;

@@ -20,9 +20,13 @@ Isolated searches advance their counter per invocation. Ordinary searches can
 probe older ordinary entries, with the generation used for collision
 replacement.
 
-## Verification
+Develop uses the 16-byte layout and irreversible-move aging after integration.
+The 24-byte control remains available in the frozen match directories and in
+experiment commit `c054adc`.
 
-Build both Linux release binaries in separate output directories using
+## Historical verification
+
+The experiment built both Linux release binaries in separate output directories using
 `make chilo` and
 `make BUILD_DIR=build/tt-control EXTRA_CPPFLAGS=-DCHILO_TT_COMPACT=0 chilo`.
 Both verification builds used GCC 13.3.0 and the embedded g4t4-64x8 export

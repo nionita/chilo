@@ -608,8 +608,7 @@ void testHashResize() {
     repeatCurrent(pos, 3);
     const auto history = getDrawHistoryState();
     std::string error;
-    require(activeSearch->ttEntries == (COMPACT_TT ? 1572864u : 1048576u) &&
-            activeSearch->ttMask == (COMPACT_TT ? 0 : TT_SIZE - 1),
+    require(activeSearch->ttEntries == 1572864u && activeSearch->ttMask == 0,
             "default hash capacity and index mode");
     require(&ttEntry(TT_SIZE - 1) == &activeSearch->tt.back() &&
             &ttEntry(TT_SIZE) == &activeSearch->tt.front(),
@@ -620,7 +619,7 @@ void testHashResize() {
             "invalid resize retains a warm table");
     require(setSearchHashSize(64, error) &&
             activeSearch->tt.size() == 64 * MIB_BYTES / sizeof(TTEntry) &&
-            activeSearch->ttMask == (COMPACT_TT ? activeSearch->ttEntries - 1 : 0) &&
+            activeSearch->ttMask == activeSearch->ttEntries - 1 &&
             ttEntry(key).key != key,
             "64 MiB hash selects the expected index mode and clears old entries");
     const auto after = getDrawHistoryState();
@@ -671,7 +670,7 @@ void testTTBounds() {
             "positive-depth score hit counts only in alpha-beta");
 }
 
-void testCompactTTAging() {
+void testTTAging() {
     SearchContext::Impl game;
     SearchBinding binding(&game);
     const auto start = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
@@ -730,7 +729,7 @@ void testCompactTTAging() {
     require(game.ttGeneration == 3, "historyless FEN does not imply an irreversible move");
 }
 
-void testCompactTTIsolationAndWrap() {
+void testTTIsolationAndWrap() {
     SearchContext::Impl game;
     SearchBinding binding(&game);
     auto pos = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
@@ -938,10 +937,8 @@ int main() {
         testRoot();
         testHashResize();
         testTTBounds();
-        if constexpr (COMPACT_TT) {
-            testCompactTTAging();
-            testCompactTTIsolationAndWrap();
-        }
+        testTTAging();
+        testTTIsolationAndWrap();
         testDtzRootContracts();
         testDtzTransitionWdl();
         testSeeShortcutBoundaries();
