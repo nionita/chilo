@@ -14,7 +14,7 @@ import threading
 import time
 
 INFO_RE = re.compile(r'^info depth (\d+) score (cp|mate) (-?\d+)(.*)$')
-COUNTER_RE = re.compile(r'\b((?:q|cut|nonpv|null|rfp|lmr)[a-z0-9_]*)\s+(\d+)\b')
+COUNTER_RE = re.compile(r'\b((?:(?:q|cut|nonpv|null|rfp|lmr)[a-z0-9_]*|ttprobes|tthits))\s+(\d+)\b')
 OPTION_RE = re.compile(r'^option name (.+?) type (\w+)(.*)$')
 LMR_COUNTERS = ('lmr_reductions', 'lmr_researches', 'lmr_in_check', 'lmr_pv_reductions',
                 'lmr_pv_researches', 'lmr_passed_pawn_reductions',

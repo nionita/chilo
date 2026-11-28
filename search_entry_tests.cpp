@@ -152,6 +152,8 @@ void testHorizonTt() {
         storeTT(searchTTKey(p), 10, 1, 1234, TT_EXACT, Move{});
         SearchLeaf leaf; SearchStats stats{};
         require(enter(p, 0, leaf, stats) == (tb ? SEARCH_TB_SCORE : 1234), "horizon TT cutoff retains TB bounds");
+        require(stats.qsTt.probes == 1 && stats.qsTt.hits == 1 && stats.tt.probes == 0,
+                "only the QS horizon counts the depth-zero TT hit");
         require(evalCalls == 0 && !leaf.valid, "TT horizon has no fabricated evaluation payload");
         require(tb ? probeCalls == 1 : probeCalls == 0, "TB must precede horizon TT cutoff");
     }
@@ -640,22 +642,33 @@ void testTTBounds() {
     require(parseUCIMove(pos, "a1a2", move), "TT move fixture");
     int score = 0;
     bool hit = false;
+    TTProbeStats stats;
+    require(!probeTT(key, 1, 0, -INF_SCORE, INF_SCORE, hint, score, hit, stats) &&
+            !hit && stats.probes == 1 && stats.hits == 0, "empty TT probe counts as a miss");
     const int mate = SEARCH_MATE_SCORE - 8;
     storeTT(key, MAX_SEARCH_DEPTH, 3, mate, TT_EXACT, move);
-    require(probeTT(key, MAX_SEARCH_DEPTH, 5, -INF_SCORE, INF_SCORE, hint, score, hit) &&
+    require(probeTT(key, MAX_SEARCH_DEPTH, 5, -INF_SCORE, INF_SCORE, hint, score, hit, stats) &&
             hit && score == mate - 2 && hint.bits == move.bits, "TT preserves exact mate score, depth and move");
     storeTT(key, 7, 3, -mate, TT_EXACT, move);
-    require(probeTT(key, 7, 5, -INF_SCORE, INF_SCORE, hint, score, hit) &&
+    require(probeTT(key, 7, 5, -INF_SCORE, INF_SCORE, hint, score, hit, stats) &&
             hit && score == -mate + 2, "TT preserves negative mate distance");
     storeTT(key, 7, 0, 40, TT_LOWER, move);
-    require(probeTT(key, 7, 0, 0, 40, hint, score, hit) && score == 40 &&
-            !probeTT(key, 7, 0, 0, 41, hint, score, hit) && hit &&
-            !probeTT(key, 8, 0, 0, 40, hint, score, hit) && hit,
+    require(probeTT(key, 7, 0, 0, 40, hint, score, hit, stats) && score == 40 &&
+            !probeTT(key, 7, 0, 0, 41, hint, score, hit, stats) && hit &&
+            !probeTT(key, 8, 0, 0, 40, hint, score, hit, stats) && hit,
             "TT lower bound requires sufficient depth and beta coverage");
     storeTT(key, 7, 0, -40, TT_UPPER, move);
-    require(probeTT(key, 7, 0, -40, 0, hint, score, hit) && score == -40 &&
-            !probeTT(key, 7, 0, -41, 0, hint, score, hit) && hit,
+    require(probeTT(key, 7, 0, -40, 0, hint, score, hit, stats) && score == -40 &&
+            !probeTT(key, 7, 0, -41, 0, hint, score, hit, stats) && hit,
             "TT upper bound requires alpha coverage");
+    require(stats.probes == 8 && stats.hits == 7, "matching entries count even without a cutoff");
+
+    SearchLeaf leaf;
+    SearchStats searchStats;
+    storeTT(searchTTKey(pos), 3, 1, 123, TT_EXACT, move);
+    require(enter(pos, 2, leaf, searchStats) == 123 &&
+            searchStats.tt.probes == 1 && searchStats.tt.hits == 1 && searchStats.qsTt.probes == 0,
+            "positive-depth score hit counts only in alpha-beta");
 }
 
 void testCompactTTAging() {
@@ -726,8 +739,9 @@ void testCompactTTIsolationAndWrap() {
     Move hint{};
     int score = 0;
     bool hit = false;
+    TTProbeStats stats;
     const auto probe = [&](uint64_t key) {
-        return probeTT(key, 4, 0, -INF_SCORE, INF_SCORE, hint, score, hit);
+        return probeTT(key, 4, 0, -INF_SCORE, INF_SCORE, hint, score, hit, stats);
     };
     storeTT(ordinaryKey, 4, 0, 100, TT_EXACT, Move{});
     game.isolateTranspositionTable = true;
@@ -736,7 +750,8 @@ void testCompactTTIsolationAndWrap() {
     storeTT(isolatedKey, 4, 0, 101, TT_EXACT, Move{});
     require(probe(isolatedKey) && score == 101, "isolated entry is usable within its invocation");
     beginTTSearch();
-    require(!probe(isolatedKey) && !hit, "next isolated search rejects earlier isolated entries");
+    require(!probe(isolatedKey) && !hit && stats.probes == 3 && stats.hits == 1,
+            "rejected generations count as misses");
 
     game.isolatedTtGeneration = TT_GENERATION_MASK;
     beginTTSearch();
@@ -862,7 +877,8 @@ void testDtzTransitionWdl() {
     Move ttMove;
     int ttScore = 0;
     bool ttHit = false;
-    require(probeTT(marker, 5, 1, 0, SEARCH_TB_SCORE, ttMove, ttScore, ttHit) &&
+    TTProbeStats ttStats;
+    require(probeTT(marker, 5, 1, 0, SEARCH_TB_SCORE, ttMove, ttScore, ttHit, ttStats) &&
             ttScore == SEARCH_TB_SCORE, "ranked root can reuse warm WDL bounds");
 
     clearSearchCaches();

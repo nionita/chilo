@@ -140,7 +140,11 @@ void printSearchInfo(const SearchResult& result, void*) {
     std::cout << " nodes " << result.nodes
               << " tbhits " << result.stats.tbHits
               << " tbprobes " << result.stats.tbProbes
-              << " tbcutoffs " << result.stats.tbCutoffs;
+              << " tbcutoffs " << result.stats.tbCutoffs
+              << " ttprobes " << result.stats.tt.probes + result.stats.qsTt.probes
+              << " tthits " << result.stats.tt.hits + result.stats.qsTt.hits
+              << " qttprobes " << result.stats.qsTt.probes
+              << " qtthits " << result.stats.qsTt.hits;
     std::cout << " time " << result.elapsedMs
               << " nps " << nps
               << " qnodes " << result.stats.qnodes

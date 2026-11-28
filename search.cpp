@@ -538,7 +538,8 @@ uint64_t searchTTKey(const Position& pos, int extensionsLeft = 0) {
 }
 
 bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMove, int& score,
-             bool& entryHit) {
+             bool& entryHit, TTProbeStats& stats) {
+    ++stats.probes;
     entryHit = false;
     const TTEntry& entry = ttEntry(key);
     if (entry.key != key) return false;
@@ -548,6 +549,7 @@ bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMo
         if (entry.generation & TT_ISOLATED_BIT) return false;
     }
     entryHit = entry.flag != TT_NONE;
+    stats.hits += entryHit;
     if (isValidMove(entry.bestMove)) bestMove = entry.bestMove;
     if (entry.depth < depth) return false;
 
@@ -731,6 +733,10 @@ int evaluateSearchPosition(const Position& pos, const SearchNnueState& state, in
 }
 
 void addSearchStats(SearchStats& target, const SearchStats& source) {
+    target.tt.probes += source.tt.probes;
+    target.tt.hits += source.tt.hits;
+    target.qsTt.probes += source.qsTt.probes;
+    target.qsTt.hits += source.qsTt.hits;
     target.tbProbes += source.tbProbes;
     target.tbHits += source.tbHits;
     target.tbCutoffs += source.tbCutoffs;
@@ -981,7 +987,7 @@ int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, 
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
-    if (probeHorizonTt && probeTT(searchTTKey(pos, extensionsLeft), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    if (probeHorizonTt && probeTT(searchTTKey(pos, extensionsLeft), 0, ply, alpha, beta, ttMove, ttScore, ttHit, stats.qsTt)) {
         if (!hasAnyLegalMove(pos))
             return quiescenceTerminalScore(pos, ply, false, leaf);
         if (leaf) leaf->valid = false;
@@ -1149,7 +1155,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     int ttScore = 0;
     bool ttHit = false;
     const uint64_t ttKey = searchTTKey(pos, extensionsLeft);
-    if (!isPv && probeTT(ttKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    if (!isPv && probeTT(ttKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit, stats.tt)) {
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
     }

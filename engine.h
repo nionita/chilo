@@ -354,7 +354,14 @@ struct SearchLimits {
     Move rootMove{};
 };
 
+struct TTProbeStats {
+    uint64_t probes = 0;
+    uint64_t hits = 0; // Accepted key match, even if the depth or bound cannot cut off.
+};
+
 struct SearchStats {
+    TTProbeStats tt;   // Positive-depth alpha-beta probes.
+    TTProbeStats qsTt; // Non-PV probes at the QS horizon.
     uint64_t tbProbes = 0, tbHits = 0, tbCutoffs = 0;
     uint64_t lmrReductions = 0;
     uint64_t lmrResearches = 0;

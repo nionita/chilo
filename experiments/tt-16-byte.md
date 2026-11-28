@@ -39,4 +39,31 @@ search-entry tests with local four-piece Syzygy fixtures, and UCI searches at
 engine suite and the self-play regression suite, including 23 process tests.
 Start-position state-validation perft returned 197,281 at depth 4.
 
-No strength match or timing comparison was run.
+## Timed smoke and overnight match
+
+The 24 MiB smoke finished 3 wins, 3 losses and 2 draws for TT16. The 1 MiB
+overnight match finished 148 wins, 140 losses and 212 draws in 500 games at
+60+1. TT16 scored 50.8%, or +5.56 ±23.06 Elo. That result is inconclusive.
+
+## TT probe diagnostics
+
+UCI emits cumulative `ttprobes` and `tthits` for alpha-beta and QS combined,
+with `qttprobes` and `qtthits` for the QS subset. An accepted matching entry
+counts as a hit before depth and bound checks. The fixed-depth tools retain
+these fields in their output.
+
+Four openings from the 24 MiB smoke were searched to depth 11, with a fresh
+process per position and the same embedded network in both layouts. Rates are
+computed from the sum of hits divided by the sum of probes.
+
+| Hash | Entry | Total probes | Total hits | Total hit rate | Alpha-beta hit rate | QS hit rate |
+|---|---|---:|---:|---:|---:|---:|
+| 1 MiB | 24 bytes | 3,518,976 | 317,351 | 9.02% | 20.54% | 1.16% |
+| 1 MiB | 16 bytes | 3,530,343 | 370,019 | 10.48% | 23.73% | 1.30% |
+| 24 MiB | 24 bytes | 3,842,320 | 589,588 | 15.34% | 33.40% | 1.88% |
+| 24 MiB | 16 bytes | 2,962,579 | 470,817 | 15.89% | 34.64% | 1.86% |
+
+Per-position results, engine hashes and search contracts are in
+`build/tt-probe-diagnostics-20261128/` in the experiment worktree. The
+sample starts from cold tables and measures key matches rather than direct
+score cutoffs or between-move reuse.

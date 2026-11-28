@@ -21,6 +21,10 @@ DEFAULT_POSITIONS = [
 
 SEARCH_STAT_KEYS = (
     *LMR_COUNTERS,
+    "ttprobes",
+    "tthits",
+    "qttprobes",
+    "qtthits",
     "qnodes",
     "qcheck",
     "qnormal",
@@ -200,6 +204,11 @@ def format_search_stats(values):
         f"cut2={format_number(cut_values[1])} cut3={format_number(cut_values[2])} "
         f"cut4p={format_number(cut_values[3])} cut1_pct={cut1_pct}%"
     ]
+    if "ttprobes" in values:
+        parts.append(" " + " ".join(
+            f"{key}={format_number(values[key])}"
+            for key in ("ttprobes", "tthits", "qttprobes", "qtthits") if key in values
+        ))
     if "qcheck" in values:
         qcheck_pct = round(values["qcheck"] * 100.0 / values["qnodes"], 2) if values["qnodes"] else 0.0
         qsearched_pct = round(values.get("qsearched", 0) * 100.0 / values["qgen"], 2) if values.get("qgen", 0) else 0.0

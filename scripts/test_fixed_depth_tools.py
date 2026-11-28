@@ -37,7 +37,7 @@ for raw in sys.stdin:
         if mode=='diagnostic': print('info string invalid option', flush=True)
         if mode=='stderr': sys.stderr.write('x'*100000); sys.stderr.flush()
         pv=options.get('LMRPVPolicy','exclude')!='exclude'
-        print('info depth %d score cp %d nodes %d time 2 nps 5000 lmr_reductions 5 lmr_pv_reductions %d lmr_pv_researches 1 lmr_pv_clip_limited 2 pv e2e4' % (depth, 2 if pv else 1, 8 if pv else 10, 3 if pv else 0), flush=True)
+        print('info depth %d score cp %d nodes %d time 2 nps 5000 ttprobes 7 tthits 3 qttprobes 5 qtthits 1 lmr_reductions 5 lmr_pv_reductions %d lmr_pv_researches 1 lmr_pv_clip_limited 2 pv e2e4' % (depth, 2 if pv else 1, 8 if pv else 10, 3 if pv else 0), flush=True)
         print('bestmove '+('d2d4' if pv else 'e2e4'), flush=True)
     elif line=='quit': break
 '''
@@ -59,6 +59,8 @@ class ProcessTests(unittest.TestCase):
         self.assertEqual(result['score'], 2)
         self.assertEqual(result['bestmove'], 'd2d4')
         self.assertEqual(result['lmr_pv_reductions'], 3)
+        self.assertEqual([result[key] for key in ('ttprobes', 'tthits', 'qttprobes', 'qtthits')],
+                         [7, 3, 5, 1])
         self.assertEqual(result['applied_options']['LMR'], 'log_quiet')
 
     def test_unsupported_option_invalid_value_incomplete_and_watchdog(self):
