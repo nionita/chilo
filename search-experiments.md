@@ -6,14 +6,14 @@ conclusions.
 
 ## Working baseline and evidence
 
-Use `search-04-see-checks` as the working baseline. It extends checks below
-the root when the move has non-negative SEE and inherits frontier QS checks,
-PV-before quiet LMR, passed-pawn protection, spsa150b futility, legacy NMP,
-RFP off, all QS promotions and frozen g4t4. These are the defaults for
-ordinary builds from `develop`. See
-[the adoption record](experiments/uncapped-check-extensions-see.md#adoption).
-Keep `search-03-checking`, `search-02-pv-before`, `search-01-logquiet` and
-`search-00-legacy` as earlier references.
+Use `search-05-partial-root` as the working UCI baseline. It selects the best
+completed root move at the interrupted depth when one is available. It inherits
+the SEE-gated extensions, frontier QS checks, PV-before quiet LMR, passed-pawn
+protection, spsa150b futility, legacy NMP, RFP off, all QS promotions and frozen
+g4t4 from `search-04-see-checks`. See the
+[adoption record](experiments/partial-root-result.md#adoption).
+Keep `search-04-see-checks`, `search-03-checking`, `search-02-pv-before`,
+`search-01-logquiet` and `search-00-legacy` as earlier references.
 Fresh preparations fix the LMR scheme to `log_quiet`, passed pawn policy to
 `exclude_all`, and quiescence promotion policy to `all`. Profiles and match
 configs may declare those values explicitly. Use the archived binary and
@@ -54,7 +54,8 @@ establishes safety or strength across all time controls.
 | `baseline/search-01-logquiet` | Immutable source snapshot; select `search-01-logquiet.json` |
 | `baseline/search-02-pv-before` | Earlier PV-before checkpoint with both checking options off |
 | `baseline/search-03-checking` | Earlier checkpoint with bounded check extensions |
-| `baseline/search-04-see-checks` | Working baseline with SEE-gated extensions |
+| `baseline/search-04-see-checks` | Earlier checkpoint with SEE-gated extensions |
+| `baseline/search-05-partial-root` | Working UCI baseline with partial-root results |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 The topic branches initially point to the same integration commit as `develop`.
@@ -115,6 +116,8 @@ cap; they never repeat a short book to reach a cap.
 
 Cloud preparation defaults to 120,000 nodes/move, 15,000 pairs, normalized
 SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner.
+The cloud runner uses completed iterations. A profile with `partial_root_result`
+enabled requires the `local-timed` preset.
 For this example, copy `search-04-see-checks.json` to the candidate path
 and set its `id` to `exp-lmr-pv-after-see-checks` and `lmr_pv_policy` to
 `subtract_one_after_clip`.
@@ -145,7 +148,8 @@ For a timed preparation, replace the preset/output arguments with:
 
 Timed preparation requires explicit `--tc` and `--pairs`. It uses concurrency
 2 and normalized SPRT [0,2], alpha/beta .05. Each engine receives its own
-explicit UCI `LMRPVPolicy` option. Both presets retain resign 3 moves/600 cp, draw
+explicit UCI `LMRPVPolicy` and `PartialRootResult` options. Earlier profiles that
+omit `partial_root_result` resolve it to `false`. Both presets retain resign 3 moves/600 cp, draw
 from move 34 for 8 moves/20 cp, and maxmoves 200. A pair cap reached before a
 boundary remains inconclusive.
 

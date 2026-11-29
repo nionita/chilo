@@ -44,8 +44,12 @@
   before timed acceptance. Code availability, a selected experimental profile,
   and time-control-specific strength evidence are separate things. Perft and
   full-state restoration checks remain required for relevant engine changes.
-- The operator adopted `search-04-see-checks` as the working baseline on
-  2026-11-29. Ordinary builds from `develop` extend checks below the root
+- The operator adopted `search-05-partial-root` as the working baseline on
+  2026-11-29. Ordinary UCI builds from `develop` enable `PartialRootResult`
+  and offer `SearchTrace`, off by default. Named timed profiles select their
+  partial-root policy explicitly. Direct search API callers opt in, and cloud
+  selfplay uses completed iterations. See the [partial-root adoption](experiments/partial-root-result.md#adoption).
+  The baseline inherits `search-04-see-checks`, which extends checks below the root
   when the move's SEE is non-negative. This is the sole check extension
   policy. The profile inherits frontier QS checks, logarithmic quiet LMR
   with `subtract_one_before_clip` at PV nodes, passed-pawn protection,

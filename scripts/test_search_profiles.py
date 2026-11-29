@@ -147,9 +147,12 @@ class PreparationTests(unittest.TestCase):
         p['search']['nmp_parameters'] = dict(reversed(list(p['search']['nmp_parameters'].items())))
         self.assertEqual(prep.nmp_diagnostic(p), diagnostic)
         stdout = ('info string LMR log_quiet passed_pawn_policy exclude_all '
-                  'pv_policy exclude rule50_eval_damping false\nlmr_reductions 5 null_try 4\nbestmove e2e4\n' + diagnostic + '\n' + prep.checking_diagnostic(p) + '\n')
+                  'pv_policy exclude rule50_eval_damping false\nlmr_reductions 5 null_try 4\n'
+                  'info string search_trace v=1 partial_mode=false selected_move=e2e4\nbestmove e2e4\n'
+                  + diagnostic + '\n' + prep.checking_diagnostic(p) + '\n')
         for valid, output in [(True, stdout), (False, stdout.replace('eval_offset -51', 'eval_offset -100')),
                               (False, stdout.replace('null_try 4', 'null_try 0')),
+                              (False, stdout.replace('partial_mode=false', 'partial_mode=true')),
                               (False, stdout.replace(diagnostic, 'info string NMP legacy'))]:
             with self.subTest(valid=valid, output=output), mock.patch.object(prep.subprocess, 'run',
                     return_value=argparse.Namespace(stdout=output)):
@@ -173,12 +176,30 @@ class PreparationTests(unittest.TestCase):
                 else:
                     for side in ('engine_a','engine_b'):
                         self.assertEqual(config[side]['options'], {
-                            'option.LMRPVPolicy': pv, 'option.QSFrontierChecks': 'false'})
+                            'option.LMRPVPolicy': pv, 'option.QSFrontierChecks': 'false',
+                            'option.PartialRootResult': 'false'})
         for field, retired in (('lmr_passed_pawn_policy', 'exclude_rank_6_7'), ('lmr_pv_policy', 'bad')):
             self.profile['search'][field] = retired
             with self.assertRaisesRegex(ValueError, 'LMR policy'):
                 self.load()
             del self.profile['search'][field]
+
+    def test_partial_root_profile_selection(self):
+        historical = self.load()
+        self.profile['search']['partial_root_result'] = True
+        adopted = self.load()
+        profiles = [adopted, historical]
+        args = self.args('local-timed')
+        builds = [prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, self.root, False) for p in profiles]
+        config, _ = prep.configurations(args, profiles, builds)
+        self.assertEqual(config['engine_a']['options']['option.PartialRootResult'], 'true')
+        self.assertEqual(config['engine_b']['options']['option.PartialRootResult'], 'false')
+        args.preset = 'cloud-fixed-nodes'
+        with self.assertRaisesRegex(ValueError, 'partial_root_result requires local-timed'):
+            prep.configurations(args, profiles, builds)
+        self.profile['search']['partial_root_result'] = 'true'
+        with self.assertRaisesRegex(ValueError, 'partial_root_result must be boolean'):
+            self.load()
 
     def test_fixed_extension_policy_and_frontier_option(self):
         self.assertEqual(prep.checking_values(self.load()),
@@ -306,13 +327,32 @@ class UciTests(unittest.TestCase):
                                 capture_output=True, timeout=60, check=True)
         options = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('option name ')]
         self.assertCountEqual(options, ['Hash', 'LMRPVPolicy', 'Rule50EvalDamping', 'QSFrontierChecks',
-                                        'PartialRootResult', 'SyzygyPath', 'SyzygyProbeLimit'])
+                                        'PartialRootResult', 'SearchTrace', 'SyzygyPath', 'SyzygyProbeLimit'])
         self.assertIn('option name Hash type spin default 24 min 1 max 1024', result.stdout)
         self.assertEqual(result.stdout.count('pv_policy subtract_one_after_clip'), 2)
         self.assertEqual(result.stdout.count('invalid Hash value'), 3)
         self.assertIn('invalid LMRPVPolicy', result.stdout)
         self.assertEqual(result.stdout.count('bestmove '), 2)
         self.assertRegex(result.stdout, r'lmr_reductions [1-9][0-9]*')
+
+    def test_partial_root_adopted_default_and_trace(self):
+        binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
+        if not binary.exists():
+            self.skipTest('build AVX2 chilo first')
+        fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2'
+        def search(options):
+            text = 'uci\n' + options + f'position fen {fen}\ngo nodes 435\nquit\n'
+            return subprocess.run([str(binary), '--sync-search'], input=text, text=True,
+                                  capture_output=True, timeout=10, check=True).stdout
+        default = search('')
+        self.assertIn('option name PartialRootResult type check default true\n', default)
+        self.assertIn('option name SearchTrace type check default false\n', default)
+        self.assertNotIn('info string search_trace ', default)
+        self.assertIn('bestmove d2d4\n', default)
+        traced = search('setoption name SearchTrace value true\n')
+        self.assertIn('partial_mode=true selected_move=d2d4 selected_partial=true\nbestmove d2d4\n', traced)
+        control = search('setoption name SearchTrace value true\nsetoption name PartialRootResult value false\n')
+        self.assertIn('partial_mode=false selected_move=f1d3 selected_partial=false\nbestmove f1d3\n', control)
 
     def test_check_extension_policy_and_frontier_uci_toggle(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
