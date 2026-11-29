@@ -285,6 +285,8 @@ int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
+inline constexpr const char* CHECK_EXTENSION_POLICY = "nonnegative_see";
+
 struct SearchParameters {
     bool rule50EvalDamping = false;
     LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
@@ -296,7 +298,6 @@ struct SearchParameters {
     ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
     bool qsFrontierChecks = true;
-    bool checkExtensions = true;
 };
 
 // Optional root-search trace used only by the empirical futility-margin
@@ -313,6 +314,20 @@ struct FutilityMarginSiteResult {
     Move quietMove{};
     int quietScore = 0;
     bool quietGivesCheck = false;
+};
+
+enum class SearchStopReason : uint8_t { None, DepthLimit, Deadline, NodeLimit, Requested, Terminal, InvalidRootMove };
+
+struct SearchTrace {
+    SearchStopReason stopReason = SearchStopReason::DepthLimit;
+    int completedDepth = 0;
+    Move completedMove{};
+    int completedScore = 0;
+    int interruptedDepth = 0;
+    int completedRootMoves = 0;
+    Move interruptedMove{};
+    Move partialMove{};
+    int partialScore = 0;
 };
 
 struct SearchLimits {
@@ -354,6 +369,8 @@ struct SearchLimits {
     Move rootMove{};
     // Allow a stopped root iteration to supply a lower-bound result.
     bool usePartialRootResult = false;
+    // Optional caller-owned stop and root-iteration diagnostics.
+    SearchTrace* trace = nullptr;
 };
 
 struct TTProbeStats {

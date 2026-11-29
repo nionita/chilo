@@ -25,9 +25,8 @@ and make the next decision. Mark unknown capabilities and results explicitly.
 - For fresh work, use a short-lived `exp/<idea>` from current `develop`, with a
   separate worktree when useful. Check an existing topic branch's ancestry before
   continuing it. Preserve historical branches and measured history.
-- Identify active runs relevant to the work, their frozen artifacts and recovery
-  commands. Read receipts/configs and check for duplicate processes before any
-  requested resume. Avoid broad artifact audits unrelated to the change.
+- Identify active runs relevant to the work and read their frozen receipts.
+  Avoid broad artifact audits unrelated to the change.
 - Check whether an older run's recovery command still depends on live repository
   code. Retain a verified compatible copy before changing that dependency; do not
   rewrite its fingerprinted state to accept a new wrapper. Changes to `develop`
@@ -77,28 +76,14 @@ other routes can remain documented gaps.
 
 ## Prepare and hand off a strength test
 
-Commit source and tool changes before preparing a match. For a controlled
-Chilo comparison, use the same committed framework for both sides when it
-supports the variable under test. For an external opponent, freeze the exact
-external binary and record its supported settings alongside Chilo's.
-Qualify the resolved options and freeze the profiles, runner, executables,
-network, book and build identities needed for recovery. Record the seed,
-time or node budget, game concurrency, engine thread settings when exposed,
-adjudication, stopping rule and cap.
+Commit source and tool changes before preparing a match. Use
+[chilo-local-match](../chilo-local-match/SKILL.md) for local fastchess
+preparation, launch, monitoring, and recovery.
 
-Place new local fixed-game fastchess runs under `~/fastchess/matches`
-and local fastchess SPRTs under `~/fastchess/sprt-runs`. Give each run its
-own directory with a receipt, log, PGN and autosave. An active run with
-absolute paths continues from its original directory. For a background
-launch, confirm that the detached process started the expected games and
-give the operator a progress command.
-
-Verify frozen inputs before both start and resume. Preserve old directories and
-artifacts; changed inputs require a fresh preparation. Distinguish machine-local
-preparation from a relocatable cloud package and qualify the destination setup.
-Report concrete verification/start/resume commands and any unresolved gap.
-Preparation alone does not authorize games, uploads, cloud work or scheduling;
-execute those actions only within the user's actual request and existing authorization.
+For remote matches, qualify the destination and freeze the profiles, runners,
+executables, network, book, and match settings in the handoff. Include
+verification, start, and resume commands. Transfer and launch require the
+operator's authorization.
 
 Use the available specialist skill when its operation is needed:
 

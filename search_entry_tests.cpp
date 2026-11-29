@@ -38,7 +38,7 @@ std::vector<uint32_t> checkedQsMoves;
 void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
 void inspectEvalHistory(const Position& pos) {
     if (observeCheckedQs && pos.state.hashKey == checkedQsKey) ++checkedQsEvalCalls;
-    if (stopOnEval) activeSearch->stopRequested.store(true);
+    if (stopOnEval) activeSearch->stopReason.store(SearchStopReason::Requested);
     if (!inspectHistory) return;
     require(activeSearch->drawHistory[activeSearch->lastValid] == pos.state.hashKey,
             "QS evaluation must see the current position in history");
@@ -52,15 +52,14 @@ void counters() { evalCalls = initCalls = eligibilityCalls = probeCalls = 0; res
 void setup(const Position& p, bool tb = false) {
     clearSearchCaches();
     activeSearch->tt.resize(activeSearch->ttEntries);
-    activeSearch->stopRequested.store(false);
+    activeSearch->stopReason.store(SearchStopReason::None);
     activeSearch->nodesSearched = activeSearch->nodeLimit = 0;
     activeSearch->useDeadline = false;
     activeSearch->useSyzygy = tb;
     activeSearch->nullDepth = 0;
     activeSearch->searchParameters = SearchParameters{};
-    // Individual fixtures enable the checking options when examining them.
+    // Individual fixtures enable frontier checks when examining them.
     activeSearch->searchParameters.qsFrontierChecks = false;
-    activeSearch->searchParameters.checkExtensions = false;
     activeSearch->isolateTranspositionTable = false;
     forceEligible = tb;
     inspectHistory = stopOnEval = observeCheckedQs = false;
@@ -75,7 +74,7 @@ void repeatCurrent(const Position& p, int occurrences = 2) {
     }
 }
 int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
-          int beta = INF_SCORE, int alpha = -INF_SCORE) {
+          int beta = INF_SCORE, int alpha = -INF_SCORE, bool extendCheck = false) {
     SearchNnueState state;
     initSearchNnueState(p, state);
     counters();
@@ -84,7 +83,7 @@ int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
     int lengths[MAX_SEARCH_DEPTH + 1] = {};
     if (depth < 0) return quiescence(p, state, 1, 0, alpha, beta, nodes, stats, &leaf);
     return alphaBeta(p, state, depth, 1, 0, alpha, beta, false, false,
-                     activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf);
+                     activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf, extendCheck);
 }
 void testDrawBeforeWork() {
     for (bool tb : {false, true}) for (bool stopped : {false, true})
@@ -94,7 +93,7 @@ void testDrawBeforeWork() {
         setup(p, tb);
         if (repetition) repeatCurrent(p, 3);
         storeTT(searchTTKey(p), 10, 1, 1234, TT_EXACT, Move{});
-        activeSearch->stopRequested.store(stopped);
+        activeSearch->stopReason.store(stopped ? SearchStopReason::Requested : SearchStopReason::None);
         SearchLeaf leaf; SearchStats stats{};
         require(enter(p, depth, leaf, stats) == 0, "entry draw score");
         require(leaf.valid && leaf.terminal && leaf.score == 0, "terminal draw payload");
@@ -103,7 +102,7 @@ void testDrawBeforeWork() {
     // A non-draw stopped node may evaluate, but cannot enter TB processing.
     auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
     for (int depth : {-1, 0, 2}) {
-        setup(p, true); activeSearch->stopRequested.store(true);
+        setup(p, true); activeSearch->stopReason.store(SearchStopReason::Requested);
         SearchLeaf leaf; SearchStats stats{}; enter(p, depth, leaf, stats);
         require(evalCalls > 0 && eligibilityCalls == 0 && probeCalls == 0, "stop must precede TB");
         require(leaf.valid && !leaf.terminal && leaf.score == evaluate(p), "raw stopped payload");
@@ -293,7 +292,7 @@ void testMateAndEscapableCheck() {
     for (int depth : {-1, 0, 2}) for (bool mate : {false, true}) {
         auto p = parseFEN(mate ? "7k/5K2/8/8/8/8/8/7R b - - 100 1"
                               : "7k/8/5K2/8/8/8/8/7R b - - 100 1");
-        setup(p, tb); activeSearch->stopRequested.store(stopped);
+        setup(p, tb); activeSearch->stopReason.store(stopped ? SearchStopReason::Requested : SearchStopReason::None);
         SearchLeaf leaf; SearchStats stats{};
         const int score = enter(p, depth, leaf, stats);
         require(mate ? score == -SEARCH_MATE_SCORE + 1 : score == 0, "mate precedence / checked draw");
@@ -348,7 +347,7 @@ void testCheckedQuiescenceEvasions() {
             "checked QS must bypass tablebase cutoffs and stand pat at the checked node");
 
     observe(false);
-    activeSearch->stopRequested.store(true);
+    activeSearch->stopReason.store(SearchStopReason::Requested);
     leaf.valid = true;
     SearchStats stoppedStats{};
     require(enter(checked, -1, leaf, stoppedStats) == -INF_SCORE && !leaf.valid &&
@@ -408,32 +407,108 @@ void testFrontierChecks() {
 
 void testCheckExtensions() {
     auto checked = parseFEN("r2r1nk1/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 b - - 6 21");
-    int depth = 0;
-    int budget = CHECK_EXTENSION_BUDGET;
-    require(extendCheckedNode(checked, 2, depth, budget) && depth == 1 && budget == CHECK_EXTENSION_BUDGET - 1,
-            "an in-check horizon spends one extension");
-    depth = MAX_SEARCH_DEPTH - 2;
-    require(!extendCheckedNode(checked, 2, depth, budget), "extensions stay within the PV stack");
-    budget = 0;
-    depth = 0;
-    require(!extendCheckedNode(checked, 2, depth, budget), "empty check extension budget is respected");
+    require(!canExtendCheck(0, 0), "the root never extends");
+    for (int ply : {1, 2, 3, MAX_SEARCH_DEPTH - 1})
+        require(canExtendCheck(0, ply), "a checked horizon can extend while the stack has room");
+    require(!canExtendCheck(MAX_SEARCH_DEPTH - 2, 2), "extensions stay within the PV stack");
 
-    for (bool atRoot : {false, true}) {
-        auto p = atRoot ? checked
-                       : parseFEN("r2r1nk1/2Q3bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 w - - 5 21");
-        for (bool enabled : {false, true}) {
-            setup(p);
-            SearchLimits limits{};
-            limits.depth = 1;
-            limits.parameters.checkExtensions = enabled;
-            limits.restrictRootMove = true;
-            require(parseUCIMove(p, atRoot ? "g8h8" : "c7c4", limits.rootMove), "extension fixture root move");
-            const auto before = positionToFEN(p);
-            const auto result = searchBestMove(p, limits);
-            require(result.depth == 1 && (result.stats.checkExtensions > 0) == enabled,
-                    "root reports nominal depth and counts enabled check extensions");
-            require((result.pvLength > 1) == enabled && positionToFEN(p) == before,
-                    "real check extension preserves an extra regular ply and restores position");
+    setup(checked);
+    SearchLimits evasionLimits{};
+    evasionLimits.depth = 1;
+    evasionLimits.restrictRootMove = true;
+    require(parseUCIMove(checked, "g8h8", evasionLimits.rootMove), "quiet evasion at the checked root");
+    const auto before = positionToFEN(checked);
+    const auto evasion = searchBestMove(checked, evasionLimits);
+    require(evasion.completed && evasion.depth == 1 && evasion.pvLength == 1 &&
+            evasion.stats.checkExtensions == 0 && positionToFEN(checked) == before,
+            "the checked root stays at nominal depth and restores the position");
+
+    setup(checked);
+    SearchLimits rootLimits{};
+    rootLimits.depth = 1;
+    const auto root = searchBestMove(checked, rootLimits);
+    const auto rootKey = searchTTKey(checked);
+    require(root.completed && ttEntry(rootKey).key == rootKey && ttEntry(rootKey).depth == 1,
+            "store the checked root at nominal depth");
+
+    for (int storedDepth : {0, 1}) {
+        setup(checked);
+        const auto key = searchTTKey(checked);
+        constexpr int cachedScore = 1234;
+        storeTT(key, storedDepth, 1, cachedScore, TT_EXACT, Move{});
+        SearchStats stats{};
+        SearchLeaf leaf{};
+        const int score = enter(checked, 0, leaf, stats, INF_SCORE, -INF_SCORE, true);
+        require(stats.checkExtensions == 1 && stats.tt.hits == 1,
+                "checked horizon probes the regular TT after extending");
+        if (storedDepth == 1) {
+            require(score == cachedScore && evalCalls == 0, "effective-depth TT entry cuts off");
+        } else {
+            require(evalCalls > 0, "a TT entry one ply too shallow cannot cut off");
+            require(ttEntry(key).key == key && ttEntry(key).depth == 1, "store the effective depth");
+        }
+    }
+}
+
+void testSeeGatedCheckExtensions() {
+    struct Fixture {
+        const char* fen;
+        const char* move;
+        int expectedSEE;
+        bool mateSacrifice = false;
+    };
+    const Fixture fixtures[] = {
+        {"7k/8/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 0},
+        {"7k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", -500},
+        {"r6k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 0},
+        {"5k2/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", 0},
+        {"4k3/8/8/3pP3/8/8/8/K3R3 w - d6 0 1", "e5d6", 100},
+        {"7k/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q", 800},
+        {"5r1k/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", -730, true},
+        {"5rnk/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", -400, true},
+        {"k7/8/8/2q5/8/7n/6PP/5R1K b - - 0 1", "c5g1", -730, true},
+    };
+    for (const auto& fixture : fixtures) {
+        auto pos = parseFEN(fixture.fen);
+        const auto before = positionToFEN(pos);
+        Move move{};
+        require(parseUCIMove(pos, fixture.move, move), "checking SEE fixture move");
+        const Piece captured = capturedPieceForMove(pos, move);
+        auto child = pos;
+        UndoState state;
+        doMove(child, move, state);
+        require(inCheck(child, child.state.sideToMove), "fixture move gives check");
+        const int target = move.isCastle() ? move.to() - 1 : move.to();
+        const int reference = moveValueGuess(captured) + promotionGain(move) - legalRecaptureGain(child, target);
+        if (reference != fixture.expectedSEE) {
+            throw std::runtime_error(std::string("unexpected legal checking SEE in ") + fixture.fen +
+                                     ": " + std::to_string(reference));
+        }
+        require(checkingMoveSEE(child, move, captured) == reference, "checking move SEE matches legal captures");
+
+        setup(pos);
+        SearchLimits checkLimits{};
+        checkLimits.depth = 1;
+        checkLimits.restrictRootMove = true;
+        checkLimits.rootMove = move;
+        const auto result = searchBestMove(pos, checkLimits);
+        require(result.completed && result.depth == 1 && positionToFEN(pos) == before,
+                "checking SEE fixture search completes and restores the board");
+        require((result.stats.checkExtensions > 0) == (reference >= 0),
+                "apply the extension only to non-negative SEE checks");
+
+        if (fixture.mateSacrifice) {
+            for (bool restricted : {false, true}) {
+                setup(pos);
+                SearchLimits limits{};
+                limits.depth = 5;
+                limits.restrictRootMove = restricted;
+                limits.rootMove = move;
+                const auto result = searchBestMove(pos, limits);
+                require(result.completed && isMateScore(result.score) && result.score > 0 &&
+                        mateDistancePlies(result.score) == 3,
+                        "SEE-gated extensions still find the sacrificial mate in two");
+            }
         }
     }
 }
@@ -479,7 +554,7 @@ void testNullSubtrees() {
     for (int depth : {-1, 0, 2}) {
         auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 100 1");
         setup(p, true); repeatCurrent(p);
-        activeSearch->nullDepth = 1; activeSearch->stopRequested.store(true);
+        activeSearch->nullDepth = 1; activeSearch->stopReason.store(SearchStopReason::Requested);
         SearchLeaf leaf; SearchStats stats{};
         enter(p, depth, leaf, stats);
         require(evalCalls > 0 && leaf.valid && !leaf.terminal, "synthetic null clock/history cannot claim draw");
@@ -948,6 +1023,7 @@ int main() {
         testSearchRepetitionScope();
         testFrontierChecks();
         testCheckExtensions();
+        testSeeGatedCheckExtensions();
         std::cout << "Search entry ordering/history tests passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

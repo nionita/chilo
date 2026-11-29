@@ -12,9 +12,10 @@ Small chess engine project with:
 
 Use [search-experiments.md](search-experiments.md) for the shared `develop`
 branch, short-lived `exp/*` topics, immutable baseline tags and explicit search
-profiles. Ordinary builds from `develop` use the adopted `search-02-pv-before`
-profile with embedded g4t4, log-quiet LMR, PV-before, spsa150b futility, legacy
-NMP, and RFP off. Agent rules are in `AGENTS.md`.
+profiles. Ordinary builds from `develop` use `search-04-see-checks` with
+non-negative-SEE check extensions below the root, frontier QS checks, embedded
+g4t4, log-quiet LMR, PV-before, spsa150b futility, legacy NMP, and RFP off.
+Agent rules are in `AGENTS.md`.
 
 ## Files
 

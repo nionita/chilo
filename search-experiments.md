@@ -6,15 +6,14 @@ conclusions.
 
 ## Working baseline and evidence
 
-Use `search-03-checking` as the working baseline. It enables frontier QS
-checks and bounded check extensions, and includes the QS, SEE and repetition
-fixes from the Barbarossa investigation. It inherits PV-before quiet LMR,
-passed-pawn protection, spsa150b futility, legacy NMP, RFP off, all QS
-promotions and the frozen g4t4 net. These are the defaults for ordinary
-builds from `develop`. See the
-[adoption record](experiments/barbarossa-search-adoption-20261125.md).
-Keep `search-02-pv-before`, `search-01-logquiet` and `search-00-legacy`
-as earlier references.
+Use `search-04-see-checks` as the working baseline. It extends checks below
+the root when the move has non-negative SEE and inherits frontier QS checks,
+PV-before quiet LMR, passed-pawn protection, spsa150b futility, legacy NMP,
+RFP off, all QS promotions and frozen g4t4. These are the defaults for
+ordinary builds from `develop`. See
+[the adoption record](experiments/uncapped-check-extensions-see.md#adoption).
+Keep `search-03-checking`, `search-02-pv-before`, `search-01-logquiet` and
+`search-00-legacy` as earlier references.
 Fresh preparations fix the LMR scheme to `log_quiet`, passed pawn policy to
 `exclude_all`, and quiescence promotion policy to `all`. Profiles and match
 configs may declare those values explicitly. Use the archived binary and
@@ -54,7 +53,8 @@ establishes safety or strength across all time controls.
 | `baseline/search-00-legacy` | Immutable source snapshot; select `search-00-legacy.json` |
 | `baseline/search-01-logquiet` | Immutable source snapshot; select `search-01-logquiet.json` |
 | `baseline/search-02-pv-before` | Earlier PV-before checkpoint with both checking options off |
-| `baseline/search-03-checking` | Current working baseline; select `search-03-checking.json` |
+| `baseline/search-03-checking` | Earlier checkpoint with bounded check extensions |
+| `baseline/search-04-see-checks` | Working baseline with SEE-gated extensions |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 The topic branches initially point to the same integration commit as `develop`.
@@ -80,13 +80,12 @@ Fresh experiments can use the adopted defaults and override the settings
 under test. Match preparation still records the full effective configuration.
 Fixed-node match JSON requires explicit weights and futility margins. Omitted
 LMR settings inherit the engine defaults in new builds.
-`SearchLimits.parameters` and per-player selfplay match JSON support
-LMR PV policy, futility, RFP and the independent booleans `qs_frontier_checks`
-and `check_extensions`. UCI exposes the two check options as
-`QSFrontierChecks` and `CheckExtensions`. Profile preparation resolves
-omitted check options to false for older named profiles. Direct selfplay
-configs with omitted check options use the engine defaults and record the
-effective values. Frozen runs retain their original executable and settings.
+`SearchLimits.parameters` and per-player selfplay match JSON support LMR
+PV policy, futility, RFP and the independent `qs_frontier_checks` option. UCI
+exposes frontier checks as `QSFrontierChecks`. New named profiles declare
+`"check_extension_policy": "nonnegative_see"`. Direct selfplay configs
+inherit and record this fixed policy. Historical profiles and runs use their
+original executables and runners.
 Gated/dynamic NMP remains compile-time
 selectable. The preparation tool uses the Makefile and futility variant helper
 to compile settings explicitly. Tagged profile files retain their original
@@ -115,12 +114,15 @@ lines. They require unique entries and enough entries for the requested pair
 cap; they never repeat a short book to reach a cap.
 
 Cloud preparation defaults to 120,000 nodes/move, 15,000 pairs, normalized
-SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner:
+SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner.
+For this example, copy `search-04-see-checks.json` to the candidate path
+and set its `id` to `exp-lmr-pv-after-see-checks` and `lmr_pv_policy` to
+`subtract_one_after_clip`.
 
 ```bash
 python3 scripts/prepare_search_match.py \
-  --candidate experiments/profiles/exp-lmr-pv-after-clip.json \
-  --control experiments/profiles/search-02-pv-before.json \
+  --candidate /tmp/exp-lmr-pv-after-see-checks.json \
+  --control experiments/profiles/search-04-see-checks.json \
   --preset cloud-fixed-nodes \
   --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
   --book ~/Tune/open-moves/open-moves-unique.fen \
@@ -187,6 +189,29 @@ check integrity, not authenticity. Do not bypass the launcher or hand-edit a
 receipt to continue a changed contract. Use a new preparation for changed inputs.
 Preparation never starts games, uploads packages, modifies old runs or changes
 immutable baseline tags.
+
+## Capture search decisions in diagnostic matches
+
+Set `option.SearchTrace=true` on each Chilo player you want to trace. For a
+fresh fastchess diagnostic run, set `-log file=fastchess.log level=trace
+engine=true` so the log retains the incoming `position` and `go` commands
+alongside Chilo's output. If using a copied local launcher, replace its
+`-log` arguments before freezing the run. Keep the engine log with the match
+receipt and PGN. Search tracing defaults to off.
+
+Each traced search emits one `info string search_trace v=1` line immediately
+before `bestmove`. The space-separated fields record `stop`, `elapsed_ms`,
+`nodes`, and the last completed result under `completed_depth`,
+`completed_move`, `completed_score`, and `completed_nodes`. A stop inside
+a root iteration also fills `interrupted_depth`, `completed_root_moves`,
+`interrupted_move`, `partial_move`, `partial_score`, and `partial_bound`.
+The candidate is available even when `partial_mode=false`. Read `selected_move`
+and `selected_partial` to tell which result Chilo used. Scores use `cp:NN`
+or `mate:NN`. Unavailable depths, moves, and scores use `none`.
+
+`nodes` includes work after the last completed iteration. A stop between depths
+reports the stop reason with no interrupted root move. The logged node count
+is a replay budget. The log does not serialize the transposition table.
 
 ## Existing NMP formula: parameters and timed follow-ups
 
@@ -278,9 +303,10 @@ startup. Historical result contracts and the existing NMP process were untouched
 ## Fixed-depth policy comparisons
 
 See `lmr-log-quiet.md` for the reduction formulas and historical
-comparisons. The PV-after candidate uses `exp-lmr-pv-after-clip` against
-`search-02-pv-before`. Both match presets materialize the explicit PV policies
-and share one executable when only the PV policy differs.
+comparisons. The original test compared `exp-lmr-pv-after-clip` against
+`search-02-pv-before`. For a fresh comparison inherit the working baseline.
+Both match presets materialize explicit PV policies and share one executable
+when only the PV policy differs.
 
 Both fixed-depth tools can compare multiple settings of the same binary.
 Set `LMR_ENGINE` to an executable from a fresh preparation using spsa150b
