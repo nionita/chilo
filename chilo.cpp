@@ -137,6 +137,7 @@ void printSearchInfo(const SearchResult& result, void*) {
     std::cout << "info depth " << result.depth
               << " score ";
     printUCIScore(result.score);
+    if (result.scoreIsLowerBound) std::cout << " lowerbound";
     std::cout << " nodes " << result.nodes
               << " tbhits " << result.stats.tbHits
               << " tbprobes " << result.stats.tbProbes
@@ -354,6 +355,8 @@ SearchLimits parseGoCommand(const std::vector<std::string>& tokens, const Positi
 int main(int argc, char** argv) {
     std::string explicitWeightsPath;
     SearchParameters uciParameters{};
+    constexpr bool defaultPartialRootResult = false;
+    bool usePartialRootResult = defaultPartialRootResult;
     bool syncSearch =
 #if defined(_WIN32)
         true;
@@ -436,6 +439,8 @@ int main(int argc, char** argv) {
             std::cout << "option name QSFrontierChecks type check default true\n";
             std::cout << "option name CheckExtensions type check default true\n";
             std::cout << "option name CheckExtensionSEE type check default false\n";
+            std::cout << "option name PartialRootResult type check default "
+                      << (defaultPartialRootResult ? "true" : "false") << '\n';
             std::cout << "option name SyzygyPath type string default <empty>\n";
             std::cout << "option name SyzygyProbeLimit type spin default " << SyzygyConfig{}.probeLimit
                       << " min 0 max 5\n";
@@ -467,7 +472,15 @@ int main(int argc, char** argv) {
                 std::cout << "info string " << (error.empty() ? "Syzygy WDL ready, largest " + std::to_string(syzygyLargest()) : error) << "\n" << std::flush;
                 continue;
             }
-            if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "Hash") {
+            if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "PartialRootResult") {
+                if (tokens.size() == 5 && tokens[3] == "value" &&
+                    (tokens[4] == "true" || tokens[4] == "false")) {
+                    usePartialRootResult = tokens[4] == "true";
+                } else {
+                    std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                    std::cout << "info string invalid PartialRootResult value\n" << std::flush;
+                }
+            } else if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "Hash") {
                 std::string error = "invalid Hash value";
                 if (tokens.size() == 5 && tokens[3] == "value") {
                     int mib = 0;
@@ -525,6 +538,7 @@ int main(int argc, char** argv) {
             stopAndJoinSearch();
             SearchLimits limits = parseGoCommand(tokens, currentPos);
             limits.parameters = uciParameters;
+            limits.usePartialRootResult = usePartialRootResult;
             limits.useSyzygy = syzygyAvailable();
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);

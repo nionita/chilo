@@ -353,6 +353,8 @@ struct SearchLimits {
     // iterative deepening while making the root search a full-window search.
     bool restrictRootMove = false;
     Move rootMove{};
+    // Allow a stopped root iteration to supply a lower-bound result.
+    bool usePartialRootResult = false;
 };
 
 struct TTProbeStats {
@@ -430,6 +432,9 @@ struct SearchResult {
     std::string bestMoveEvalFen;
     std::vector<RootMoveResult> rootMoveResults;
     SyzygyRootResult syzygyRoot;
+    // When set, depth and PV describe the partial result. completedNodes
+    // still marks the last fully completed iteration.
+    bool scoreIsLowerBound = false;
 };
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits);
