@@ -58,9 +58,8 @@ void setup(const Position& p, bool tb = false) {
     activeSearch->useSyzygy = tb;
     activeSearch->nullDepth = 0;
     activeSearch->searchParameters = SearchParameters{};
-    // Individual fixtures enable the checking options when examining them.
+    // Individual fixtures enable frontier checks when examining them.
     activeSearch->searchParameters.qsFrontierChecks = false;
-    activeSearch->searchParameters.checkExtensions = false;
     activeSearch->isolateTranspositionTable = false;
     forceEligible = tb;
     inspectHistory = stopOnEval = observeCheckedQs = false;
@@ -75,7 +74,7 @@ void repeatCurrent(const Position& p, int occurrences = 2) {
     }
 }
 int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
-          int beta = INF_SCORE, int alpha = -INF_SCORE) {
+          int beta = INF_SCORE, int alpha = -INF_SCORE, bool extendCheck = false) {
     SearchNnueState state;
     initSearchNnueState(p, state);
     counters();
@@ -83,7 +82,6 @@ int enter(Position& p, int depth, SearchLeaf& leaf, SearchStats& stats,
     Move pv[MAX_SEARCH_DEPTH + 1][MAX_SEARCH_DEPTH];
     int lengths[MAX_SEARCH_DEPTH + 1] = {};
     if (depth < 0) return quiescence(p, state, 1, 0, alpha, beta, nodes, stats, &leaf);
-    const bool extendCheck = canExtendCheck(depth, 1) && inCheck(p, p.state.sideToMove);
     return alphaBeta(p, state, depth, 1, 0, alpha, beta, false, false,
                      activeSearch->nullDepth == 0, nodes, stats, pv, lengths, &leaf, extendCheck);
 }
@@ -409,44 +407,21 @@ void testFrontierChecks() {
 
 void testCheckExtensions() {
     auto checked = parseFEN("r2r1nk1/6bp/3N1np1/4p3/2Q1P3/1PN2BPP/P1q2P2/3R2K1 b - - 6 21");
-    auto unchecked = parseFEN("r2r1nk1/2Q3bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 w - - 5 21");
-    setup(checked);
-    require(!canExtendCheck(0, 2), "disabled extension leaves depth alone");
-    activeSearch->searchParameters.checkExtensions = true;
     require(!canExtendCheck(0, 0), "the root never extends");
-    require(canExtendCheck(0, 2), "a checked horizon can extend");
+    for (int ply : {1, 2, 3, MAX_SEARCH_DEPTH - 1})
+        require(canExtendCheck(0, ply), "a checked horizon can extend while the stack has room");
     require(!canExtendCheck(MAX_SEARCH_DEPTH - 2, 2), "extensions stay within the PV stack");
 
-    for (bool atRoot : {false, true}) {
-        auto p = atRoot ? checked : unchecked;
-        for (bool enabled : {false, true}) {
-            setup(p);
-            SearchLimits limits{};
-            limits.depth = 1;
-            limits.parameters.checkExtensions = enabled;
-            limits.restrictRootMove = true;
-            require(parseUCIMove(p, atRoot ? "g8h8" : "c7c4", limits.rootMove), "extension fixture root move");
-            const auto before = positionToFEN(p);
-            const auto result = searchBestMove(p, limits);
-            const bool extends = enabled && !atRoot;
-            require(result.completed && result.depth == 1 && (result.stats.checkExtensions > 0) == extends,
-                    "the checked child extends while the checked root stays at nominal depth");
-            require((result.pvLength > 1) == extends && positionToFEN(p) == before,
-                    "real check extension preserves an extra regular ply and restores position");
-        }
-    }
-
-    // Rf8+ Qxf8+ Qxf8+ forces three checked nodes below the root.
-    auto counterchecks = parseFEN("2K3k1/6qr/5R2/8/8/5Q2/8/5b2 w - - 0 1");
-    setup(counterchecks);
-    SearchLimits chainLimits{};
-    chainLimits.depth = 1;
-    chainLimits.restrictRootMove = true;
-    require(parseUCIMove(counterchecks, "f6f8", chainLimits.rootMove), "countercheck fixture root move");
-    const auto chain = searchBestMove(counterchecks, chainLimits);
-    require(chain.completed && chain.depth == 1 && chain.stats.checkExtensions >= 3 && chain.pvLength >= 4 &&
-            moveToUCI(chain.pv[1]) == "g7f8" && moveToUCI(chain.pv[2]) == "f3f8",
-            "the third checked node on a line still extends at the horizon");
+    setup(checked);
+    SearchLimits evasionLimits{};
+    evasionLimits.depth = 1;
+    evasionLimits.restrictRootMove = true;
+    require(parseUCIMove(checked, "g8h8", evasionLimits.rootMove), "quiet evasion at the checked root");
+    const auto before = positionToFEN(checked);
+    const auto evasion = searchBestMove(checked, evasionLimits);
+    require(evasion.completed && evasion.depth == 1 && evasion.pvLength == 1 &&
+            evasion.stats.checkExtensions == 0 && positionToFEN(checked) == before,
+            "the checked root stays at nominal depth and restores the position");
 
     setup(checked);
     SearchLimits rootLimits{};
@@ -459,13 +434,11 @@ void testCheckExtensions() {
     for (int storedDepth : {0, 1}) {
         setup(checked);
         const auto key = searchTTKey(checked);
-        activeSearch->searchParameters.checkExtensions = true;
-        require(searchTTKey(checked) == key, "check extensions do not affect the TT key");
         constexpr int cachedScore = 1234;
         storeTT(key, storedDepth, 1, cachedScore, TT_EXACT, Move{});
         SearchStats stats{};
         SearchLeaf leaf{};
-        const int score = enter(checked, 0, leaf, stats);
+        const int score = enter(checked, 0, leaf, stats, INF_SCORE, -INF_SCORE, true);
         require(stats.checkExtensions == 1 && stats.tt.hits == 1,
                 "checked horizon probes the regular TT after extending");
         if (storedDepth == 1) {
@@ -475,29 +448,6 @@ void testCheckExtensions() {
             require(ttEntry(key).key == key && ttEntry(key).depth == 1, "store the effective depth");
         }
     }
-
-    auto mate = parseFEN("7k/6Q1/6K1/8/8/8/8/8 b - - 0 1");
-    setup(mate);
-    SearchLimits limits{};
-    limits.depth = 1;
-    limits.parameters.checkExtensions = false;
-    limits.parameters.qsFrontierChecks = false;
-    searchBestMove(mate, limits);
-    const auto key = searchTTKey(checked);
-    for (bool enabled : {true, false}) {
-        storeTT(key, 1, 1, 1234, TT_EXACT, Move{});
-        searchBestMove(mate, limits);
-        require(ttEntry(key).flag == TT_EXACT, "reused context keeps entries within one setting");
-        limits.parameters.checkExtensions = enabled;
-        searchBestMove(mate, limits);
-        require(ttEntry(key).flag == TT_NONE, "option changes invalidate earlier TT entries");
-    }
-    limits.parameters.checkExtensions = true;
-    searchBestMove(mate, limits);
-    storeTT(key, 1, 1, 1234, TT_EXACT, Move{});
-    limits.parameters.checkExtensionSEE = true;
-    searchBestMove(mate, limits);
-    require(ttEntry(key).flag == TT_NONE, "changing the SEE gate invalidates earlier TT entries");
 }
 
 void testSeeGatedCheckExtensions() {
@@ -536,27 +486,22 @@ void testSeeGatedCheckExtensions() {
         }
         require(checkingMoveSEE(child, move, captured) == reference, "checking move SEE matches legal captures");
 
-        for (bool enabled : {false, true}) {
-            setup(pos);
-            SearchLimits limits{};
-            limits.depth = 1;
-            limits.parameters.checkExtensions = enabled;
-            limits.parameters.checkExtensionSEE = true;
-            limits.restrictRootMove = true;
-            limits.rootMove = move;
-            const auto result = searchBestMove(pos, limits);
-            require(result.completed && result.depth == 1 && positionToFEN(pos) == before,
-                    "checking SEE fixture search completes and restores the board");
-            require((result.stats.checkExtensions > 0) == (enabled && reference >= 0),
-                    "apply the extension only to non-negative SEE checks when enabled");
-        }
+        setup(pos);
+        SearchLimits checkLimits{};
+        checkLimits.depth = 1;
+        checkLimits.restrictRootMove = true;
+        checkLimits.rootMove = move;
+        const auto result = searchBestMove(pos, checkLimits);
+        require(result.completed && result.depth == 1 && positionToFEN(pos) == before,
+                "checking SEE fixture search completes and restores the board");
+        require((result.stats.checkExtensions > 0) == (reference >= 0),
+                "apply the extension only to non-negative SEE checks");
 
         if (fixture.mateSacrifice) {
             for (bool restricted : {false, true}) {
                 setup(pos);
                 SearchLimits limits{};
                 limits.depth = 5;
-                limits.parameters.checkExtensionSEE = true;
                 limits.restrictRootMove = restricted;
                 limits.rootMove = move;
                 const auto result = searchBestMove(pos, limits);

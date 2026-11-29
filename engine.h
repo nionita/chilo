@@ -285,6 +285,8 @@ int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
 enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
 
+inline constexpr const char* CHECK_EXTENSION_POLICY = "nonnegative_see";
+
 struct SearchParameters {
     bool rule50EvalDamping = false;
     LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
@@ -296,8 +298,6 @@ struct SearchParameters {
     ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
     bool qsFrontierChecks = true;
-    bool checkExtensions = true;
-    bool checkExtensionSEE = false;
 };
 
 // Optional root-search trace used only by the empirical futility-margin

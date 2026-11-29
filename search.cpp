@@ -1089,8 +1089,7 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
 }
 
 bool canExtendCheck(int depth, int ply) {
-    return activeSearch->searchParameters.checkExtensions && ply > 0 &&
-           depth >= 0 && depth < MAX_SEARCH_DEPTH - ply;
+    return ply > 0 && depth >= 0 && depth < MAX_SEARCH_DEPTH - ply;
 }
 
 int checkingMoveSEE(const Position& after, const Move& move, Piece capturedPiece) {
@@ -1102,11 +1101,6 @@ int checkingMoveSEE(const Position& after, const Move& move, Piece capturedPiece
     initSeeState(after, state);
     return moveValueGuess(capturedPiece) + promotionGain(move) -
            seeGain(state, target, after.state.sideToMove, occupant);
-}
-
-bool passesCheckExtensionSEE(const Position& after, const Move& move, Piece capturedPiece) {
-    return !activeSearch->searchParameters.checkExtensionSEE ||
-           checkingMoveSEE(after, move, capturedPiece) >= 0;
 }
 
 int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
@@ -1297,7 +1291,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         int fullDepth = depth - 1;
         // Checking moves use fullDepth in both the scout and any re-search.
         const bool extendCheck = givesCheck && canExtendCheck(fullDepth, ply + 1) &&
-            passesCheckExtensionSEE(pos, move, moveInfo.capturedPiece);
+            checkingMoveSEE(pos, move, moveInfo.capturedPiece) >= 0;
         int searchDepth = fullDepth;
         bool reduced = false;
         SearchLeaf childLeaf{};
@@ -1430,10 +1424,6 @@ std::vector<MoveOrderingEntry> collectMoveOrderingDiagnostics(
 }
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
-    // TT keys are shared across extension histories within one search policy.
-    if (activeSearch->searchParameters.checkExtensions != limits.parameters.checkExtensions ||
-        activeSearch->searchParameters.checkExtensionSEE != limits.parameters.checkExtensionSEE)
-        clearSearchCaches();
     if (activeSearch->tt.empty()) activeSearch->tt.resize(activeSearch->ttEntries);
     const bool useTb = limits.useSyzygy && syzygyAvailable();
     const bool analysis = limits.collectRootMoveScores || limits.collectRootMoveResults ||
@@ -1668,7 +1658,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                 childNnuePly = 1;
             }
             const bool extendCheck = canExtendCheck(depth - 1, 1) && inCheck(pos, pos.state.sideToMove) &&
-                passesCheckExtensionSEE(pos, move, moveInfo.capturedPiece);
+                checkingMoveSEE(pos, move, moveInfo.capturedPiece) >= 0;
             int score;
             SearchLeaf childLeaf{};
             if (collectRootScores) {

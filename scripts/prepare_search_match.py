@@ -37,7 +37,7 @@ def load_profile(path, weights_hash, source):
     search = profile['search']
     expected = {'lmr_scheme', 'futility_margins', 'futility_margins_indexing',
                 'reverse_futility_enabled', 'nmp_scheme'}
-    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy', 'rule50_eval_damping', 'qs_frontier_checks', 'check_extensions'}:
+    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy', 'rule50_eval_damping', 'qs_frontier_checks', 'check_extension_policy', 'check_extensions'}:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] != 'log_quiet' or
         search['futility_margins_indexing'] != 'depth_1_first' or
@@ -172,11 +172,13 @@ def policy_values(profile):
 
 def checking_values(profile):
     search = profile['search']
-    # Older profile specifications predate both options.
-    values = {key: search.get(key, False) for key in ('qs_frontier_checks', 'check_extensions')}
-    if any(type(value) is not bool for value in values.values()):
-        raise ValueError('checking options must be boolean')
-    return values
+    frontier = search.get('qs_frontier_checks', False)
+    if type(frontier) is not bool:
+        raise ValueError('qs_frontier_checks must be boolean')
+    if 'check_extensions' in search or search.get('check_extension_policy') != 'nonnegative_see':
+        raise ValueError('check_extension_policy must be nonnegative_see for new preparations. '
+                         'Use the original executable and runner for historical profiles.')
+    return {'qs_frontier_checks': frontier, 'check_extension_policy': 'nonnegative_see'}
 
 
 def checking_diagnostic(profile):
@@ -191,8 +193,7 @@ def uci_options(profile):
     return {**({'option.Rule50EvalDamping': str(profile['search']['rule50_eval_damping']).lower()}
                if 'rule50_eval_damping' in profile['search'] else {}),
             'option.LMRPVPolicy': policy['lmr_pv_policy'],
-            'option.QSFrontierChecks': str(checking['qs_frontier_checks']).lower(),
-            'option.CheckExtensions': str(checking['check_extensions']).lower()}
+            'option.QSFrontierChecks': str(checking['qs_frontier_checks']).lower()}
 
 
 def parameters(profile):

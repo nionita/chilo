@@ -25,6 +25,7 @@ class PreparationTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         self.profile = json.loads((ROOT / 'experiments/profiles/search-01-logquiet.json').read_text())
+        self.profile['search']['check_extension_policy'] = 'nonnegative_see'
         self.path = self.root / 'profile.json'
 
     def load(self):
@@ -124,8 +125,8 @@ class PreparationTests(unittest.TestCase):
             self.load()
 
     def test_nmp_timed_configuration_and_cloud_rejection(self):
+        legacy = self.load()
         p = self.gated()
-        legacy = json.loads((ROOT / 'experiments/profiles/search-01-logquiet.json').read_text())
         args = self.args('local-timed')
         profiles = [p, legacy]
         builds = [prep.build_plan(v, 'abc', {'path': '/usr/bin/g++'}, self.root, False) for v in profiles]
@@ -172,30 +173,27 @@ class PreparationTests(unittest.TestCase):
                 else:
                     for side in ('engine_a','engine_b'):
                         self.assertEqual(config[side]['options'], {
-                            'option.LMRPVPolicy': pv, 'option.QSFrontierChecks': 'false',
-                            'option.CheckExtensions': 'false'})
+                            'option.LMRPVPolicy': pv, 'option.QSFrontierChecks': 'false'})
         for field, retired in (('lmr_passed_pawn_policy', 'exclude_rank_6_7'), ('lmr_pv_policy', 'bad')):
             self.profile['search'][field] = retired
             with self.assertRaisesRegex(ValueError, 'LMR policy'):
                 self.load()
             del self.profile['search'][field]
 
-    def test_checking_options_preserve_historical_profiles_and_propagate(self):
-        fields = ('qs_frontier_checks', 'check_extensions')
-        self.assertEqual(prep.checking_values(self.load()), dict.fromkeys(fields, False))
-        self.profile['search'].update(qs_frontier_checks=True, check_extensions=False)
+    def test_fixed_extension_policy_and_frontier_option(self):
+        self.assertEqual(prep.checking_values(self.load()),
+                         {'qs_frontier_checks': False, 'check_extension_policy': 'nonnegative_see'})
+        self.profile['search']['qs_frontier_checks'] = True
         profile = self.load()
         self.assertTrue(prep.parameters(profile)['qs_frontier_checks'])
-        self.assertFalse(prep.parameters(profile)['check_extensions'])
+        self.assertEqual(prep.parameters(profile)['check_extension_policy'], 'nonnegative_see')
         self.assertEqual(prep.uci_options(profile)['option.QSFrontierChecks'], 'true')
-        self.assertEqual(prep.uci_options(profile)['option.CheckExtensions'], 'false')
-        for field in fields:
-            with self.subTest(field=field):
-                old = self.profile['search'][field]
-                self.profile['search'][field] = 1
-                with self.assertRaisesRegex(ValueError, 'checking options must be boolean'):
-                    self.load()
-                self.profile['search'][field] = old
+        self.assertNotIn('option.CheckExtensions', prep.uci_options(profile))
+
+        for legacy in ('search-01-logquiet', 'search-03-checking'):
+            self.profile = json.loads((ROOT / 'experiments/profiles' / (legacy + '.json')).read_text())
+            with self.assertRaisesRegex(ValueError, 'historical profiles'):
+                self.load()
 
     def test_wrong_network_and_minimum_commit(self):
         self.path.write_text(json.dumps(self.profile))
@@ -308,7 +306,7 @@ class UciTests(unittest.TestCase):
                                 capture_output=True, timeout=60, check=True)
         options = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('option name ')]
         self.assertCountEqual(options, ['Hash', 'LMRPVPolicy', 'Rule50EvalDamping', 'QSFrontierChecks',
-                                        'CheckExtensions', 'SyzygyPath', 'SyzygyProbeLimit'])
+                                        'PartialRootResult', 'SyzygyPath', 'SyzygyProbeLimit'])
         self.assertIn('option name Hash type spin default 24 min 1 max 1024', result.stdout)
         self.assertEqual(result.stdout.count('pv_policy subtract_one_after_clip'), 2)
         self.assertEqual(result.stdout.count('invalid Hash value'), 3)
@@ -316,33 +314,31 @@ class UciTests(unittest.TestCase):
         self.assertEqual(result.stdout.count('bestmove '), 2)
         self.assertRegex(result.stdout, r'lmr_reductions [1-9][0-9]*')
 
-    def test_checking_defaults_cli_and_independent_uci_toggles(self):
+    def test_check_extension_policy_and_frontier_uci_toggle(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
         if not binary.exists():
             self.skipTest('build AVX2 chilo first')
-        position = 'position fen r2r2k1/2Qn2bp/3N1np1/4p3/4P3/1PN2BPP/P1q2P2/3R2K1 b - - 4 20\n'
-        text = 'uci\n' + position + 'go depth 2\nquit\n'
-        default = subprocess.run([str(binary), '--sync-search'], input=text, text=True,
-                                 capture_output=True, timeout=10, check=True).stdout
-        self.assertIn('option name QSFrontierChecks type check default true', default)
-        self.assertIn('option name CheckExtensions type check default true', default)
-        self.assertIn('checking qs_frontier_checks true check_extensions true', default)
-        self.assertRegex(default, r'qfront_searched [1-9][0-9]*')
-        self.assertRegex(default, r'check_extensions [1-9][0-9]*')
-        commands = ('uci\n' + position + 'go depth 2\n'
-                    'setoption name CheckExtensions value true\n' + position + 'go depth 2\n'
-                    'setoption name QSFrontierChecks value true\n'
-                    'setoption name CheckExtensions value false\n' + position + 'go depth 2\nquit\n')
-        off = subprocess.run([str(binary), '--sync-search', '--no-qs-frontier-checks', '--no-check-extensions'],
-                             input=commands, text=True, capture_output=True, timeout=10, check=True).stdout
-        self.assertEqual([line for line in off.splitlines() if line.startswith('info string checking ')],
-                         ['info string checking qs_frontier_checks false check_extensions false',
-                          'info string checking qs_frontier_checks false check_extensions true',
-                          'info string checking qs_frontier_checks true check_extensions false'])
-        depth2 = [line for line in off.splitlines() if line.startswith('info depth 2 ')]
-        self.assertRegex(depth2[0], r'qfront_searched 0 check_extensions 0 ')
-        self.assertRegex(depth2[1], r'qfront_searched 0 check_extensions [1-9][0-9]* ')
-        self.assertRegex(depth2[2], r'qfront_searched [1-9][0-9]* check_extensions 0 ')
+        position = 'position fen 7k/8/8/8/8/8/8/R3K3 w - - 0 1\n'
+        commands = ('uci\n' + position + 'go depth 1\n'
+                    'setoption name CheckExtensionSEE value false\n'
+                    'setoption name CheckExtensions value false\n'
+                    'setoption name QSFrontierChecks value false\n' + position + 'go depth 1\nquit\n')
+        output = subprocess.run([str(binary), '--sync-search'], input=commands, text=True,
+                                capture_output=True, timeout=10, check=True).stdout
+        self.assertIn('option name QSFrontierChecks type check default true', output)
+        self.assertIn('invalid CheckExtensions option is retired', output)
+        self.assertIn('invalid CheckExtensionSEE option is retired', output)
+        self.assertEqual([line for line in output.splitlines() if line.startswith('info string checking ')],
+                         ['info string checking qs_frontier_checks true check_extension_policy nonnegative_see',
+                          'info string checking qs_frontier_checks false check_extension_policy nonnegative_see'])
+        depths = [line for line in output.splitlines() if line.startswith('info depth 1 ')]
+        self.assertEqual(len(depths), 2)
+        for line in depths:
+            self.assertRegex(line, r'check_extensions [1-9][0-9]* ')
+        retired = subprocess.run([str(binary), '--no-check-extensions'], text=True,
+                                 capture_output=True, timeout=10)
+        self.assertNotEqual(retired.returncode, 0)
+        self.assertIn('is retired', retired.stderr)
 
     def test_pv_policies_on_targeted_position(self):
         from fixed_depth_common import search
