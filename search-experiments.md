@@ -190,6 +190,29 @@ receipt to continue a changed contract. Use a new preparation for changed inputs
 Preparation never starts games, uploads packages, modifies old runs or changes
 immutable baseline tags.
 
+## Capture search decisions in diagnostic matches
+
+Set `option.SearchTrace=true` on each Chilo player you want to trace. For a
+fresh fastchess diagnostic run, set `-log file=fastchess.log level=trace
+engine=true` so the log retains the incoming `position` and `go` commands
+alongside Chilo's output. If using a copied local launcher, replace its
+`-log` arguments before freezing the run. Keep the engine log with the match
+receipt and PGN. Search tracing defaults to off.
+
+Each traced search emits one `info string search_trace v=1` line immediately
+before `bestmove`. The space-separated fields record `stop`, `elapsed_ms`,
+`nodes`, and the last completed result under `completed_depth`,
+`completed_move`, `completed_score`, and `completed_nodes`. A stop inside
+a root iteration also fills `interrupted_depth`, `completed_root_moves`,
+`interrupted_move`, `partial_move`, `partial_score`, and `partial_bound`.
+The candidate is available even when `partial_mode=false`. Read `selected_move`
+and `selected_partial` to tell which result Chilo used. Scores use `cp:NN`
+or `mate:NN`. Unavailable depths, moves, and scores use `none`.
+
+`nodes` includes work after the last completed iteration. A stop between depths
+reports the stop reason with no interrupted root move. The logged node count
+is a replay budget. The log does not serialize the transposition table.
+
 ## Existing NMP formula: parameters and timed follow-ups
 
 `search.nmp_scheme` may be `legacy` or, for `local-timed`, `gated_dynamic`.

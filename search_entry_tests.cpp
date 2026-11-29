@@ -38,7 +38,7 @@ std::vector<uint32_t> checkedQsMoves;
 void require(bool ok, const char* why) { if (!ok) throw std::runtime_error(why); }
 void inspectEvalHistory(const Position& pos) {
     if (observeCheckedQs && pos.state.hashKey == checkedQsKey) ++checkedQsEvalCalls;
-    if (stopOnEval) activeSearch->stopRequested.store(true);
+    if (stopOnEval) activeSearch->stopReason.store(SearchStopReason::Requested);
     if (!inspectHistory) return;
     require(activeSearch->drawHistory[activeSearch->lastValid] == pos.state.hashKey,
             "QS evaluation must see the current position in history");
@@ -52,7 +52,7 @@ void counters() { evalCalls = initCalls = eligibilityCalls = probeCalls = 0; res
 void setup(const Position& p, bool tb = false) {
     clearSearchCaches();
     activeSearch->tt.resize(activeSearch->ttEntries);
-    activeSearch->stopRequested.store(false);
+    activeSearch->stopReason.store(SearchStopReason::None);
     activeSearch->nodesSearched = activeSearch->nodeLimit = 0;
     activeSearch->useDeadline = false;
     activeSearch->useSyzygy = tb;
@@ -93,7 +93,7 @@ void testDrawBeforeWork() {
         setup(p, tb);
         if (repetition) repeatCurrent(p, 3);
         storeTT(searchTTKey(p), 10, 1, 1234, TT_EXACT, Move{});
-        activeSearch->stopRequested.store(stopped);
+        activeSearch->stopReason.store(stopped ? SearchStopReason::Requested : SearchStopReason::None);
         SearchLeaf leaf; SearchStats stats{};
         require(enter(p, depth, leaf, stats) == 0, "entry draw score");
         require(leaf.valid && leaf.terminal && leaf.score == 0, "terminal draw payload");
@@ -102,7 +102,7 @@ void testDrawBeforeWork() {
     // A non-draw stopped node may evaluate, but cannot enter TB processing.
     auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 0 1");
     for (int depth : {-1, 0, 2}) {
-        setup(p, true); activeSearch->stopRequested.store(true);
+        setup(p, true); activeSearch->stopReason.store(SearchStopReason::Requested);
         SearchLeaf leaf; SearchStats stats{}; enter(p, depth, leaf, stats);
         require(evalCalls > 0 && eligibilityCalls == 0 && probeCalls == 0, "stop must precede TB");
         require(leaf.valid && !leaf.terminal && leaf.score == evaluate(p), "raw stopped payload");
@@ -292,7 +292,7 @@ void testMateAndEscapableCheck() {
     for (int depth : {-1, 0, 2}) for (bool mate : {false, true}) {
         auto p = parseFEN(mate ? "7k/5K2/8/8/8/8/8/7R b - - 100 1"
                               : "7k/8/5K2/8/8/8/8/7R b - - 100 1");
-        setup(p, tb); activeSearch->stopRequested.store(stopped);
+        setup(p, tb); activeSearch->stopReason.store(stopped ? SearchStopReason::Requested : SearchStopReason::None);
         SearchLeaf leaf; SearchStats stats{};
         const int score = enter(p, depth, leaf, stats);
         require(mate ? score == -SEARCH_MATE_SCORE + 1 : score == 0, "mate precedence / checked draw");
@@ -347,7 +347,7 @@ void testCheckedQuiescenceEvasions() {
             "checked QS must bypass tablebase cutoffs and stand pat at the checked node");
 
     observe(false);
-    activeSearch->stopRequested.store(true);
+    activeSearch->stopReason.store(SearchStopReason::Requested);
     leaf.valid = true;
     SearchStats stoppedStats{};
     require(enter(checked, -1, leaf, stoppedStats) == -INF_SCORE && !leaf.valid &&
@@ -554,7 +554,7 @@ void testNullSubtrees() {
     for (int depth : {-1, 0, 2}) {
         auto p = parseFEN("7k/8/8/8/8/8/8/R1K5 w - - 100 1");
         setup(p, true); repeatCurrent(p);
-        activeSearch->nullDepth = 1; activeSearch->stopRequested.store(true);
+        activeSearch->nullDepth = 1; activeSearch->stopReason.store(SearchStopReason::Requested);
         SearchLeaf leaf; SearchStats stats{};
         enter(p, depth, leaf, stats);
         require(evalCalls > 0 && leaf.valid && !leaf.terminal, "synthetic null clock/history cannot claim draw");

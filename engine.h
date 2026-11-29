@@ -316,6 +316,20 @@ struct FutilityMarginSiteResult {
     bool quietGivesCheck = false;
 };
 
+enum class SearchStopReason : uint8_t { None, DepthLimit, Deadline, NodeLimit, Requested, Terminal, InvalidRootMove };
+
+struct SearchTrace {
+    SearchStopReason stopReason = SearchStopReason::DepthLimit;
+    int completedDepth = 0;
+    Move completedMove{};
+    int completedScore = 0;
+    int interruptedDepth = 0;
+    int completedRootMoves = 0;
+    Move interruptedMove{};
+    Move partialMove{};
+    int partialScore = 0;
+};
+
 struct SearchLimits {
     int depth;
     int movetimeMs;
@@ -355,6 +369,8 @@ struct SearchLimits {
     Move rootMove{};
     // Allow a stopped root iteration to supply a lower-bound result.
     bool usePartialRootResult = false;
+    // Optional caller-owned stop and root-iteration diagnostics.
+    SearchTrace* trace = nullptr;
 };
 
 struct TTProbeStats {

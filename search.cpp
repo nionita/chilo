@@ -94,7 +94,7 @@ struct SearchNnueState {
 }  // namespace
 
 struct SearchContext::Impl {
-    std::atomic<bool> stopRequested{false};
+    std::atomic<SearchStopReason> stopReason{SearchStopReason::None};
     std::chrono::steady_clock::time_point deadline;
     bool useDeadline = false;
     uint64_t nodesSearched = 0;
@@ -384,14 +384,20 @@ int captureOrderScore(const Position& pos, const Move& move) {
     return 10 * moveValueGuess(capturedPiece) - moveValueGuess(movingPiece) + promotionGain(move);
 }
 
+void recordSearchStop(std::atomic<SearchStopReason>& stopReason, SearchStopReason reason) {
+    SearchStopReason expected = SearchStopReason::None;
+    stopReason.compare_exchange_strong(expected, reason, std::memory_order_relaxed);
+}
+
 bool shouldStop() {
-    if (activeSearch->stopRequested.load(std::memory_order_relaxed)) return true;
+    auto& stopReason = activeSearch->stopReason;
+    if (stopReason.load(std::memory_order_relaxed) != SearchStopReason::None) return true;
     if (activeSearch->nodeLimit > 0 && activeSearch->nodesSearched >= activeSearch->nodeLimit) {
-        activeSearch->stopRequested.store(true, std::memory_order_relaxed);
+        recordSearchStop(stopReason, SearchStopReason::NodeLimit);
         return true;
     }
     if (activeSearch->useDeadline && std::chrono::steady_clock::now() >= activeSearch->deadline) {
-        activeSearch->stopRequested.store(true, std::memory_order_relaxed);
+        recordSearchStop(stopReason, SearchStopReason::Deadline);
         return true;
     }
     return false;
@@ -1451,7 +1457,9 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     if (!waitForRootRanking)
         activateTablebaseSearch(useTb && limits.syzygyWdlOnly);
     activeSearch->nullDepth = 0;
-    activeSearch->stopRequested.store(false, std::memory_order_relaxed);
+    activeSearch->stopReason.store(SearchStopReason::None, std::memory_order_relaxed);
+    SearchTrace* const searchTrace = limits.trace;
+    if (searchTrace != nullptr) *searchTrace = SearchTrace{};
     activeSearch->nodesSearched = 0;
     activeSearch->nodeLimit = limits.nodeLimit;
     activeSearch->searchParameters = limits.parameters;
@@ -1500,6 +1508,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
 
     if (dtzRoot) result.syzygyRoot.interiorMode = SyzygyInteriorMode::Nnue;
     if (searchEntryDraw(pos, 0, nullptr, result.score, false)) {
+        if (searchTrace != nullptr) searchTrace->stopReason = SearchStopReason::Terminal;
         if (dtzRoot) result.syzygyRoot.status = SyzygyRootStatus::Terminal;
         result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - startTime).count();
@@ -1509,6 +1518,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     Move rootMoves[MAX_MOVES];
     int rootCount = genLegalMoves(pos, rootMoves);
     if (rootCount == 0) {
+        if (searchTrace != nullptr) searchTrace->stopReason = SearchStopReason::Terminal;
         if (dtzRoot) result.syzygyRoot.status = SyzygyRootStatus::Terminal;
         result.pvLength = 0;
         result.score = terminalScore(pos, 0);
@@ -1527,6 +1537,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
             }
         }
         if (restricted < 0) {
+            if (searchTrace != nullptr) searchTrace->stopReason = SearchStopReason::InvalidRootMove;
             result.completed = false;
             result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                                         std::chrono::steady_clock::now() - startTime)
@@ -1605,7 +1616,11 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     initSearchNnueState(pos, nnueState);
 
     for (int depth = 1; depth <= maxDepth; depth++) {
-        if (shouldStop()) break;
+        if (shouldStop()) {
+            if (searchTrace != nullptr)
+                searchTrace->stopReason = activeSearch->stopReason.load(std::memory_order_relaxed);
+            break;
+        }
 
         Move iterationMoves[MAX_MOVES];
         for (int i = 0; i < rootCount; i++) iterationMoves[i] = rootMoves[i];
@@ -1720,6 +1735,16 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         result.nodes += iterationNodes;
         addSearchStats(result.stats, iterationStats);
         result.completed = !interrupted;
+        if (interrupted && searchTrace != nullptr) {
+            searchTrace->stopReason = activeSearch->stopReason.load(std::memory_order_relaxed);
+            searchTrace->interruptedDepth = depth;
+            searchTrace->completedRootMoves = rootIndex;
+            searchTrace->interruptedMove = iterationMoves[rootIndex];
+            if (rootIndex > 0) {
+                searchTrace->partialMove = bestMove;
+                searchTrace->partialScore = bestScore;
+            }
+        }
         // The move at rootIndex is discarded on stop, including any scout
         // result that still needed a wider re-search.
         if (interrupted && (!usePartialRootResult || rootIndex == 0)) break;
@@ -1742,6 +1767,11 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
 
         preferredMove = bestMove;
         result.completedNodes = result.nodes;
+        if (searchTrace != nullptr) {
+            searchTrace->completedDepth = depth;
+            searchTrace->completedMove = bestMove;
+            searchTrace->completedScore = bestScore;
+        }
         result.rootMoveResults = std::move(iterationRootResults);
 
         // Restricted minimax values cannot serve as unrestricted TT scores.
@@ -1818,7 +1848,7 @@ void clearSearchCaches() {
 }
 
 void requestSearchStop() {
-    activeSearch->stopRequested.store(true, std::memory_order_relaxed);
+    recordSearchStop(activeSearch->stopReason, SearchStopReason::Requested);
 }
 
 void resetDrawHistory(const Position& pos) {
@@ -1850,7 +1880,7 @@ bool isDrawByRepetition(const Position& pos) {
 SearchContext::SearchContext() : impl_(new Impl) {}
 SearchContext::~SearchContext() = default;
 void SearchContext::clearForNewGame() { impl_.reset(new Impl); }
-void SearchContext::requestStop() { impl_->stopRequested.store(true, std::memory_order_relaxed); }
+void SearchContext::requestStop() { recordSearchStop(impl_->stopReason, SearchStopReason::Requested); }
 SearchResult searchBestMove(SearchContext& context, Position& pos, const SearchLimits& limits) {
     SearchBinding binding(context.impl_.get());
     return searchBestMove(pos, limits);

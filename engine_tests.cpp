@@ -1263,20 +1263,24 @@ int testPartialRootResult() {
         bool lowerBound;
         const char* move;
         const char* reply;
+        const char* interruptedMove;
+        int completedRootMoves;
+        const char* partialMove;
+        int partialScore;
     };
     // With the embedded net, depth 1 finishes at node 44. Its winner f1d3
     // completes first at depth 2, at node 104. The d2d4 scout finishes at
     // 405, then its full re-search finishes at 434 and takes the lead.
     const Case cases[] = {
-        {1, true, 0, 0, false, "a2a3", ""},
-        {80, true, 1, 75, false, "f1d3", ""},
-        {104, true, 1, 75, false, "f1d3", ""},
-        {105, true, 2, -18, true, "f1d3", "d7d5"},
-        {415, true, 2, 22, true, "d2d3", "d7d5"},
-        {435, true, 2, 64, true, "d2d4", "c5d4"},
-        {435, false, 1, 75, false, "f1d3", ""},
-        {0, true, 2, 64, false, "d2d4", "c5d4"},
-        {0, false, 2, 64, false, "d2d4", "c5d4"},
+        {1, true, 0, 0, false, "a2a3", "", "a2a3", 0, "", 0},
+        {80, true, 1, 75, false, "f1d3", "", "f1d3", 0, "", 0},
+        {104, true, 1, 75, false, "f1d3", "", "f1d3", 0, "", 0},
+        {105, true, 2, -18, true, "f1d3", "d7d5", "a2a3", 1, "f1d3", -18},
+        {415, true, 2, 22, true, "d2d3", "d7d5", "d2d4", 8, "d2d3", 22},
+        {435, true, 2, 64, true, "d2d4", "c5d4", "f2f3", 9, "d2d4", 64},
+        {435, false, 1, 75, false, "f1d3", "", "f2f3", 9, "d2d4", 64},
+        {0, true, 2, 64, false, "d2d4", "c5d4", "", 0, "", 0},
+        {0, false, 2, 64, false, "d2d4", "c5d4", "", 0, "", 0},
     };
 
     for (const Case& test : cases) {
@@ -1286,6 +1290,8 @@ int testPartialRootResult() {
         limits.isolateTranspositionTable = true;
         limits.nodeLimit = test.nodeLimit;
         limits.usePartialRootResult = test.usePartialRootResult;
+        SearchTrace trace;
+        limits.trace = &trace;
         const SearchResult result = searchBestMove(pos, limits);
         const uint64_t expectedNodes = test.nodeLimit == 0 ? 551 : test.nodeLimit;
         const uint64_t completedNodes = test.nodeLimit == 0 ? expectedNodes : test.nodeLimit == 1 ? 0 : 44;
@@ -1299,6 +1305,34 @@ int testPartialRootResult() {
                       << test.usePartialRootResult << ")\n";
             return 1;
         }
+        const int completedDepth = test.nodeLimit == 0 ? 2 : test.nodeLimit == 1 ? 0 : 1;
+        const auto stopReason = test.nodeLimit == 0 ? SearchStopReason::DepthLimit : SearchStopReason::NodeLimit;
+        const int interruptedDepth = test.nodeLimit == 0 ? 0 : completedDepth + 1;
+        if (trace.stopReason != stopReason || trace.completedDepth != completedDepth ||
+            (completedDepth == 1 && (moveToUCI(trace.completedMove) != "f1d3" || trace.completedScore != 75)) ||
+            (completedDepth == 2 && (moveToUCI(trace.completedMove) != "d2d4" || trace.completedScore != 64)) ||
+            trace.interruptedDepth != interruptedDepth || trace.completedRootMoves != test.completedRootMoves ||
+            (interruptedDepth > 0 && moveToUCI(trace.interruptedMove) != test.interruptedMove) ||
+            (trace.completedRootMoves > 0 &&
+             (moveToUCI(trace.partialMove) != test.partialMove || trace.partialScore != test.partialScore))) {
+            std::cout << "  FAIL (search trace at node limit " << test.nodeLimit << ", partial mode "
+                      << test.usePartialRootResult << ")\n";
+            return 1;
+        }
+    }
+
+    Position pos = initial;
+    resetDrawHistory(pos);
+    SearchTrace trace;
+    SearchLimits limits{2, 0, [](const SearchResult&, void*) { requestSearchStop(); }, nullptr};
+    limits.isolateTranspositionTable = true;
+    limits.trace = &trace;
+    const SearchResult stoppedBetweenDepths = searchBestMove(pos, limits);
+    if (trace.stopReason != SearchStopReason::Requested || trace.completedDepth != 1 ||
+        trace.interruptedDepth != 0 || !stoppedBetweenDepths.completed || stoppedBetweenDepths.nodes != 44 ||
+        !positionsEqual(pos, initial)) {
+        std::cout << "  FAIL (search trace for stop between depths)\n";
+        return 1;
     }
 
     std::cout << "  PASS\n";
