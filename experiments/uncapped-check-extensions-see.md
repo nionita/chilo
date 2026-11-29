@@ -49,4 +49,46 @@ and extension counts for all 60 corresponding searches. Release and
 state-validation engine and search-entry suites passed. State-validation
 perft returned 197281 for start position at depth 4 and 97862 for Kiwipete
 at depth 3. All three UCI settings passed handshake and mate-search smoke
-checks. Playing strength remains unmeasured.
+checks.
+
+## Timed evidence
+
+All comparisons used two concurrent games and the frozen g4t4 network.
+The SEE tests used `91e3b09`. The overnight run randomized the normal book
+with seed `1409346426` and ended at the scheduled deadline.
+
+| Candidate vs extensions off | Time control | Complete pairs | W–L–D | Score | Ordinary Elo |
+| --- | --- | ---: | --- | ---: | ---: |
+| Uncapped all checks | 10+0.1 | 256 | 159–164–189 | 49.51% | −3.39 ± 23.41 |
+| SEE gate | 10+0.1 | 256 | 187–154–171 | 53.22% | +22.42 ± 25.55 |
+| SEE gate | 60+1 | 30 | 18–12–30 | 55.00% | +34.86 ± 57.63 |
+| SEE gate, randomized overnight | 60+1 | 233 | 132–117–217 | 51.61% | +11.19 |
+
+The overnight autosave and PGN agree on the 233 complete pairs
+with pentanomial counts `[18, 44, 89, 69, 13]`. The PGN also
+contains a win from the unfinished 234th pair. The final paired
+score has an approximate 95% Elo interval of [−11.32, +33.79],
+using the sample variance of pair scores. The console's last periodic report
+was at 231 pairs. All three SEE comparisons favored the gate. The intervals
+include zero and the tests are exploratory. The 30-pair run used a subset of
+the short run's openings.
+
+Canonical run directories under `~/fastchess/matches`:
+
+- `chilo-uncapped-checkext-vs-off-10plus01-256pairs-20261128`
+- `chilo-checkext-see-vs-off-10plus01-256pairs-20261128`
+- `chilo-checkext-see-vs-off-60plus1-30pairs-20261128`
+- `chilo-checkext-see-vs-off-60plus1-overnight-20261128`
+
+## Adoption
+
+On 2026-11-29 the operator chose the SEE gate as the sole check extension
+policy. [search-04-see-checks](profiles/search-04-see-checks.json) records
+the new working baseline. The UCI extension selectors and their CLI
+equivalents are retired. Use the original frozen binaries and launchers
+for extension-policy comparisons already recorded above.
+
+The integrated policy matched all 30 gated tactical searches on mate scores,
+best moves, nodes and extension counts. Release and state-validation engine
+and search-entry suites, perft, and the profile/UCI and selfplay contract
+tests passed with the selectors removed.
