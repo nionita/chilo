@@ -283,13 +283,10 @@ enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
 int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
-enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
-
 inline constexpr const char* CHECK_EXTENSION_POLICY = "nonnegative_see";
 
 struct SearchParameters {
     bool rule50EvalDamping = false;
-    LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;

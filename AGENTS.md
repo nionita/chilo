@@ -91,14 +91,12 @@
   game-cap inconclusive at 52,000 games and remains frozen.
 - The engine uses logarithmic quiet LMR, protects every passed pawn move,
   and searches all promotions in quiescence. The first ordered legal move
-  and root remain unreduced. The selectable `LMRPVPolicy` values are
-  `exclude`, `subtract_one_before_clip` (default), and
-  `subtract_one_after_clip`. Historical profiles that select a retired
-  policy require their original executables and runners. UCI `Hash` sets
-  the TT size at runtime in MiB, with default 24 and range 1–1024.
-  PV-before accepted H1 against `search-01-logquiet` at 120k and 480k
-  nodes/move and at 10+0.1. See `lmr-log-quiet.md` for the evidence and
-  the proposed PV-after comparison against the adopted profile.
+  and root remain unreduced. PV nodes use `subtract_one_before_clip`.
+  New profiles must declare that policy. Selfplay match JSON may omit the
+  field and the effective settings still record PV-before. Historical
+  alternatives require their original executables and runners. UCI `Hash`
+  sets the TT size at runtime in MiB, with default 24 and range 1–1024.
+  See `lmr-log-quiet.md` for the PV-before adoption and PV-after result.
 - Both fixed-depth tools accept explicit per-engine UCI options and share
   `scripts/fixed_depth_common.py`; freeze that module with either runner.
   `benchmark_fixed_depth.py` uses repeatable `--baseline-option` and

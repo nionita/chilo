@@ -26,6 +26,7 @@ class PreparationTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.profile = json.loads((ROOT / 'experiments/profiles/search-01-logquiet.json').read_text())
         self.profile['search']['check_extension_policy'] = 'nonnegative_see'
+        self.profile['search']['lmr_pv_policy'] = 'subtract_one_before_clip'
         self.path = self.root / 'profile.json'
 
     def load(self):
@@ -80,7 +81,7 @@ class PreparationTests(unittest.TestCase):
         self.profile['required_compile_defines'] = {'CHILO_NMP_GATED_DYNAMIC': 1}
         return self.load()
 
-    def test_nmp_tuples_compile_separately_and_preserve_lmr_sharing(self):
+    def test_nmp_tuples_compile_separately(self):
         keys = []
         for offset, multiplier in ((-100, 21), (-51, 5)):
             p = self.gated(offset, multiplier)
@@ -92,8 +93,6 @@ class PreparationTests(unittest.TestCase):
                                'GATED_DYNAMIC': 1}.items():
                 self.assertIn(f'-DCHILO_NMP_{key}={value}', flags)
             keys.append(build['key'])
-            p['search']['lmr_pv_policy'] = 'subtract_one_before_clip'
-            self.assertEqual(build['key'], prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, self.root, False)['key'])
         self.assertNotEqual(*keys)
         legacy = json.loads((ROOT / 'experiments/profiles/search-01-logquiet.json').read_text())
         self.assertNotIn(prep.build_plan(legacy, 'abc', {'path': '/usr/bin/g++'}, self.root, False)['key'], keys)
@@ -147,7 +146,7 @@ class PreparationTests(unittest.TestCase):
         p['search']['nmp_parameters'] = dict(reversed(list(p['search']['nmp_parameters'].items())))
         self.assertEqual(prep.nmp_diagnostic(p), diagnostic)
         stdout = ('info string LMR log_quiet passed_pawn_policy exclude_all '
-                  'pv_policy exclude rule50_eval_damping false\nlmr_reductions 5 null_try 4\n'
+                  'pv_policy subtract_one_before_clip rule50_eval_damping false\nlmr_reductions 5 null_try 4\n'
                   'info string search_trace v=1 partial_mode=false selected_move=e2e4\nbestmove e2e4\n'
                   + diagnostic + '\n' + prep.checking_diagnostic(p) + '\n')
         for valid, output in [(True, stdout), (False, stdout.replace('eval_offset -51', 'eval_offset -100')),
@@ -162,27 +161,34 @@ class PreparationTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, 'qualification failed'):
                         prep.qualify('engine', 'net', p)
 
-    def test_pv_policy_propagates_to_both_presets(self):
-        for pv in ('exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
-            self.profile['search'].update(lmr_passed_pawn_policy='exclude_all', lmr_pv_policy=pv)
-            profile = self.load()
-            for preset in ('cloud-fixed-nodes', 'local-timed'):
-                args = self.args(preset)
-                builds = [prep.build_plan(profile, 'abc', {'path':'/usr/bin/g++'}, args.output, True)] * 2
-                config, _ = prep.configurations(args, [profile,profile], builds)
-                if preset == 'cloud-fixed-nodes':
-                    self.assertEqual(config['players'][0]['parameters']['lmr_pv_policy'], pv)
-                    self.assertEqual(config['players'][0]['parameters']['lmr_passed_pawn_policy'], 'exclude_all')
-                else:
-                    for side in ('engine_a','engine_b'):
-                        self.assertEqual(config[side]['options'], {
-                            'option.LMRPVPolicy': pv, 'option.QSFrontierChecks': 'false',
-                            'option.PartialRootResult': 'false'})
-        for field, retired in (('lmr_passed_pawn_policy', 'exclude_rank_6_7'), ('lmr_pv_policy', 'bad')):
-            self.profile['search'][field] = retired
-            with self.assertRaisesRegex(ValueError, 'LMR policy'):
+    def test_pv_before_in_cloud_config_and_absent_from_timed_options(self):
+        profile = self.load()
+        for preset in ('cloud-fixed-nodes', 'local-timed'):
+            args = self.args(preset)
+            builds = [prep.build_plan(profile, 'abc', {'path': '/usr/bin/g++'}, args.output,
+                                      preset == 'cloud-fixed-nodes')] * 2
+            config, _ = prep.configurations(args, [profile, profile], builds)
+            if preset == 'cloud-fixed-nodes':
+                for player in config['players']:
+                    self.assertEqual(player['parameters']['lmr_pv_policy'], 'subtract_one_before_clip')
+                    self.assertEqual(player['parameters']['lmr_passed_pawn_policy'], 'exclude_all')
+            else:
+                for side in ('engine_a', 'engine_b'):
+                    self.assertEqual(config[side]['options'], {
+                        'option.QSFrontierChecks': 'false', 'option.PartialRootResult': 'false'})
+
+    def test_retired_lmr_profile_settings(self):
+        for value in ('exclude', 'subtract_one_after_clip', 'bad', None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'lmr_pv_policy'):
+                self.profile['search']['lmr_pv_policy'] = value
                 self.load()
-            del self.profile['search'][field]
+        del self.profile['search']['lmr_pv_policy']
+        with self.assertRaisesRegex(ValueError, 'lmr_pv_policy'):
+            self.load()
+        self.profile['search']['lmr_pv_policy'] = 'subtract_one_before_clip'
+        self.profile['search']['lmr_passed_pawn_policy'] = 'exclude_rank_6_7'
+        with self.assertRaisesRegex(ValueError, 'passed-pawn policy'):
+            self.load()
 
     def test_partial_root_profile_selection(self):
         historical = self.load()
@@ -313,7 +319,7 @@ class PreparationTests(unittest.TestCase):
 
 
 class UciTests(unittest.TestCase):
-    def test_sync_hash_and_policy_options(self):
+    def test_sync_hash_and_retired_lmr_option(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
         if not binary.exists():
             self.skipTest('build AVX2 chilo first')
@@ -326,12 +332,12 @@ class UciTests(unittest.TestCase):
         result = subprocess.run([str(binary), '--sync-search'], input=text, text=True,
                                 capture_output=True, timeout=60, check=True)
         options = [line.split()[2] for line in result.stdout.splitlines() if line.startswith('option name ')]
-        self.assertCountEqual(options, ['Hash', 'LMRPVPolicy', 'Rule50EvalDamping', 'QSFrontierChecks',
+        self.assertCountEqual(options, ['Hash', 'Rule50EvalDamping', 'QSFrontierChecks',
                                         'PartialRootResult', 'SearchTrace', 'SyzygyPath', 'SyzygyProbeLimit'])
         self.assertIn('option name Hash type spin default 24 min 1 max 1024', result.stdout)
-        self.assertEqual(result.stdout.count('pv_policy subtract_one_after_clip'), 2)
+        self.assertEqual(result.stdout.count('pv_policy subtract_one_before_clip'), 2)
         self.assertEqual(result.stdout.count('invalid Hash value'), 3)
-        self.assertIn('invalid LMRPVPolicy', result.stdout)
+        self.assertEqual(result.stdout.count('invalid LMRPVPolicy option is retired'), 2)
         self.assertEqual(result.stdout.count('bestmove '), 2)
         self.assertRegex(result.stdout, r'lmr_reductions [1-9][0-9]*')
 
@@ -380,17 +386,16 @@ class UciTests(unittest.TestCase):
         self.assertNotEqual(retired.returncode, 0)
         self.assertIn('is retired', retired.stderr)
 
-    def test_pv_policies_on_targeted_position(self):
+    def test_pv_before_on_targeted_position(self):
         from fixed_depth_common import search
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
         if not binary.exists():
             self.skipTest('build AVX2 chilo first')
-        for pv in ('exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
-            result = search([binary], 'position fen r3k2r/8/8/8/1P1P1P2/8/8/RNBQKBNR w KQkq - 0 1', 6,
-                            {'LMRPVPolicy': pv}, timeout=10)
-            self.assertEqual(result['lmr_pv_reductions'] > 0, pv != 'exclude')
-            self.assertEqual(result['lmr_passed_pawn_reductions'], 0)
-            self.assertLessEqual(result['lmr_pv_researches'], result['lmr_pv_reductions'])
+        result = search([binary], 'position fen r3k2r/8/8/8/1P1P1P2/8/8/RNBQKBNR w KQkq - 0 1',
+                        6, {}, timeout=10)
+        self.assertGreater(result['lmr_pv_reductions'], 0)
+        self.assertEqual(result['lmr_passed_pawn_reductions'], 0)
+        self.assertLessEqual(result['lmr_pv_researches'], result['lmr_pv_reductions'])
 
     def test_async_immediate_resize_stops_and_joins(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))

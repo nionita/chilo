@@ -241,13 +241,12 @@ If no explicit `--weights` path is given, `chilo` checks for a same-basename `.b
 
 Supported commands are listed below. Use `uci` to see the options
 advertised by the selected binary. The [UCI cleanup record](experiments/uci-cleanup-and-barbarossa-20261122.md)
-describes the current option set and runtime hash sizing.
+documents the November 22 option changes and runtime hash sizing.
 
 - `uci`
 - `isready`
 - `ucinewgame`
 - `setoption name Hash value 64` sets the transposition table size in MiB (default 24, range 1–1024)
-- `setoption name LMRPVPolicy value subtract_one_before_clip` (default), `exclude` or `subtract_one_after_clip`
 - `setoption name Rule50EvalDamping value false` (default) or `true`
 - `setoption name SyzygyPath value /path/to/tables` (default `<empty>`)
 - `setoption name SyzygyProbeLimit value 4` (default 4, range 0–5)

@@ -180,10 +180,8 @@ Settings settings(const fs::path& path) {
         require(lmr=="log_quiet","lmr_scheme must be log_quiet");
         const auto pawnPolicy=parameters.value("lmr_passed_pawn_policy",json("exclude_all"));
         require(pawnPolicy=="exclude_all","lmr_passed_pawn_policy must be exclude_all");
-        const auto pvPolicy=parameters.value("lmr_pv_policy",json(
-            chilo_search_detail::lmrPvPolicyName(s.players[i].parameters.lmrPvPolicy)));
-        require(pvPolicy.is_string() && chilo_search_detail::parseLmrPvPolicy(
-            pvPolicy.get<std::string>(),s.players[i].parameters.lmrPvPolicy),"invalid lmr_pv_policy");
+        const auto pvPolicy=parameters.value("lmr_pv_policy",json(chilo_search_detail::LMR_PV_POLICY));
+        require(pvPolicy==chilo_search_detail::LMR_PV_POLICY,"lmr_pv_policy must be subtract_one_before_clip");
         const auto model=parameters.value("reverse_futility_margin_model",json("linear"));
         require(model.is_string() && (model=="linear" || model=="tt_nonlinear"),
                 "reverse_futility_margin_model must be linear or tt_nonlinear");

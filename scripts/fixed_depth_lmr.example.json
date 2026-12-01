@@ -4,7 +4,7 @@
   "candidates": [
     {
       "id": "baseline",
-      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "engine": "/path/to/frozen-lmr-policy-build/chilo",
       "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
       "options": {
         "LMRPVPolicy": "exclude"
@@ -12,7 +12,7 @@
     },
     {
       "id": "pv-before",
-      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "engine": "/path/to/frozen-lmr-policy-build/chilo",
       "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
       "options": {
         "LMRPVPolicy": "subtract_one_before_clip"
@@ -20,7 +20,7 @@
     },
     {
       "id": "pv-after",
-      "engine": "/path/to/current-prepared/engines/BUILD_KEY/chilo",
+      "engine": "/path/to/frozen-lmr-policy-build/chilo",
       "weights": "/home/nicu/Tune/nmp/artifacts/chilo-g4t4-64x8.bin",
       "options": {
         "LMRPVPolicy": "subtract_one_after_clip"

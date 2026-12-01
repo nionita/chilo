@@ -1302,12 +1302,11 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         bool reduced = false;
         SearchLeaf childLeaf{};
 
-        if (chilo_search_detail::logQuietLmrEligible(depth, ply, isPv,
-                lmrQuiet, passedPawnMove, givesCheck, i, activeSearch->searchParameters.lmrPvPolicy)) {
+        if (chilo_search_detail::logQuietLmrEligible(depth, ply,
+                lmrQuiet, passedPawnMove, givesCheck, i)) {
             if (isPv && chilo_search_detail::logQuietReductions[quietIndex] > depth - 2)
                 ++stats.lmrPvClipLimitedMoves;
-            searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex,
-                isPv, activeSearch->searchParameters.lmrPvPolicy);
+            searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex, isPv);
             reduced = searchDepth < fullDepth;
         }
 

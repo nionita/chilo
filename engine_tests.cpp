@@ -1667,7 +1667,7 @@ int testNnuePerspectiveSymmetryWithRuntimeWeights() {
 
 int testLogQuietLmr() {
     using namespace chilo_search_detail;
-    std::cout << "Test: Log Quiet LMR Rules and Isolation\n";
+    std::cout << "Test: Log Quiet LMR Rules and Restoration\n";
     for (int w = 0; w < MAX_MOVES; ++w) {
         if (logQuietReductions[w] != int(std::lround(5.5 * std::log1p(w / 25.0)))) {
             std::cout << "  FAIL (precomputed rounding at quiet index " << w << ")\n";
@@ -1677,14 +1677,13 @@ int testLogQuietLmr() {
     if (logQuietReductions[0] != 0 || logQuietReductions[5] != 1 ||
         logQuietReductions[8] != 2 || logQuietChildDepth(2, 255) != 1 ||
         logQuietChildDepth(9, 5) != 8 ||
-        !logQuietLmrEligible(3,1,false,true,false,false,1) ||
-        logQuietLmrEligible(2,1,false,true,false,false,1) ||
-        logQuietLmrEligible(5,0,false,true,false,false,1) ||
-        logQuietLmrEligible(5,1,true,true,false,false,1) ||
-        logQuietLmrEligible(5,1,false,false,false,false,1) ||
-        logQuietLmrEligible(5,1,false,true,true,false,1) ||
-        logQuietLmrEligible(5,1,false,true,false,true,1) ||
-        logQuietLmrEligible(5,1,false,true,false,false,0)) {
+        !logQuietLmrEligible(3,1,true,false,false,1) ||
+        logQuietLmrEligible(2,1,true,false,false,1) ||
+        logQuietLmrEligible(5,0,true,false,false,1) ||
+        logQuietLmrEligible(5,1,false,false,false,1) ||
+        logQuietLmrEligible(5,1,true,true,false,1) ||
+        logQuietLmrEligible(5,1,true,false,true,1) ||
+        logQuietLmrEligible(5,1,true,false,false,0)) {
         std::cout << "  FAIL (eligibility, rounding or depth floor)\n";
         return 1;
     }
@@ -1703,63 +1702,34 @@ int testLogQuietLmr() {
             return 1;
         }
     }
-    for (auto pvPolicy : {LmrPvPolicy::Exclude, LmrPvPolicy::SubtractOneBeforeClip,
-                          LmrPvPolicy::SubtractOneAfterClip}) {
-        for (int depth = 3; depth <= 12; ++depth) {
-            for (int w = 0; w < MAX_MOVES; ++w) {
-                const int nominal = logQuietReductions[w];
-                const int cap = depth - 2;
-                const int expected = pvPolicy == LmrPvPolicy::Exclude ? 0 :
-                    pvPolicy == LmrPvPolicy::SubtractOneBeforeClip ? std::min(std::max(0,nominal-1),cap) :
-                    std::max(0,std::min(nominal,cap)-1);
-                if (logQuietChildDepth(depth-1,w,true,pvPolicy) != depth-1-expected ||
-                    logQuietChildDepth(depth-1,w,false,pvPolicy) != depth-1-std::min(nominal,cap) ||
-                    logQuietLmrEligible(depth,1,true,true,false,false,0,pvPolicy) ||
-                    logQuietLmrEligible(depth,1,false,true,false,false,0,pvPolicy) ||
-                    logQuietLmrEligible(depth,0,true,true,false,false,4,pvPolicy) ||
-                    logQuietLmrEligible(depth,1,false,true,true,false,4,pvPolicy)) {
-                    std::cout << "  FAIL (policy clipping or move eligibility)\n";
-                    return 1;
-                }
+    for (int depth = 3; depth <= 12; ++depth) {
+        for (int w = 0; w < MAX_MOVES; ++w) {
+            const int nominal = logQuietReductions[w];
+            const int cap = depth - 2;
+            const int pvReduction = std::min(std::max(0, nominal - 1), cap);
+            if (logQuietChildDepth(depth - 1, w, true) != depth - 1 - pvReduction ||
+                logQuietChildDepth(depth - 1, w, false) != depth - 1 - std::min(nominal, cap)) {
+                std::cout << "  FAIL (LMR clipping)\n";
+                return 1;
             }
         }
     }
     Position pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     const auto original = positionToFEN(pos);
     const auto hash = pos.state.hashKey;
-    SearchContext defaultContext, explicitContext;
+    SearchContext context;
     SearchLimits limits{};
     limits.depth = 7;
     limits.nodeLimit = 30000;
-    const auto defaultResult = searchBestMove(defaultContext,pos,limits);
-    limits.parameters.lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
-    const auto candidate = searchBestMove(explicitContext,pos,limits);
-    if (!candidate.hasMove || !candidate.stats.lmrReductions || candidate.nodes > 30000 ||
-        candidate.stats.lmrResearches > candidate.stats.lmrReductions ||
-        defaultResult.nodes != candidate.nodes || defaultResult.score != candidate.score ||
-        moveToUCI(defaultResult.bestMove) != moveToUCI(candidate.bestMove) ||
-        defaultResult.stats.lmrPvReductions != candidate.stats.lmrPvReductions ||
-        positionToFEN(pos) != original || pos.state.hashKey != hash || !hashConsistent(pos)) {
-        std::cout << "  FAIL (search integration or state restoration)\n";
+    const auto result = searchBestMove(context, pos, limits);
+    if (!result.hasMove || result.nodes > 30000 || !result.stats.lmrPvReductions ||
+        result.stats.lmrResearches > result.stats.lmrReductions ||
+        result.stats.lmrPvResearches > result.stats.lmrPvReductions ||
+        result.stats.lmrPvReductions > result.stats.lmrReductions ||
+        result.stats.lmrPassedPawnReductions || positionToFEN(pos) != original ||
+        pos.state.hashKey != hash || !hashConsistent(pos)) {
+        std::cout << "  FAIL (LMR activation or state restoration)\n";
         return 1;
-    }
-    limits.parameters.lmrPvPolicy = LmrPvPolicy::Exclude;
-    SearchContext excludedPvContext;
-    const auto excludedPv = searchBestMove(excludedPvContext,pos,limits);
-    if (excludedPv.stats.lmrPvReductions || defaultResult.stats.lmrPassedPawnReductions) {
-        std::cout << "  FAIL (PV exclusion or default passed-pawn protection)\n";
-        return 1;
-    }
-    for (auto pvPolicy : {LmrPvPolicy::SubtractOneBeforeClip, LmrPvPolicy::SubtractOneAfterClip}) {
-        SearchContext context;
-        limits.parameters.lmrPvPolicy = pvPolicy;
-        const auto result = searchBestMove(context,pos,limits);
-        if (!result.stats.lmrPvReductions || result.stats.lmrPvResearches > result.stats.lmrPvReductions ||
-            result.stats.lmrPvReductions > result.stats.lmrReductions || positionToFEN(pos) != original ||
-            pos.state.hashKey != hash || !hashConsistent(pos)) {
-            std::cout << "  FAIL (PV policy search activation/restoration)\n";
-            return 1;
-        }
     }
     std::cout << "  PASS\n";
     return 0;

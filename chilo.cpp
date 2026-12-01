@@ -466,14 +466,10 @@ int main(int argc, char** argv) {
         if (command == "uci") {
             joinCompletedSearch();
             std::lock_guard<std::mutex> lock(g_uciOutputMutex);
-            const SearchParameters defaults{};
             std::cout << "id name Chilo " << CHILO_VERSION << "\n";
             std::cout << "id author Nicu Ionita, Codex & Kilo\n";
             std::cout << "option name Hash type spin default " << DEFAULT_HASH_MIB
                       << " min " << MIN_HASH_MIB << " max " << MAX_HASH_MIB << "\n";
-            std::cout << "option name LMRPVPolicy type combo default "
-                      << chilo_search_detail::lmrPvPolicyName(defaults.lmrPvPolicy)
-                      << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "option name Rule50EvalDamping type check default false\n";
             std::cout << "option name QSFrontierChecks type check default true\n";
             std::cout << "option name PartialRootResult type check default "
@@ -536,17 +532,15 @@ int main(int argc, char** argv) {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 std::cout << "info string " << error << "\n" << std::flush;
             } else if (tokens.size() >= 3 && tokens[1] == "name" &&
-                       (tokens[2] == "CheckExtensions" || tokens[2] == "CheckExtensionSEE")) {
+                       (tokens[2] == "CheckExtensions" || tokens[2] == "CheckExtensionSEE" ||
+                        tokens[2] == "LMRPVPolicy")) {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 std::cout << "info string invalid " << tokens[2] << " option is retired\n" << std::flush;
             } else if (tokens.size() >= 3 && tokens[1] == "name" &&
-                       (tokens[2] == "LMRPVPolicy" || tokens[2] == "Rule50EvalDamping" ||
-                        tokens[2] == "QSFrontierChecks")) {
+                       (tokens[2] == "Rule50EvalDamping" || tokens[2] == "QSFrontierChecks")) {
                 SearchParameters selected = uciParameters;
                 bool valid = tokens.size() == 5 && tokens[3] == "value";
-                if (valid && tokens[2] == "LMRPVPolicy") {
-                    valid = chilo_search_detail::parseLmrPvPolicy(tokens[4], selected.lmrPvPolicy);
-                } else if (valid) {
+                if (valid) {
                     valid = tokens[4] == "true" || tokens[4] == "false";
                     const bool enabled = tokens[4] == "true";
                     if (tokens[2] == "Rule50EvalDamping") selected.rule50EvalDamping = enabled;
@@ -555,8 +549,7 @@ int main(int argc, char** argv) {
                 if (!valid) {
                     std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                     std::cout << "info string invalid " << tokens[2] << " value\n" << std::flush;
-                } else if (selected.lmrPvPolicy != uciParameters.lmrPvPolicy ||
-                           selected.rule50EvalDamping != uciParameters.rule50EvalDamping ||
+                } else if (selected.rule50EvalDamping != uciParameters.rule50EvalDamping ||
                            selected.qsFrontierChecks != uciParameters.qsFrontierChecks) {
                     stopAndJoinSearch();
                     clearSearchCaches();
@@ -598,7 +591,7 @@ int main(int argc, char** argv) {
                 std::cout << "info string LMR log_quiet passed_pawn_policy exclude_all"
                           << " rule50_eval_damping " << (uciParameters.rule50EvalDamping ? "true" : "false")
                           << " qs_promotions all"
-                          << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy) << "\n" << std::flush;
+                          << " pv_policy " << chilo_search_detail::LMR_PV_POLICY << "\n" << std::flush;
             }
             auto runSearch = [searchPos = currentPos, limits, traceSearch, &searchRunning](bool background) mutable {
                 SearchTrace trace;

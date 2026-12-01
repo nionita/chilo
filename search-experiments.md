@@ -79,10 +79,12 @@ placeholder. The frozen network is selected by SHA-256, not a mutable alias.
 
 Fresh experiments can use the adopted defaults and override the settings
 under test. Match preparation still records the full effective configuration.
-Fixed-node match JSON requires explicit weights and futility margins. Omitted
-LMR settings inherit the engine defaults in new builds.
-`SearchLimits.parameters` and per-player selfplay match JSON support LMR
-PV policy, futility, RFP and the independent `qs_frontier_checks` option. UCI
+Fixed-node match JSON requires explicit weights and futility margins. An
+omitted or explicit PV-before setting resolves to `subtract_one_before_clip`.
+New profile preparations require the explicit value because older profiles
+used omission for PV exclusion.
+`SearchLimits.parameters` and per-player selfplay match JSON support
+futility, RFP and the independent `qs_frontier_checks` option. UCI
 exposes frontier checks as `QSFrontierChecks`. New named profiles declare
 `"check_extension_policy": "nonnegative_see"`. Direct selfplay configs
 inherit and record this fixed policy. Historical profiles and runs use their
@@ -106,7 +108,7 @@ Commit all source/tool changes before preparation. Both players use the current
 clean committed checkout, with each profile's minimum implementation commit
 verified as an ancestor. `source_ref` records baseline provenance; it does not
 check out old code. Preparation supports explicit depth-one-first futility arrays,
-logarithmic LMR, selectable PV and checking options, RFP off and legacy NMP,
+logarithmic LMR with PV-before, selectable frontier checks, RFP off and legacy NMP,
 with an exact network hash.
 Timed preparation additionally supports the existing three-parameter
 gated/dynamic NMP formula described below.
@@ -118,13 +120,12 @@ Cloud preparation defaults to 120,000 nodes/move, 15,000 pairs, normalized
 SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner.
 The cloud runner uses completed iterations. A profile with `partial_root_result`
 enabled requires the `local-timed` preset.
-For this example, copy `search-04-see-checks.json` to the candidate path
-and set its `id` to `exp-lmr-pv-after-see-checks` and `lmr_pv_policy` to
-`subtract_one_after_clip`.
+For this example, copy `search-04-see-checks.json` to the candidate path,
+give the candidate a distinct `id`, and apply the supported setting under test.
 
 ```bash
 python3 scripts/prepare_search_match.py \
-  --candidate /tmp/exp-lmr-pv-after-see-checks.json \
+  --candidate /tmp/candidate-profile.json \
   --control experiments/profiles/search-04-see-checks.json \
   --preset cloud-fixed-nodes \
   --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
@@ -148,17 +149,16 @@ For a timed preparation, replace the preset/output arguments with:
 
 Timed preparation requires explicit `--tc` and `--pairs`. It uses concurrency
 2 and normalized SPRT [0,2], alpha/beta .05. Each engine receives its own
-explicit UCI `LMRPVPolicy` and `PartialRootResult` options. Earlier profiles that
+explicit UCI `PartialRootResult` option. Earlier profiles that
 omit `partial_root_result` resolve it to `false`. Both presets retain resign 3 moves/600 cp, draw
 from move 34 for 8 moves/20 cp, and maxmoves 200. A pair cap reached before a
 boundary remains inconclusive.
 
 Build directories are keyed by source, compiler identity and compile settings.
-LMR PV-policy differences share a binary; margins are compiled with a separate
-depth-zero slot, so profile `[0,40,158,488,754]` becomes
-`0,0,40,158,488,754,0,0` in the C++ array. UCI qualification loads the frozen
-network and searches with each requested LMR PV policy, checking reduction
-counters. Cloud preparation also validates the complete selfplay configuration,
+Margins are compiled with a separate depth-zero slot, so profile
+`[0,40,158,488,754]` becomes `0,0,40,158,488,754,0,0` in the C++ array.
+UCI qualification loads the frozen network and checks the fixed PV-before
+diagnostic and reduction counters. Cloud preparation also validates the complete selfplay configuration,
 book and weights with `--validate-only`, without creating a run. Timed
 preparation saves the wrapper's dry-run fastchess command. The installed
 fastchess has no native dry-run option, so preparation never executes that
@@ -252,16 +252,17 @@ inconclusive, with LLR +2.49 inside ±2.94. See
 Timed preparation builds a distinct executable for each compile-time tuple,
 records effective defines in build identities and `resolved_nmp` in the receipt,
 and verifies the compiled scheme/parameters reported by UCI plus nonzero NMP
-attempts in a short qualification search. LMR-only changes can still share a
-binary. There is no UCI NMP setter; these parameters are compiled into each engine.
-Both players receive the selected PV policy explicitly.
+attempts in a short qualification search. The NMP parameters are compiled
+into each engine.
 
-For a fresh BO-tuple comparison on the current working baseline:
+For a fresh BO-tuple comparison, derive the candidate from
+`search-05-partial-root.json`. Give it a distinct ID and copy only the NMP
+scheme, parameters and required compile defines from `exp-nmp-bo.json`:
 
 ```bash
 python3 scripts/prepare_search_match.py \
-  --candidate experiments/profiles/exp-nmp-bo.json \
-  --control experiments/profiles/search-01-logquiet.json \
+  --candidate /tmp/nmp-bo-current.json \
+  --control experiments/profiles/search-05-partial-root.json \
   --preset local-timed --tc 6+0.1 --pairs 23535 \
   --weights ~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin \
   --book ~/Tune/open-moves/open-moves-unique.fen \
@@ -280,9 +281,9 @@ Cloud fixed-node preparation refuses gated/dynamic NMP, even when both profiles
 request it: the shared selfplay binary has no per-player NMP configuration or
 contract field. Separate per-player runtime NMP remains outside this change.
 
-UCI `LMRPVPolicy` and `Hash` persist across searches, positions and
-`ucinewgame`. Changing either stops and joins the worker, clears the TT and
-search heuristics, and preserves the position and repetition history. Invalid
+UCI `Hash` persists across searches, positions and `ucinewgame`. Resizing
+stops and joins the worker, clears the TT and search heuristics, and preserves
+the position and repetition history. Invalid
 values emit an `info string` and leave the previous setting in effect.
 Search diagnostics include the LMR scheme, reductions, re-searches and in-check
 reductions.
@@ -307,16 +308,10 @@ startup. Historical result contracts and the existing NMP process were untouched
 ## Fixed-depth policy comparisons
 
 See `lmr-log-quiet.md` for the reduction formulas and historical
-comparisons. The original test compared `exp-lmr-pv-after-clip` against
-`search-02-pv-before`. For a fresh comparison inherit the working baseline.
-Both match presets materialize explicit PV policies and share one executable
-when only the PV policy differs.
-
-Both fixed-depth tools can compare multiple settings of the same binary.
-Set `LMR_ENGINE` to an executable from a fresh preparation using spsa150b
-futility margins. Inspect the receipt and pass the frozen g4t4 network
-explicitly. This example compares PV-before and PV-after on the existing
-development corpus.
+comparisons. Both fixed-depth tools can compare multiple settings of the same
+binary. The example below replays the historical PV comparison. Set
+`LMR_ENGINE` to a frozen executable that advertises `LMRPVPolicy`, with
+spsa150b futility margins. Use the net from its receipt.
 
 ```bash
 python3 scripts/benchmark_fixed_depth.py \
@@ -338,8 +333,8 @@ fixtures separately for correctness, rather than changing the natural corpus.
 For resumable multi-candidate comparisons, copy
 `scripts/fixed_depth_lmr.example.json` to a fresh directory such as
 `/tmp/lmr-counts/config/config.json`, replace the engine placeholders with the
-current prepared executable, and inspect all input paths/options. It compares
-the unchanged baseline with each of the three individual policy changes.
+frozen executable, and inspect all input paths and options. The example
+compares PV exclusion, PV-before and PV-after.
 Paths are relative to the config's grandparent directory unless absolute;
 results live under that directory's `run/`.
 

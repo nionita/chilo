@@ -168,10 +168,12 @@ def policy_values(profile):
     if qs != 'all':
         raise ValueError('unsupported QS promotion policy')
     pawn = search.get('lmr_passed_pawn_policy', 'exclude_all')
-    pv = search.get('lmr_pv_policy', 'exclude')
-    if pawn != 'exclude_all' or pv not in (
-            'exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
-        raise ValueError('unsupported LMR policy')
+    if pawn != 'exclude_all':
+        raise ValueError('unsupported LMR passed-pawn policy')
+    pv = search.get('lmr_pv_policy')
+    if pv != 'subtract_one_before_clip':
+        raise ValueError('lmr_pv_policy must explicitly select subtract_one_before_clip. '
+                         'Use the original executable and runner for historical profiles.')
     return {'qs_promotion_policy': qs, 'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
 
 def checking_values(profile):
@@ -200,11 +202,9 @@ def partial_root_result(profile):
 
 
 def uci_options(profile):
-    policy = policy_values(profile)
     checking = checking_values(profile)
     return {**({'option.Rule50EvalDamping': str(profile['search']['rule50_eval_damping']).lower()}
                if 'rule50_eval_damping' in profile['search'] else {}),
-            'option.LMRPVPolicy': policy['lmr_pv_policy'],
             'option.QSFrontierChecks': str(checking['qs_frontier_checks']).lower(),
             'option.PartialRootResult': str(partial_root_result(profile)).lower()}
 
