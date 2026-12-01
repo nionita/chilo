@@ -213,3 +213,23 @@ build/release-avx2/chilo --lmr-depth-coefficient 0.40 --lmr-depth-anchor 8
 ```
 
 Launch the same binary without the LMR arguments for the control.
+
+## 120k-node cloud candidate
+
+An activation check on `develop` at `e1fd0ae` replayed 96 roots from distinct
+opening pairs, with 32 each in early, middle, and late play. Both sides used
+g4t4, 24 MiB Hash reset per root, replayed game history, and no tablebases.
+At 120k nodes, coefficient 0.40 and anchors 10, 6, and 5 changed at least one
+scout depth in 5, 70, and 91 roots respectively. Anchor 5 affected 63 of 64
+early and middle roots and changed 4 of 96 root moves. The check measures
+activation.
+
+The cloud candidate is [exp-lmr-depth040-anchor5](profiles/exp-lmr-depth040-anchor5.json).
+Use the same collector with [search-04-see-checks](profiles/search-04-see-checks.json)
+as the control. Both use PV-before and return the last completed root
+iteration in cloud selfplay. Each candidate interior move is counted in
+`lmr_depth_scaled_scouts` if its scout depth differs from the base on that
+visit after rounding, PV adjustment, and clipping. The run contract fixes
+120k nodes/move, color-swapped pairs sampled in one random permutation of
+all 23,535 unique book positions, and normalized SPRT [0,5] with alpha and
+beta 0.05. The maximum is 47,070 games with earlier stopping at either boundary.
