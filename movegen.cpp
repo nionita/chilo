@@ -4,6 +4,23 @@
 
 namespace {
 
+uint64_t attackers(const Position& pos, Color them, int sq, uint64_t occ, uint64_t removed = 0) {
+    const auto& t = attackTables();
+    const auto& p = pos.pieceBitboards[them];
+    return ((p[0] & t.pawnAttackers[them][sq]) |
+            (p[1] & t.knight[sq]) | (p[5] & t.king[sq]) |
+            ((p[2] | p[4]) & bishopAttacks(sq, occ)) |
+            ((p[3] | p[4]) & rookAttacks(sq, occ))) & ~removed;
+}
+
+bool kingSafeAfterEnPassant(const Position& pos, int from, int to) {
+    const Color us = pos.state.sideToMove;
+    const Color them = us == WHITE ? BLACK : WHITE;
+    const uint64_t captured = bitAt(to + (us == WHITE ? -8 : 8));
+    const uint64_t occ = (pos.occupancyAll & ~(bitAt(from) | captured)) | bitAt(to);
+    return !attackers(pos, them, pos.kingSq[us], occ, captured);
+}
+
 // Local to one generation call; never maintained incrementally across moves.
 struct LegalityContext {
     const Position& pos;
@@ -11,17 +28,9 @@ struct LegalityContext {
     int king;
     uint64_t checkers = 0, pinned = 0, evasion = ~uint64_t(0);
 
-    uint64_t attackers(int sq, uint64_t occ, uint64_t removed = 0) const {
-        const auto& t = attackTables();
-        const auto& p = pos.pieceBitboards[them];
-        return ((p[0] & t.pawnAttackers[them][sq]) |
-                (p[1] & t.knight[sq]) | (p[5] & t.king[sq]) |
-                ((p[2] | p[4]) & bishopAttacks(sq, occ)) |
-                ((p[3] | p[4]) & rookAttacks(sq, occ))) & ~removed;
-    }
     explicit LegalityContext(const Position& p)
         : pos(p), us(p.state.sideToMove), them(us == WHITE ? BLACK : WHITE), king(p.kingSq[us]) {
-        checkers = attackers(king, p.occupancyAll);
+        checkers = attackers(p, them, king, p.occupancyAll);
         const auto& t = attackTables();
         uint64_t snipers = (bishopAttacks(king, 0) & (p.pieceBitboards[them][2] | p.pieceBitboards[them][4])) |
                            (rookAttacks(king, 0) & (p.pieceBitboards[them][3] | p.pieceBitboards[them][4]));
@@ -40,14 +49,10 @@ struct LegalityContext {
         if (m.isCastle()) return !checkers; // Path checks are performed by genKingMoves.
         if (m.from() == king) {
             uint64_t occ = (pos.occupancyAll & ~from) | to;
-            return !attackers(m.to(), occ, to & pos.occupancy[them]);
+            return !attackers(pos, them, m.to(), occ, to & pos.occupancy[them]);
         }
         if (checkers & (checkers - 1)) return false;
-        if (m.isEnPassant()) {
-            uint64_t captured = bitAt(m.to() + (us == WHITE ? -8 : 8));
-            uint64_t occ = (pos.occupancyAll & ~(from | captured)) | to;
-            return !attackers(king, occ, captured);
-        }
+        if (m.isEnPassant()) return kingSafeAfterEnPassant(pos, m.from(), m.to());
         return (to & evasion) && (!(pinned & from) || (attackTables().line[king][m.from()] & to));
     }
 };
@@ -231,6 +236,21 @@ int genLegalPseudoMoves(const Position& pos, Move* moves, bool noisyOnly, int li
 }
 
 }  // namespace
+
+bool hasLegalEnPassantCapture(const Position& pos) {
+    const int to = pos.state.enPassant;
+    const Color us = pos.state.sideToMove;
+    if (to < 0 || to >= 64 || R(to) != (us == WHITE ? 5 : 2) || pieceAt(pos, to) != EMPTY)
+        return false;
+    const int captured = to + (us == WHITE ? -8 : 8);
+    if (!hasPiece(pos, captured, us == WHITE ? B_PAWN : W_PAWN)) return false;
+
+    uint64_t candidates = attackTables().pawnAttackers[us][to] & pos.pieceBitboards[us][0];
+    while (candidates) {
+        if (kingSafeAfterEnPassant(pos, popLsb(candidates), to)) return true;
+    }
+    return false;
+}
 
 int genMoves(const Position& pos, Move* moves) {
     return genPseudoMoves(pos, moves, false);

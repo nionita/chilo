@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -37,7 +38,10 @@ def load_profile(path, weights_hash, source):
     search = profile['search']
     expected = {'lmr_scheme', 'futility_margins', 'futility_margins_indexing',
                 'reverse_futility_enabled', 'nmp_scheme'}
-    if not expected <= set(search) or set(search) - expected - {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy', 'rule50_eval_damping'}:
+    optional = {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy',
+                'rule50_eval_damping', 'qs_frontier_checks', 'check_extension_policy',
+                'check_extensions', 'partial_root_result', 'lmr_depth_scaling'}
+    if not expected <= set(search) <= expected | optional:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] != 'log_quiet' or
         search['futility_margins_indexing'] != 'depth_1_first' or
@@ -45,6 +49,9 @@ def load_profile(path, weights_hash, source):
         raise ValueError('unsupported search settings')
     nmp_settings(profile)
     policy_values(profile)
+    checking_values(profile)
+    partial_root_result(profile)
+    lmr_depth_scaling(profile)
     margins = require_margins(search['futility_margins'], 'futility_margins')
     if max(margins) > 1000000:
         raise ValueError('futility margin exceeds 1000000')
@@ -163,30 +170,81 @@ def policy_values(profile):
     if qs != 'all':
         raise ValueError('unsupported QS promotion policy')
     pawn = search.get('lmr_passed_pawn_policy', 'exclude_all')
-    pv = search.get('lmr_pv_policy', 'exclude')
-    if pawn != 'exclude_all' or pv not in (
-            'exclude', 'subtract_one_before_clip', 'subtract_one_after_clip'):
-        raise ValueError('unsupported LMR policy')
+    if pawn != 'exclude_all':
+        raise ValueError('unsupported LMR passed-pawn policy')
+    pv = search.get('lmr_pv_policy')
+    if pv != 'subtract_one_before_clip':
+        raise ValueError('lmr_pv_policy must explicitly select subtract_one_before_clip. '
+                         'Use the original executable and runner for historical profiles.')
     return {'qs_promotion_policy': qs, 'lmr_passed_pawn_policy': pawn, 'lmr_pv_policy': pv}
+
+def checking_values(profile):
+    search = profile['search']
+    frontier = search.get('qs_frontier_checks', False)
+    if type(frontier) is not bool:
+        raise ValueError('qs_frontier_checks must be boolean')
+    if 'check_extensions' in search or search.get('check_extension_policy') != 'nonnegative_see':
+        raise ValueError('check_extension_policy must be nonnegative_see for new preparations. '
+                         'Use the original executable and runner for historical profiles.')
+    return {'qs_frontier_checks': frontier, 'check_extension_policy': 'nonnegative_see'}
+
+
+def checking_diagnostic(profile):
+    return 'info string checking' + ''.join(
+        f' {key} {str(value).lower()}' for key, value in checking_values(profile).items())
+
+
+
+def partial_root_result(profile):
+    # Profiles frozen before adoption used the last completed iteration.
+    enabled = profile['search'].get('partial_root_result', False)
+    if type(enabled) is not bool:
+        raise ValueError('partial_root_result must be boolean')
+    return enabled
+
+
+
+def lmr_depth_scaling(profile):
+    setting = profile['search'].get('lmr_depth_scaling', {'coefficient': 0.0, 'anchor': 8.0})
+    if not isinstance(setting, dict) or set(setting) != {'coefficient', 'anchor'}:
+        raise ValueError('lmr_depth_scaling requires exactly coefficient and anchor')
+    for key, value in setting.items():
+        try:
+            valid = type(value) in (float, int) and math.isfinite(value)
+        except OverflowError:
+            valid = False
+        if not valid:
+            raise ValueError(f'lmr_depth_scaling {key} must be a finite number')
+    if setting['coefficient'] < 0 or setting['anchor'] <= 0:
+        raise ValueError('lmr_depth_scaling needs a nonnegative coefficient and positive anchor')
+    return {key: float(value) for key, value in setting.items()}
 
 
 def uci_options(profile):
-    policy = policy_values(profile)
+    checking = checking_values(profile)
     return {**({'option.Rule50EvalDamping': str(profile['search']['rule50_eval_damping']).lower()}
                if 'rule50_eval_damping' in profile['search'] else {}),
-            'option.LMRPVPolicy': policy['lmr_pv_policy']}
+            'option.QSFrontierChecks': str(checking['qs_frontier_checks']).lower(),
+            'option.PartialRootResult': str(partial_root_result(profile)).lower()}
 
 
 def parameters(profile):
     return {**({'rule50_eval_damping': profile['search']['rule50_eval_damping']}
                if 'rule50_eval_damping' in profile['search'] else {}), **{key: profile['search'][key] for key in
-            ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')}, **policy_values(profile)}
+            ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')},
+            **policy_values(profile), **checking_values(profile),
+            'lmr_depth_scaling': lmr_depth_scaling(profile)}
 
 
 def configurations(args, profiles, builds):
     output = args.output
     if args.preset == 'cloud-fixed-nodes' and any(p['search']['nmp_scheme'] != 'legacy' for p in profiles):
         raise ValueError('gated_dynamic NMP requires local-timed; selfplay has no per-player NMP selection')
+    if args.preset == 'cloud-fixed-nodes' and any(partial_root_result(p) for p in profiles):
+        raise ValueError('partial_root_result requires local-timed; selfplay uses completed iterations')
+    if args.preset == 'local-timed' and any(lmr_depth_scaling(p)['coefficient'] > 0 for p in profiles):
+        raise ValueError('lmr_depth_scaling requires cloud-fixed-nodes in this preparer; '
+                         'direct UCI runs can set the engine startup arguments')
     sprt = dict(model='normalized', elo0=0, elo1=5 if args.preset == 'cloud-fixed-nodes' else 2,
                 alpha=.05, beta=.05)
     names = ['candidate-' + profiles[0]['id'], 'control-' + profiles[1]['id']]
@@ -221,17 +279,28 @@ def configurations(args, profiles, builds):
 
 def qualify(binary, weights, profile):
     scheme = profile['search']['lmr_scheme']
+    partial_mode = str(partial_root_result(profile)).lower()
     script = 'uci\n' + ''.join(f'setoption name {key[7:]} value {value}\n'
                               for key, value in uci_options(profile).items())
-    script += 'position startpos\ngo depth 5\nquit\n'
-    result = subprocess.run([binary, '--weights', str(weights), '--sync-search'], input=script,
-                            text=True, capture_output=True, check=True, timeout=60)
-    if (f'info string LMR {scheme}' not in result.stdout or
+    script += 'setoption name SearchTrace value true\nposition startpos\ngo depth 5\nquit\n'
+    command = [binary, '--weights', str(weights), '--sync-search']
+    scaling = lmr_depth_scaling(profile)
+    if scaling['coefficient'] > 0:
+        command += ['--lmr-depth-coefficient', str(scaling['coefficient']),
+                    '--lmr-depth-anchor', str(scaling['anchor'])]
+    result = subprocess.run(command, input=script, text=True, capture_output=True, check=True, timeout=60)
+    match = re.search(r'depth_coefficient (\S+) depth_anchor (\S+)', result.stdout)
+    scaling_ok = (tuple(map(float, match.groups())) == (scaling['coefficient'], scaling['anchor'])
+                  if match else scaling['coefficient'] == 0)
+    if (not scaling_ok or f'info string LMR {scheme}' not in result.stdout or
         nmp_diagnostic(profile) + '\n' not in result.stdout or
+        checking_diagnostic(profile) + '\n' not in result.stdout or
         'invalid ' in result.stdout or
         f"rule50_eval_damping {str(profile['search'].get('rule50_eval_damping', False)).lower()}" not in result.stdout or
         f"passed_pawn_policy {policy_values(profile)['lmr_passed_pawn_policy']}" not in result.stdout or
         f"pv_policy {policy_values(profile)['lmr_pv_policy']}" not in result.stdout or
+        not any(f' partial_mode={partial_mode} ' in line
+                for line in result.stdout.splitlines() if line.startswith('info string search_trace v=1 ')) or
         'bestmove ' not in result.stdout or not re.search(r'lmr_reductions [1-9][0-9]*', result.stdout) or
         not re.search(r'null_try [1-9][0-9]*', result.stdout)):
         raise ValueError(f'UCI qualification failed: {binary}')
@@ -263,7 +332,7 @@ def prepare(args):
     receipt = {'schema': 'chilo.search_preparation.v1', 'source_commit': source, 'source_dirty': False,
                'preset': args.preset, 'concurrency': 1 if cloud else 2, 'input_book_sha256': book_hash, 'weights_sha256': weights_hash, 'compiler': compiler, 'builds': builds, 'resolved_profiles': profiles,
                'profile_files': ['candidate.json', 'control.json'],
-               'resolved_parameters': [parameters(p) for p in profiles],
+               'resolved_parameters': [dict(parameters(p), partial_root_result=partial_root_result(p)) for p in profiles],
                'resolved_nmp': [nmp_settings(p) for p in profiles], 'opening_entries': entries,
                'configuration': config, 'commands': commands}
     if args.dry_run:

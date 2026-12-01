@@ -1,7 +1,7 @@
 # Logarithmic quiet-move LMR experiment
 
 The commands and policy selections below record the original experiments.
-Current builds use logarithmic quiet LMR with all passed pawn moves protected.
+Current builds use logarithmic quiet LMR with PV-before and all passed pawn moves protected.
 Use the frozen binaries for comparisons involving a retired policy.
 
 This record describes the defaults in effect during the experiments below.
@@ -30,7 +30,7 @@ arrays start at depth 1: the leading zero is intentional.
 `lmr_scheme` selects `legacy` or `log_quiet` per player in
 `SearchParameters` and the match JSON. Omission means `legacy`.
 
-Use `scripts/selfplay_match_lmr.example.json` as the starting configuration.
+Use the historical checkout’s `scripts/selfplay_match_lmr.example.json` for this comparison.
 For future runs it now proposes 120k nodes/move and 15,000 pairs with SPRT [0,5],
 not an authorization to launch a match. Check artifact paths/hashes and freeze
 an executable, net, book, config and source receipt before cloud work. Use a
@@ -377,11 +377,10 @@ The operator adopted the tested settings as `search-02-pv-before`. See
 `experiments/profiles/search-02-pv-before.json` and
 `baseline/search-02-pv-before`. Longer time controls remain to be measured.
 
-### Next LMR comparison
+### PV-after versus PV-before at 480k nodes
 
-Screen PV-after (`subtract_one_after_clip`) against `search-02-pv-before` at
-120k nodes/move using the cloud normalized [0,5] preset. PV-after searches one
-extra ply precisely when the nominal reduction exceeds the depth cap. This
-isolates whether preserving that ply at PV nodes pays for its extra search cost.
-Keep the passed pawn policy and all other settings matched. The existing
-`exp-lmr-pv-after-clip` profile already expresses the candidate settings.
+The December 1 cloud SPRT reached its 12,000-game cap at 49.90% for
+PV-after (−0.69 ±4.61 Elo, LLR −1.708 inside ±2.944). Both policies
+reached median completed depth 12. The result was inconclusive and
+`develop` uses PV-before exclusively. The closeout and evidence are
+preserved in commit `5a164c3` on `exp/lmr-pv-after-cloud`.

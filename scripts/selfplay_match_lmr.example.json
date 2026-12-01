@@ -2,7 +2,7 @@
   "schema": "chilo.selfplay_match.v1",
   "players": [
     {
-      "name": "spsa150b-lmr-pv-before",
+      "name": "spsa150b-pv-before-frontier-checks",
       "parameters": {
         "futility_margins": [
           0,
@@ -16,7 +16,7 @@
       }
     },
     {
-      "name": "spsa150b-lmr-pv-after",
+      "name": "spsa150b-pv-before-frontier-checks-off",
       "parameters": {
         "futility_margins": [
           0,
@@ -26,7 +26,8 @@
           754
         ],
         "reverse_futility_enabled": false,
-        "lmr_pv_policy": "subtract_one_after_clip"
+        "lmr_pv_policy": "subtract_one_before_clip",
+        "qs_frontier_checks": false
       }
     }
   ],

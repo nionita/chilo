@@ -105,8 +105,30 @@ class Matches(unittest.TestCase):
         self.save()
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
-    def test_lmr_per_player_and_resume_contract(self):
-        self.config["players"][1]["parameters"]["lmr_pv_policy"] = "exclude"
+    def test_lmr_depth_scaling_contract(self):
+        params = self.config["players"][0]["parameters"]
+        setting = {"coefficient": 0.40, "anchor": 5}
+        for invalid in ({"coefficient": True, "anchor": 5}, {"coefficient": 0.40, "anchor": 0},
+                        {"coefficient": -0.40, "anchor": 5}, {"coefficient": 0.40}):
+            params["lmr_depth_scaling"] = invalid
+            self.save()
+            self.assertIn("lmr_depth_scaling", self.run_match("invalid", good=False).stderr)
+
+        params["lmr_depth_scaling"] = setting
+        self.save()
+        self.run_match()
+        manifest = json.loads((self.root / "run/manifest.json").read_text())
+        self.assertEqual([p["parameters"]["lmr_depth_scaling"]
+                          for p in manifest["contract"]["settings"]["players"]],
+                         [setting, {"coefficient": 0.0, "anchor": 8.0}])
+        self.assertTrue(all(m["lmr_depth_scaled_scouts"] == 0 for g in self.games() for m in g["moves"]))
+        self.run_match(resume=True)
+        for key, changed in (("anchor", 6), ("coefficient", 0.0)):
+            params["lmr_depth_scaling"] = setting | {key: changed}
+            self.save()
+            self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+
+    def test_pv_before_implicit_and_explicit_configs_share_resume_contract(self):
         self.config["budget"]["nodes"] = 12000
         for player in self.config["players"]:
             player["parameters"]["futility_margins"] = []
@@ -117,43 +139,46 @@ class Matches(unittest.TestCase):
             for move in game["moves"]:
                 reductions[move["player"]] += move["lmr_reductions"]
                 self.assertLessEqual(move["lmr_researches"], move["lmr_reductions"])
-                if move["player"] == 1:
-                    self.assertEqual(move["lmr_pv_reductions"], 0)
+                self.assertLessEqual(move["lmr_pv_researches"], move["lmr_pv_reductions"])
         self.assertGreater(reductions[0], 0)
         self.assertGreater(reductions[1], 0)
-        before = (self.root / "run/games.jsonl").read_bytes()
-        self.config["players"][0]["parameters"]["lmr_scheme"] = "log_quiet"
+        journal = self.root / "run/games.jsonl"
+        before = journal.read_bytes()
+        first = self.config["players"][0]["parameters"]
+        first.update(lmr_scheme="log_quiet", lmr_pv_policy="subtract_one_before_clip")
         self.save()
         self.run_match(resume=True)
-        self.assertEqual(before, (self.root / "run/games.jsonl").read_bytes())
-        self.config["players"][0]["parameters"]["lmr_pv_policy"] = "exclude"
+        self.assertEqual(before, journal.read_bytes())
+        first["lmr_pv_policy"] = "exclude"
         self.save()
-        self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+        self.assertIn("lmr_pv_policy", self.run_match(resume=True, good=False).stderr)
+        self.assertEqual(before, journal.read_bytes())
 
-    def test_lmr_policies_per_player_resume_and_validation(self):
+    def test_fixed_lmr_policy_and_per_player_checking_settings(self):
         first = self.config['players'][0]['parameters']
         first.update(lmr_scheme='log_quiet', lmr_passed_pawn_policy='exclude_all',
-                     lmr_pv_policy='subtract_one_after_clip')
+                     lmr_pv_policy='subtract_one_before_clip', qs_frontier_checks=False,
+                     check_extension_policy='nonnegative_see')
         self.save()
         self.run_match()
         manifest = json.loads((self.root / 'run/manifest.json').read_text())
         players = manifest['contract']['settings']['players']
-        self.assertEqual(players[0]['parameters']['lmr_pv_policy'], 'subtract_one_after_clip')
-        self.assertEqual(players[1]['parameters']['lmr_scheme'], 'log_quiet')
-        self.assertEqual(players[1]['parameters']['lmr_pv_policy'], 'subtract_one_before_clip')
-        for game in self.games():
-            for move in game['moves']:
-                self.assertIn('lmr_pv_reductions', move)
+        for player in players:
+            self.assertEqual(player['parameters']['lmr_scheme'], 'log_quiet')
+            self.assertEqual(player['parameters']['lmr_pv_policy'], 'subtract_one_before_clip')
+            self.assertEqual(player['parameters']['check_extension_policy'], 'nonnegative_see')
+        self.assertFalse(players[0]['parameters']['qs_frontier_checks'])
+        self.assertTrue(players[1]['parameters']['qs_frontier_checks'])
         self.run_match(resume=True)
-        first['lmr_pv_policy'] = 'subtract_one_before_clip'
-        self.save()
-        self.assertIn('contract mismatch', self.run_match(resume=True, good=False).stderr)
-        for field, retired in (('lmr_pv_policy', 'invalid'), ('lmr_passed_pawn_policy', 'exclude_rank_6_7'),
-                               ('qs_promotion_policy', 'queen_only')):
-            first[field] = retired
-            self.save()
-            self.assertIn(field, self.run_match(good=False).stderr)
-            del first[field]
+        for field, retired in (('lmr_pv_policy', 'subtract_one_after_clip'), ('lmr_pv_policy', None),
+                               ('lmr_pv_policy', 'invalid'), ('lmr_passed_pawn_policy', 'exclude_rank_6_7'),
+                               ('qs_promotion_policy', 'queen_only'), ('qs_frontier_checks', 1),
+                               ('check_extension_policy', 'off'), ('check_extensions', False)):
+            with self.subTest(field=field, value=retired):
+                first[field] = retired
+                self.save()
+                self.assertIn(field, self.run_match(good=False).stderr)
+                del first[field]
 
     def test_lmr_validation(self):
         for value in ("legacy", "unknown", "", 1, True, None, []):

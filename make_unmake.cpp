@@ -12,7 +12,7 @@ void doMove(Position& pos, const Move& mv, UndoState& undo) {
     undo.state = pos.state;
 
     pos.state.hashKey ^= castlingHash(undo.state.castlingRights);
-    pos.state.hashKey ^= enPassantHash(undo.state.enPassant);
+    pos.state.hashKey ^= enPassantHash(pos);
 
     if (undo.captured != EMPTY) {
         clearCastlingForSquare(pos, mv.to());
@@ -66,7 +66,7 @@ void doMove(Position& pos, const Move& mv, UndoState& undo) {
     pos.state.sideToMove = pos.state.sideToMove == WHITE ? BLACK : WHITE;
     if (pos.state.sideToMove == WHITE) pos.state.fullMove++;
     pos.state.hashKey ^= castlingHash(packCastling(pos));
-    pos.state.hashKey ^= enPassantHash(pos.state.enPassant);
+    pos.state.hashKey ^= enPassantHash(pos);
     pos.state.hashKey ^= sideToMoveHash();
 #ifdef CHESS_VALIDATE_STATE
     assert(representationConsistent(pos));

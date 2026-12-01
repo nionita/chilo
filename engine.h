@@ -283,7 +283,7 @@ enum class ReverseFutilityMarginModel { Linear, TTNonlinear };
 
 int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
-enum class LmrPvPolicy { Exclude, SubtractOneBeforeClip, SubtractOneAfterClip };
+inline constexpr const char* CHECK_EXTENSION_POLICY = "nonnegative_see";
 
 struct LmrDepthScaling {
     double coefficient = 0.0;
@@ -292,7 +292,6 @@ struct LmrDepthScaling {
 
 struct SearchParameters {
     bool rule50EvalDamping = false;
-    LmrPvPolicy lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
     int futilityMaxDepth = CHILO_FUTILITY_MAX_DEPTH;
     std::array<int, MAX_FUTILITY_DEPTH + 1> futilityMargins = {CHILO_FUTILITY_MARGINS};
     bool reverseFutilityEnabled = CHILO_RFP_ENABLED != 0;
@@ -300,6 +299,7 @@ struct SearchParameters {
     int reverseFutilityMarginPerDepth = CHILO_RFP_MARGIN_PER_DEPTH;
     ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
+    bool qsFrontierChecks = true;
     LmrDepthScaling lmrDepthScaling{};
 };
 
@@ -317,6 +317,20 @@ struct FutilityMarginSiteResult {
     Move quietMove{};
     int quietScore = 0;
     bool quietGivesCheck = false;
+};
+
+enum class SearchStopReason : uint8_t { None, DepthLimit, Deadline, NodeLimit, Requested, Terminal, InvalidRootMove };
+
+struct SearchTrace {
+    SearchStopReason stopReason = SearchStopReason::DepthLimit;
+    int completedDepth = 0;
+    Move completedMove{};
+    int completedScore = 0;
+    int interruptedDepth = 0;
+    int completedRootMoves = 0;
+    Move interruptedMove{};
+    Move partialMove{};
+    int partialScore = 0;
 };
 
 struct SearchLimits {
@@ -356,11 +370,23 @@ struct SearchLimits {
     // iterative deepening while making the root search a full-window search.
     bool restrictRootMove = false;
     Move rootMove{};
+    // Allow a stopped root iteration to supply a lower-bound result.
+    bool usePartialRootResult = false;
+    // Optional caller-owned stop and root-iteration diagnostics.
+    SearchTrace* trace = nullptr;
+};
+
+struct TTProbeStats {
+    uint64_t probes = 0;
+    uint64_t hits = 0; // Accepted key match, even if the depth or bound cannot cut off.
 };
 
 struct SearchStats {
+    TTProbeStats tt;   // Positive-depth alpha-beta probes.
+    TTProbeStats qsTt; // Non-PV probes at the QS horizon.
     uint64_t tbProbes = 0, tbHits = 0, tbCutoffs = 0;
     uint64_t lmrReductions = 0;
+    uint64_t lmrDepthScaledScouts = 0;
     uint64_t lmrResearches = 0;
     uint64_t lmrInCheckReductions = 0;
     uint64_t lmrPvReductions = 0;
@@ -377,6 +403,9 @@ struct SearchStats {
     uint64_t qDeltaSkipped = 0;
     uint64_t qMovesSearched = 0;
     uint64_t qStandPatCutoffs = 0;
+    uint64_t qFrontierChecksGenerated = 0;
+    uint64_t qFrontierChecksSearched = 0;
+    uint64_t checkExtensions = 0;
     uint64_t qCutoffs[4] = {};
     uint64_t nonPvCutoffs[4] = {};
     uint64_t nonPvTtCutoffs = 0;
@@ -423,6 +452,9 @@ struct SearchResult {
     std::string bestMoveEvalFen;
     std::vector<RootMoveResult> rootMoveResults;
     SyzygyRootResult syzygyRoot;
+    // When set, depth and PV describe the partial result. completedNodes
+    // still marks the last fully completed iteration.
+    bool scoreIsLowerBound = false;
 };
 
 SearchResult searchBestMove(Position& pos, const SearchLimits& limits);

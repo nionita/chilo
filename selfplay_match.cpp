@@ -165,20 +165,34 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","qs_frontier_checks","check_extension_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","lmr_depth_scaling","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
         const auto damping=parameters.value("rule50_eval_damping",json(false));
         require(damping.is_boolean(),"rule50_eval_damping must be boolean");
         s.players[i].parameters.rule50EvalDamping=damping.get<bool>();
         const auto qs=parameters.value("qs_promotion_policy",json("all"));
         require(qs=="all","qs_promotion_policy must be all");
+        const auto frontierChecks=parameters.value("qs_frontier_checks",json(s.players[i].parameters.qsFrontierChecks));
+        const auto checkPolicy=parameters.value("check_extension_policy",json(CHECK_EXTENSION_POLICY));
+        require(frontierChecks.is_boolean(),"qs_frontier_checks must be boolean");
+        require(checkPolicy==CHECK_EXTENSION_POLICY,"check_extension_policy must be nonnegative_see");
+        s.players[i].parameters.qsFrontierChecks=frontierChecks.get<bool>();
         const auto lmr=parameters.value("lmr_scheme",json("log_quiet"));
         require(lmr=="log_quiet","lmr_scheme must be log_quiet");
         const auto pawnPolicy=parameters.value("lmr_passed_pawn_policy",json("exclude_all"));
         require(pawnPolicy=="exclude_all","lmr_passed_pawn_policy must be exclude_all");
-        const auto pvPolicy=parameters.value("lmr_pv_policy",json(
-            chilo_search_detail::lmrPvPolicyName(s.players[i].parameters.lmrPvPolicy)));
-        require(pvPolicy.is_string() && chilo_search_detail::parseLmrPvPolicy(
-            pvPolicy.get<std::string>(),s.players[i].parameters.lmrPvPolicy),"invalid lmr_pv_policy");
+        const auto pvPolicy=parameters.value("lmr_pv_policy",json(chilo_search_detail::LMR_PV_POLICY));
+        require(pvPolicy==chilo_search_detail::LMR_PV_POLICY,"lmr_pv_policy must be subtract_one_before_clip");
+        auto& scaling = s.players[i].parameters.lmrDepthScaling;
+        if (parameters.contains("lmr_depth_scaling")) {
+            const auto& value = parameters.at("lmr_depth_scaling");
+            keys(value, {"coefficient", "anchor"});
+            require(value.contains("coefficient") && value.at("coefficient").is_number() &&
+                    value.contains("anchor") && value.at("anchor").is_number(),
+                    "lmr_depth_scaling requires numeric coefficient and anchor");
+            scaling = {value.at("coefficient").get<double>(), value.at("anchor").get<double>()};
+            require(chilo_search_detail::validLmrDepthScaling(scaling),
+                    "lmr_depth_scaling needs a finite nonnegative coefficient and finite positive anchor");
+        }
         const auto model=parameters.value("reverse_futility_margin_model",json("linear"));
         require(model.is_string() && (model=="linear" || model=="tt_nonlinear"),
                 "reverse_futility_margin_model must be linear or tt_nonlinear");
@@ -204,9 +218,13 @@ Settings settings(const fs::path& path) {
         if (parameters.contains("rule50_eval_damping"))
             effectivePlayers.back()["parameters"]["rule50_eval_damping"]=damping;
         effectivePlayers.back()["parameters"]["qs_promotion_policy"]=qs;
+        effectivePlayers.back()["parameters"]["qs_frontier_checks"]=frontierChecks;
+        effectivePlayers.back()["parameters"]["check_extension_policy"]=checkPolicy;
         effectivePlayers.back()["parameters"]["lmr_scheme"]=lmr;
         effectivePlayers.back()["parameters"]["lmr_passed_pawn_policy"]=pawnPolicy;
         effectivePlayers.back()["parameters"]["lmr_pv_policy"]=pvPolicy;
+        effectivePlayers.back()["parameters"]["lmr_depth_scaling"] =
+            {{"coefficient", scaling.coefficient}, {"anchor", scaling.anchor}};
         effectivePlayers.back()["parameters"]["reverse_futility_enabled"]=s.players[i].parameters.reverseFutilityEnabled;
         effectivePlayers.back()["parameters"]["reverse_futility_margin_model"]=model;
         effectivePlayers.back()["parameters"]["reverse_futility_max_depth"]=s.players[i].parameters.reverseFutilityMaxDepth;
@@ -405,6 +423,7 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
             {"rfp_tries",result.stats.reverseFutilityTries},{"rfp_cutoffs",result.stats.reverseFutilityCutoffs},
             {"rfp_tt_hits",result.stats.reverseFutilityTTHits},
             {"lmr_reductions",result.stats.lmrReductions},{"lmr_researches",result.stats.lmrResearches},
+            {"lmr_depth_scaled_scouts",result.stats.lmrDepthScaledScouts},
             {"lmr_in_check_reductions",result.stats.lmrInCheckReductions},
             {"lmr_pv_reductions",result.stats.lmrPvReductions},
             {"lmr_pv_researches",result.stats.lmrPvResearches},

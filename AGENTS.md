@@ -44,15 +44,21 @@
   before timed acceptance. Code availability, a selected experimental profile,
   and time-control-specific strength evidence are separate things. Perft and
   full-state restoration checks remain required for relevant engine changes.
-- The operator adopted `search-02-pv-before` as the working baseline on
-  2026-11-18: logarithmic quiet LMR with `subtract_one_before_clip` at PV
-  nodes, all passed pawn moves protected, spsa150b `[0,40,158,488,754]` at
-  depths 1–5, legacy NMP, RFP off, all QS promotions and the frozen g4t4 net.
-  Ordinary builds from `develop` use this profile by default. When a new
-  working baseline is adopted, update the corresponding build defaults in
-  the same integration change.
-  `search-01-logquiet` and `search-00-legacy` retain their reference roles.
-  See `experiments/profiles/` for explicit profile specifications.
+- The operator adopted `search-05-partial-root` as the working baseline on
+  2026-11-29. Ordinary UCI builds from `develop` enable `PartialRootResult`
+  and offer `SearchTrace`, off by default. Named timed profiles select their
+  partial-root policy explicitly. Direct search API callers opt in, and cloud
+  selfplay uses completed iterations. See the [partial-root adoption](experiments/partial-root-result.md#adoption).
+  The baseline inherits `search-04-see-checks`, which extends checks below the root
+  when the move's SEE is non-negative. This is the sole check extension
+  policy. The profile inherits frontier QS checks, logarithmic quiet LMR
+  with `subtract_one_before_clip` at PV nodes, passed-pawn protection,
+  spsa150b `[0,40,158,488,754]` at depths 1–5, legacy NMP, RFP off, all QS
+  promotions and the frozen g4t4 net. Frontier QS checks are selectable via
+  `QSFrontierChecks` or `--no-qs-frontier-checks`. New match profiles record
+  `check_extension_policy: nonnegative_see`. Use original frozen binaries
+  and runners for historical checking policies. See
+  [the adoption record](experiments/uncapped-check-extensions-see.md#adoption).
 - For tablebase-enabled play, the operator adopted four-piece root DTZ plus
   interior WDL fallback with shared TT keys on 2026-11-21. The
   [adoption record](experiments/syzygy-01-dtz-wdl-shared-tt4.md) pins the
@@ -85,14 +91,12 @@
   game-cap inconclusive at 52,000 games and remains frozen.
 - The engine uses logarithmic quiet LMR, protects every passed pawn move,
   and searches all promotions in quiescence. The first ordered legal move
-  and root remain unreduced. The selectable `LMRPVPolicy` values are
-  `exclude`, `subtract_one_before_clip` (default), and
-  `subtract_one_after_clip`. Historical profiles that select a retired
-  policy require their original executables and runners. UCI `Hash` sets
-  the TT size at runtime in MiB, with default 24 and range 1–1024.
-  PV-before accepted H1 against `search-01-logquiet` at 120k and 480k
-  nodes/move and at 10+0.1. See `lmr-log-quiet.md` for the evidence and
-  the proposed PV-after comparison against the adopted profile.
+  and root remain unreduced. PV nodes use `subtract_one_before_clip`.
+  New profiles must declare that policy. Selfplay match JSON may omit the
+  field and the effective settings still record PV-before. Historical
+  alternatives require their original executables and runners. UCI `Hash`
+  sets the TT size at runtime in MiB, with default 24 and range 1–1024.
+  See `lmr-log-quiet.md` for the PV-before adoption and PV-after result.
 - Both fixed-depth tools accept explicit per-engine UCI options and share
   `scripts/fixed_depth_common.py`; freeze that module with either runner.
   `benchmark_fixed_depth.py` uses repeatable `--baseline-option` and

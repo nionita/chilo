@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <new>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -23,6 +24,10 @@ constexpr int NNUE_REBUILD_PIECE_THRESHOLD = 5;
 #ifndef CHILO_TT_ALWAYS_OVERWRITE
 #define CHILO_TT_ALWAYS_OVERWRITE 0
 #endif
+
+using TTGeneration = uint16_t;
+constexpr TTGeneration TT_ISOLATED_BIT = 0x8000;
+constexpr TTGeneration TT_GENERATION_MASK = TT_ISOLATED_BIT - 1;
 
 enum TTFlag : uint8_t { TT_NONE, TT_EXACT, TT_LOWER, TT_UPPER };
 
@@ -41,12 +46,15 @@ struct TTEntry {
     int16_t score = 0;
     uint8_t depth = 0;
     uint8_t flag = TT_NONE;
-    uint32_t generation = 0;
+    TTGeneration generation = 0;
 };
+static_assert(sizeof(TTEntry) == 16);
 
 constexpr std::size_t MIB_BYTES = 1024u * 1024u;
 constexpr std::size_t TT_SIZE = DEFAULT_HASH_MIB * MIB_BYTES / sizeof(TTEntry);
-static_assert(TT_SIZE == (1u << 20));
+constexpr std::size_t ttIndexMask(std::size_t entries) {
+    return (entries & (entries - 1)) == 0 ? entries - 1 : 0;
+}
 
 using NullMoveState = PositionState;
 
@@ -86,7 +94,7 @@ struct SearchNnueState {
 }  // namespace
 
 struct SearchContext::Impl {
-    std::atomic<bool> stopRequested{false};
+    std::atomic<SearchStopReason> stopReason{SearchStopReason::None};
     std::chrono::steady_clock::time_point deadline;
     bool useDeadline = false;
     uint64_t nodesSearched = 0;
@@ -106,8 +114,10 @@ struct SearchContext::Impl {
 #endif
     std::vector<TTEntry> tt;
     std::size_t ttEntries = TT_SIZE;
-    std::size_t ttMask = TT_SIZE - 1;
-    uint32_t ttGeneration = 0;
+    std::size_t ttMask = ttIndexMask(TT_SIZE);
+    TTGeneration ttGeneration = 0;
+    TTGeneration isolatedTtGeneration = 0;
+    std::optional<uint64_t> lastTtIrreversibleKey;
     Move killers[MAX_SEARCH_DEPTH][2]{};
     int history[2][64][64] = {};
     std::vector<uint64_t> drawHistory = std::vector<uint64_t>(MAX_DRAW_HISTORY);
@@ -290,17 +300,17 @@ int seeGain(SeeState& state, int sq, Color side, Piece targetPiece) {
         removeSeePiece(state, side, attacker, fromSq);
         addSeePiece(state, side, occupant, sq);
 
-        bool legalKingCapture = true;
-        if (pt(attacker) == 6 && attackersToSquare(state, sq, defendingSide) != 0) legalKingCapture = false;
+        const auto king = state.pieces[side][pieceTypeIndex(pieceFor(side, 5))];
+        const bool legalCapture = king != 0 && attackersToSquare(state, __builtin_ctzll(king), defendingSide) == 0;
 
         int gain = 0;
-        if (legalKingCapture) gain = std::max(0, immediateGain - seeGain(state, sq, defendingSide, occupant));
+        if (legalCapture) gain = std::max(0, immediateGain - seeGain(state, sq, defendingSide, occupant));
 
         removeSeePiece(state, side, occupant, sq);
         addSeePiece(state, side, attacker, fromSq);
         addSeePiece(state, defendingSide, targetPiece, sq);
 
-        if (legalKingCapture) return gain;
+        if (legalCapture) return gain;
         attackers &= ~bitAt(fromSq);
     }
     return 0;
@@ -375,14 +385,20 @@ int captureOrderScore(const Position& pos, const Move& move) {
     return 10 * moveValueGuess(capturedPiece) - moveValueGuess(movingPiece) + promotionGain(move);
 }
 
+void recordSearchStop(std::atomic<SearchStopReason>& stopReason, SearchStopReason reason) {
+    SearchStopReason expected = SearchStopReason::None;
+    stopReason.compare_exchange_strong(expected, reason, std::memory_order_relaxed);
+}
+
 bool shouldStop() {
-    if (activeSearch->stopRequested.load(std::memory_order_relaxed)) return true;
+    auto& stopReason = activeSearch->stopReason;
+    if (stopReason.load(std::memory_order_relaxed) != SearchStopReason::None) return true;
     if (activeSearch->nodeLimit > 0 && activeSearch->nodesSearched >= activeSearch->nodeLimit) {
-        activeSearch->stopRequested.store(true, std::memory_order_relaxed);
+        recordSearchStop(stopReason, SearchStopReason::NodeLimit);
         return true;
     }
     if (activeSearch->useDeadline && std::chrono::steady_clock::now() >= activeSearch->deadline) {
-        activeSearch->stopRequested.store(true, std::memory_order_relaxed);
+        recordSearchStop(stopReason, SearchStopReason::Deadline);
         return true;
     }
     return false;
@@ -433,7 +449,7 @@ void popSearchHistory(int savedLastValid, int savedLastIrreversible) {
 void doNullMove(Position& pos, NullMoveState& state) {
     state = pos.state;
 
-    pos.state.hashKey ^= enPassantHash(pos.state.enPassant);
+    pos.state.hashKey ^= enPassantHash(pos);
     pos.state.enPassant = -1;
     pos.state.sideToMove = pos.state.sideToMove == WHITE ? BLACK : WHITE;
     pos.state.halfMove++;
@@ -463,26 +479,67 @@ int scoreFromTT(int score, int ply) {
     return score;
 }
 
+TTGeneration currentTTGeneration() {
+    if (activeSearch->isolateTranspositionTable)
+        return TT_ISOLATED_BIT | activeSearch->isolatedTtGeneration;
+    return activeSearch->ttGeneration;
+}
+
+void advanceTTGeneration(TTGeneration& generation, TTGeneration isolationBit) {
+    if (generation == TT_GENERATION_MASK) {
+        for (TTEntry& entry : activeSearch->tt) {
+            if ((entry.generation & TT_ISOLATED_BIT) == isolationBit) entry = TTEntry{};
+        }
+        generation = 0;
+    } else {
+        ++generation;
+    }
+}
+
+void beginTTSearch() {
+    if (activeSearch->isolateTranspositionTable) {
+        advanceTTGeneration(activeSearch->isolatedTtGeneration, TT_ISOLATED_BIT);
+    } else if (activeSearch->lastIrreversible > 0) {
+        // UCI replays the whole game on each position command. Compare the
+        // position after the latest irreversible move across searches.
+        const uint64_t key = activeSearch->drawHistory[activeSearch->lastIrreversible];
+        if (activeSearch->lastTtIrreversibleKey != key) {
+            advanceTTGeneration(activeSearch->ttGeneration, 0);
+            activeSearch->lastTtIrreversibleKey = key;
+        }
+    }
+}
+
 TTEntry& ttEntry(uint64_t key) {
     const std::size_t mask = activeSearch->ttMask;
     return activeSearch->tt[mask ? key & mask : key % activeSearch->ttEntries];
 }
 
 uint64_t searchTTKey(const Position& pos) {
-    if (!(activeSearch->useSyzygy && !activeSearch->playingTablebases) &&
-        !activeSearch->searchParameters.rule50EvalDamping) return pos.state.hashKey;
-    uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
-    if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
-    return pos.state.hashKey ^ splitmix64(salt);
+    const auto& parameters = activeSearch->searchParameters;
+    uint64_t key = pos.state.hashKey;
+    if ((activeSearch->useSyzygy && !activeSearch->playingTablebases) || parameters.rule50EvalDamping) {
+        uint64_t salt = 0x94d049bb133111ebULL ^ static_cast<uint64_t>(pos.state.halfMove);
+        if (activeSearch->nullDepth) salt ^= 0x9e3779b97f4a7c15ULL;
+        key ^= splitmix64(salt);
+    }
+    if (parameters.qsFrontierChecks) key ^= 0x85d6771ff339df37ULL;
+    return key;
 }
 
 bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMove, int& score,
-             bool& entryHit) {
+             bool& entryHit, TTProbeStats& stats) {
+    ++stats.probes;
     entryHit = false;
     const TTEntry& entry = ttEntry(key);
     if (entry.key != key) return false;
-    if (activeSearch->isolateTranspositionTable && entry.generation != activeSearch->ttGeneration) return false;
+    if (activeSearch->isolateTranspositionTable) {
+        if (entry.generation != currentTTGeneration()) return false;
+    } else if (entry.generation & TT_ISOLATED_BIT) {
+        return false;
+    }
     entryHit = entry.flag != TT_NONE;
+    stats.hits += entryHit;
     if (isValidMove(entry.bestMove)) bestMove = entry.bestMove;
     if (entry.depth < depth) return false;
 
@@ -495,10 +552,11 @@ bool probeTT(uint64_t key, int depth, int ply, int alpha, int beta, Move& bestMo
 
 void storeTT(uint64_t key, int depth, int ply, int score, TTFlag flag, const Move& bestMove) {
     TTEntry& entry = ttEntry(key);
+    const TTGeneration generation = currentTTGeneration();
 #if !CHILO_TT_ALWAYS_OVERWRITE
     if (entry.key != key &&
         entry.key != 0 &&
-        entry.generation == activeSearch->ttGeneration &&
+        entry.generation == generation &&
         entry.depth > depth) {
         return;
     }
@@ -509,7 +567,7 @@ void storeTT(uint64_t key, int depth, int ply, int score, TTFlag flag, const Mov
     entry.score = static_cast<int16_t>(scoreToTT(score, ply));
     entry.depth = static_cast<uint8_t>(std::max(depth, 0));
     entry.flag = flag;
-    entry.generation = activeSearch->ttGeneration;
+    entry.generation = generation;
 }
 
 void clearSearchHeuristics() {
@@ -586,21 +644,24 @@ void orderMoves(const Position& pos, Move* moves, int count, const Move* preferr
     }
 }
 
-void orderQSMoves(const Position& pos, Move* moves, int count) {
+void orderQSMoves(const Position& pos, Move* moves, int count, bool* checkingMoves = nullptr) {
     int scores[MAX_MOVES];
     for (int i = 0; i < count; i++) scores[i] = qsMoveOrderScore(pos, moves[i]);
 
     for (int i = 1; i < count; i++) {
         Move move = moves[i];
         int score = scores[i];
+        const bool givesCheck = checkingMoves && checkingMoves[i];
         int j = i - 1;
         while (j >= 0 && scores[j] < score) {
             moves[j + 1] = moves[j];
             scores[j + 1] = scores[j];
+            if (checkingMoves) checkingMoves[j + 1] = checkingMoves[j];
             j--;
         }
         moves[j + 1] = move;
         scores[j + 1] = score;
+        if (checkingMoves) checkingMoves[j + 1] = givesCheck;
     }
 }
 
@@ -662,10 +723,15 @@ int evaluateSearchPosition(const Position& pos, const SearchNnueState& state, in
 }
 
 void addSearchStats(SearchStats& target, const SearchStats& source) {
+    target.tt.probes += source.tt.probes;
+    target.tt.hits += source.tt.hits;
+    target.qsTt.probes += source.qsTt.probes;
+    target.qsTt.hits += source.qsTt.hits;
     target.tbProbes += source.tbProbes;
     target.tbHits += source.tbHits;
     target.tbCutoffs += source.tbCutoffs;
     target.lmrReductions += source.lmrReductions;
+    target.lmrDepthScaledScouts += source.lmrDepthScaledScouts;
     target.lmrResearches += source.lmrResearches;
     target.lmrInCheckReductions += source.lmrInCheckReductions;
     target.lmrPvReductions += source.lmrPvReductions;
@@ -679,6 +745,9 @@ void addSearchStats(SearchStats& target, const SearchStats& source) {
     target.qDeltaSkipped += source.qDeltaSkipped;
     target.qMovesSearched += source.qMovesSearched;
     target.qStandPatCutoffs += source.qStandPatCutoffs;
+    target.qFrontierChecksGenerated += source.qFrontierChecksGenerated;
+    target.qFrontierChecksSearched += source.qFrontierChecksSearched;
+    target.checkExtensions += source.checkExtensions;
     for (int i = 0; i < 4; i++) {
         target.qCutoffs[i] += source.qCutoffs[i];
         target.nonPvCutoffs[i] += source.nonPvCutoffs[i];
@@ -770,12 +839,14 @@ void noteNullMoveCutoff(SearchStats& stats, int depth) {
     else stats.nullMoveCutoffsD4p++;
 }
 
-// Search uses a twofold cycle shortcut; the root requires actual threefold.
-bool hasRepetition(const Position& pos, int requiredOccurrences) {
+bool hasRepetition(const Position& pos, int requiredOccurrences, bool allowSearchCycle = false) {
     if (!activeSearch->drawHistoryInitialized) return false;
     int occurrences = 1;
     for (int i = activeSearch->lastValid - 2; i >= activeSearch->lastIrreversible; i -= 2) {
-        if (activeSearch->drawHistory[i] == pos.state.hashKey && ++occurrences >= requiredOccurrences) return true;
+        if (activeSearch->drawHistory[i] != pos.state.hashKey) continue;
+        // The last real position is the root. Only a cycle entirely below it
+        // is a twofold search draw.
+        if (++occurrences >= requiredOccurrences || (allowSearchCycle && i > activeSearch->lastReal)) return true;
     }
     return false;
 }
@@ -783,9 +854,9 @@ bool hasRepetition(const Position& pos, int requiredOccurrences) {
 // Cheap rule checks precede stop fallback, TB probing, TT and NNUE inference.
 // Null subtrees contain synthetic turns and cannot establish a rule draw.
 bool searchEntryDraw(const Position& pos, int ply, SearchLeaf* leaf, int& score,
-                     int requiredOccurrences = 2) {
+                     bool allowSearchCycle = true) {
     if (activeSearch->nullDepth) return false;
-    if (!isDrawByFiftyMove(pos) && !hasRepetition(pos, requiredOccurrences)) return false;
+    if (!isDrawByFiftyMove(pos) && !hasRepetition(pos, 3, allowSearchCycle)) return false;
     const bool checked = inCheck(pos, pos.state.sideToMove);
     Move legal[MAX_MOVES];
     score = checked && genLegalMoves(pos, legal) == 0 ? terminalScore(pos, ply) : 0;
@@ -853,38 +924,77 @@ TbBounds tablebaseBounds(Position& pos, int ply, int alpha, int beta, uint64_t& 
     return bounds;
 }
 
-int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf);
+int quiescenceTerminalScore(const Position& pos, int ply, bool checked, SearchLeaf* leaf) {
+    const int score = checked ? terminalScore(pos, ply) : 0;
+    setLeaf(leaf, pos, score, checked, true);
+    return score;
+}
+
+int generateQuiescenceMoves(Position& pos, Move* moves, bool* checkingMoves, bool inCheckNow,
+                            SearchStats& stats) {
+    if (!checkingMoves) return genLegalQsMoves(pos, moves, inCheckNow);
+
+    const int legalCount = genLegalMoves(pos, moves);
+    int kept = 0;
+    for (int i = 0; i < legalCount; ++i) {
+        const Move move = moves[i];
+        const bool tactical = isTacticalMove(pos, move);
+        UndoState undoState;
+        doMove(pos, move, undoState);
+        const bool givesCheck = inCheck(pos, pos.state.sideToMove);
+        undo(pos, move, undoState);
+        if (!tactical && !givesCheck) continue;
+        if (givesCheck) ++stats.qFrontierChecksGenerated;
+        checkingMoves[kept] = givesCheck;
+        moves[kept++] = move;
+    }
+    return kept;
+}
+
+int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, bool inCheckNow,
+                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf,
+                  bool frontierChecks);
 int quiescence(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf, bool probeHorizonTt = false) {
+               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf, bool probeHorizonTt = false,
+               bool frontierChecks = false) {
     int drawScore = 0;
     if (searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
+    const bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     if (shouldStop()) {
+        if (inCheckNow) {
+            if (leaf) leaf->valid = false;
+            return alpha;
+        }
         int score = evaluateSearchPosition(pos, nnueState, nnuePly);
-        setLeaf(leaf, pos, score, inCheck(pos, pos.state.sideToMove), false);
+        setLeaf(leaf, pos, score, false, false);
         return score;
     }
+    // A live checked node must establish its bound by searching evasions.
+    if (inCheckNow)
+        return quiescenceBody(pos, nnueState, ply, nnuePly, true, alpha, beta, nodes, stats, leaf, frontierChecks);
     const auto bounds = tablebaseBounds(pos, ply, alpha, beta, nodes, stats, leaf, true);
     if (bounds.cutoff) return bounds.score;
     // Preserve alpha-beta's non-PV horizon TT cutoffs, after entry/TB checks.
     Move ttMove{};
     int ttScore = 0;
     bool ttHit = false;
-    if (probeHorizonTt && probeTT(searchTTKey(pos), 0, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    if (probeHorizonTt && probeTT(searchTTKey(pos), 0, ply, alpha, beta, ttMove, ttScore, ttHit, stats.qsTt)) {
+        if (!hasAnyLegalMove(pos))
+            return quiescenceTerminalScore(pos, ply, false, leaf);
         if (leaf) leaf->valid = false;
         return std::clamp(ttScore, bounds.lower, bounds.upper);
     }
-    int score = quiescenceBody(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf);
+    int score = quiescenceBody(pos, nnueState, ply, nnuePly, false, alpha, beta, nodes, stats, leaf, frontierChecks);
     int bounded = std::clamp(score, bounds.lower, bounds.upper);
     if (bounded != score && leaf) leaf->valid = false;
     return bounded;
 }
 
-int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, int alpha, int beta,
-               uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf) {
+int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnuePly, bool inCheckNow,
+                  int alpha, int beta, uint64_t& nodes, SearchStats& stats, SearchLeaf* leaf,
+                  bool frontierChecks) {
     countNode(nodes);
     stats.qnodes++;
-    bool inCheckNow = inCheck(pos, pos.state.sideToMove);
     if (inCheckNow) stats.qcheckNodes++;
     else stats.qnormalNodes++;
     int standPat = 0;
@@ -893,6 +1003,8 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     if (!inCheckNow) {
         standPat = evaluateSearchPosition(pos, nnueState, nnuePly);
         if (standPat >= beta) {
+            if (!hasAnyLegalMove(pos))
+                return quiescenceTerminalScore(pos, ply, false, leaf);
             stats.qStandPatCutoffs++;
             setLeaf(leaf, pos, standPat, false, false);
             return beta;
@@ -904,24 +1016,25 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     }
 
     Move moves[MAX_MOVES];
-    int moveCount = genLegalQsMoves(pos, moves, inCheckNow);
+    bool checkingMoves[MAX_MOVES];
+    bool* frontierMoveChecks = frontierChecks && !inCheckNow ? checkingMoves : nullptr;
+    const int moveCount = generateQuiescenceMoves(pos, moves, frontierMoveChecks, inCheckNow, stats);
     stats.qMovesGenerated += moveCount;
     if (moveCount == 0) {
-        if (inCheckNow) {
-            int score = terminalScore(pos, ply);
-            setLeaf(leaf, pos, score, true, true);
-            return score;
-        }
+        // An empty tactical move list also occurs in ordinary quiet positions.
+        if (inCheckNow || !hasAnyLegalMove(pos))
+            return quiescenceTerminalScore(pos, ply, inCheckNow, leaf);
         setLeaf(leaf, pos, standPat, false, false);
         return alpha;
     }
 
-    orderQSMoves(pos, moves, moveCount);
+    orderQSMoves(pos, moves, moveCount, frontierMoveChecks);
 
     int searchedMoveIndex = 0;
     for (int i = 0; i < moveCount; i++) {
         const Move& move = moves[i];
-        if (!inCheckNow) {
+        const bool frontierCheck = frontierMoveChecks && frontierMoveChecks[i];
+        if (!inCheckNow && !frontierCheck) {
             if (isCaptureMove(pos, move) && !staticExchangeEvalIsNonNegative(pos, move)) {
                 stats.qSeeSkipped++;
                 continue;
@@ -936,6 +1049,7 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
 
         int cutoffMoveIndex = searchedMoveIndex++;
         stats.qMovesSearched++;
+        if (frontierCheck) ++stats.qFrontierChecksSearched;
         bool childUsesNnue = childPieceCountAfterMove(pos, move) > NNUE_REBUILD_PIECE_THRESHOLD;
         NnueMoveDelta nnueDelta{};
         if (childUsesNnue) nnueDelta = makeNnueMoveDelta(pos, move);
@@ -951,7 +1065,10 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
             childNnuePly = nnuePly + 1;
         }
         SearchLeaf childLeaf{};
-        int score = -quiescence(pos, nnueState, ply + 1, childNnuePly, -beta, -alpha, nodes, stats, &childLeaf);
+        // Carry the allowance through initial forced evasions. The first
+        // non-checked QS node uses it up, even on its capture branches.
+        int score = -quiescence(pos, nnueState, ply + 1, childNnuePly, -beta, -alpha, nodes, stats, &childLeaf,
+                                false, frontierChecks && inCheckNow);
         popSearchHistory(savedLastValid, savedLastIrreversible);
         undo(pos, move, undoState);
 
@@ -979,6 +1096,21 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
     return alpha;
 }
 
+bool canExtendCheck(int depth, int ply) {
+    return ply > 0 && depth >= 0 && depth < MAX_SEARCH_DEPTH - ply;
+}
+
+int checkingMoveSEE(const Position& after, const Move& move, Piece capturedPiece) {
+    int target = move.to();
+    if (move.isCastle()) target += F(target) == 6 ? -1 : 1;
+    const Piece occupant = pieceAt(after, target);
+    if (pt(occupant) == 6) return 0; // A legal king move cannot be recaptured.
+    SeeState state{};
+    initSeeState(after, state);
+    return moveValueGuess(capturedPiece) + promotionGain(move) -
+           seeGain(state, target, after.state.sideToMove, occupant);
+}
+
 int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
@@ -986,10 +1118,17 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
 int alphaBeta(Position& pos, SearchNnueState& nnueState, int depth, int ply, int nnuePly, int alpha, int beta,
               bool isPv, bool allowNull, bool allowDrawChecks, uint64_t& nodes, SearchStats& stats,
               Move pvTable[MAX_SEARCH_DEPTH][MAX_SEARCH_DEPTH],
-              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf) {
+              int pvLength[MAX_SEARCH_DEPTH], SearchLeaf* leaf, bool extendCheck) {
     pvLength[ply] = 0;
-    // Quiescence owns its entry checks; do not repeat them at the horizon.
-    if (depth <= 0) return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf, !isPv);
+    if (extendCheck) {
+        ++depth;
+        ++stats.checkExtensions;
+    }
+    // Quiescence owns its entry checks.
+    if (depth <= 0) {
+        return quiescence(pos, nnueState, ply, nnuePly, alpha, beta, nodes, stats, leaf, !isPv,
+                          activeSearch->searchParameters.qsFrontierChecks);
+    }
     int drawScore = 0;
     if (allowDrawChecks && searchEntryDraw(pos, ply, leaf, drawScore)) return drawScore;
     if (shouldStop()) {
@@ -1014,7 +1153,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     int ttScore = 0;
     bool ttHit = false;
     const uint64_t ttKey = searchTTKey(pos);
-    if (!isPv && probeTT(ttKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit)) {
+    if (!isPv && probeTT(ttKey, depth, ply, alpha, beta, ttMove, ttScore, ttHit, stats.tt)) {
         if (leaf != nullptr) leaf->valid = false;
         return ttScore;
     }
@@ -1071,7 +1210,7 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         doNullMove(pos, nullState);
         ++activeSearch->nullDepth;
         int score = -alphaBeta(pos, nnueState, nullChildDepth, ply + 1, nnuePly, -beta, -beta + 1,
-                               false, false, false, nodes, stats, pvTable, pvLength, nullptr);
+                               false, false, false, nodes, stats, pvTable, pvLength, nullptr, false);
         --activeSearch->nullDepth;
         undoNullMove(pos, nullState);
         if (shouldStop()) return alpha;
@@ -1104,8 +1243,9 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
     bool reportedFutilitySite = false;
 #endif
 
-    const auto& quietReductions = activeSearch->lmrDepthReductions
-        ? activeSearch->lmrDepthReductions->atDepth(depth) : chilo_search_detail::logQuietReductions;
+    const auto* const depthReductions = activeSearch->lmrDepthReductions.get();
+    const auto& quietReductions = depthReductions
+        ? depthReductions->atDepth(depth) : chilo_search_detail::logQuietReductions;
     int quietMoveCount = 0;
     for (int i = 0; i < moveCount; i++) {
         const Move& move = moves[i];
@@ -1160,17 +1300,20 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         }
         int score = 0;
         int fullDepth = depth - 1;
+        // Checking moves use fullDepth in both the scout and any re-search.
+        const bool extendCheck = givesCheck && canExtendCheck(fullDepth, ply + 1) &&
+            checkingMoveSEE(pos, move, moveInfo.capturedPiece) >= 0;
         int searchDepth = fullDepth;
         bool reduced = false;
         SearchLeaf childLeaf{};
 
-        if (chilo_search_detail::logQuietLmrEligible(depth, ply, isPv,
-                lmrQuiet, passedPawnMove, givesCheck, i, activeSearch->searchParameters.lmrPvPolicy)) {
+        if (chilo_search_detail::logQuietLmrEligible(depth, ply,
+                lmrQuiet, passedPawnMove, givesCheck, i)) {
             const int nominal = quietReductions[quietIndex];
-            if (isPv && nominal > depth - 2)
-                ++stats.lmrPvClipLimitedMoves;
-            searchDepth = chilo_search_detail::logQuietChildDepth(fullDepth, nominal,
-                isPv, activeSearch->searchParameters.lmrPvPolicy);
+            if (isPv && nominal > depth - 2) ++stats.lmrPvClipLimitedMoves;
+            searchDepth = chilo_search_detail::logQuietChildDepthFromNominal(fullDepth, nominal, isPv);
+            if (depthReductions && searchDepth != chilo_search_detail::logQuietChildDepth(fullDepth, quietIndex, isPv))
+                ++stats.lmrDepthScaledScouts;
             reduced = searchDepth < fullDepth;
         }
 
@@ -1182,19 +1325,19 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
         }
         if (i == 0) {
             score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha, isPv, true, allowDrawChecks,
-                               nodes, stats, pvTable, pvLength, &childLeaf);
+                               nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
         } else {
             score = -alphaBeta(pos, nnueState, searchDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
-                               false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                               false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
             if (score > alpha && reduced) {
                 ++stats.lmrResearches;
                 if (isPv) ++stats.lmrPvResearches;
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -alpha - 1, -alpha,
-                                   false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                                   false, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
             }
             if (score > alpha) {
                 score = -alphaBeta(pos, nnueState, fullDepth, ply + 1, childNnuePly, -beta, -alpha,
-                                   isPv, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf);
+                                   isPv, true, allowDrawChecks, nodes, stats, pvTable, pvLength, &childLeaf, extendCheck);
             }
         }
         popSearchHistory(savedLastValid, savedLastIrreversible);
@@ -1305,17 +1448,15 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     const bool waitForRootRanking = dtzRoot && useTb && !analysis;
     const auto generation = syzygyGeneration();
     auto scaling = limits.parameters.lmrDepthScaling;
-    if (!chilo_search_detail::validLmrDepthScaling(scaling)) scaling = {};
+    if (!chilo_search_detail::validLmrDepthScaling(scaling) ||
+        scaling.coefficient == 0.0 || scaling.anchor >= MAX_SEARCH_DEPTH)
+        scaling = {};
     const auto previousScaling = activeSearch->searchParameters.lmrDepthScaling;
-    const bool lmrChanged = previousScaling.coefficient != scaling.coefficient ||
-        previousScaling.anchor != scaling.anchor;
+    const bool lmrChanged = previousScaling.coefficient != scaling.coefficient || previousScaling.anchor != scaling.anchor;
     if (lmrChanged) {
-        activeSearch->lmrDepthReductions.reset();
-        if (scaling.coefficient > 0 && scaling.anchor < MAX_SEARCH_DEPTH)
-            activeSearch->lmrDepthReductions =
-                std::make_unique<chilo_search_detail::LogQuietDepthReductions>(scaling);
-        // A root may return before tablebase activation. Clear bounds from
-        // the previous LMR policy even when that root has no move to search.
+        activeSearch->lmrDepthReductions = scaling.coefficient > 0.0
+            ? std::make_unique<chilo_search_detail::LogQuietDepthReductions>(scaling) : nullptr;
+        // A terminal root may return before tablebase activation.
         std::fill(activeSearch->tt.begin(), activeSearch->tt.end(), TTEntry{});
     }
     const bool resetTbContext = activeSearch->tbGeneration != generation ||
@@ -1334,7 +1475,9 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     if (!waitForRootRanking)
         activateTablebaseSearch(useTb && limits.syzygyWdlOnly);
     activeSearch->nullDepth = 0;
-    activeSearch->stopRequested.store(false, std::memory_order_relaxed);
+    activeSearch->stopReason.store(SearchStopReason::None, std::memory_order_relaxed);
+    SearchTrace* const searchTrace = limits.trace;
+    if (searchTrace != nullptr) *searchTrace = SearchTrace{};
     activeSearch->nodesSearched = 0;
     activeSearch->nodeLimit = limits.nodeLimit;
     activeSearch->searchParameters = limits.parameters;
@@ -1358,14 +1501,16 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     auto startTime = std::chrono::steady_clock::now();
     const bool collectRootDetails = limits.collectRootMoveResults;
     const bool collectRootScores = limits.collectRootMoveScores || collectRootDetails;
+    const bool usePartialRootResult = limits.usePartialRootResult && !collectRootScores &&
+                                      limits.sampleCallback == nullptr && limits.futilityMarginSiteResult == nullptr;
     const bool collectBestMoveLeaf = limits.collectBestMoveLeaf || limits.collectRootMoveResults ||
                                      limits.sampleCallback != nullptr;
     const std::string rootFen = limits.sampleCallback != nullptr ? positionToFEN(pos) : std::string();
 
-    if (++activeSearch->ttGeneration == 0) activeSearch->ttGeneration = 1;
     clearSearchHeuristics();
     if (!activeSearch->drawHistoryInitialized || activeSearch->drawHistory[activeSearch->lastReal] != pos.state.hashKey) resetDrawHistory(pos);
     activeSearch->lastValid = activeSearch->lastReal;
+    beginTTSearch();
 
     SearchResult result{};
     result.bestMove = Move{};
@@ -1381,7 +1526,8 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     clearBestMoveEval(result);
 
     if (dtzRoot) result.syzygyRoot.interiorMode = SyzygyInteriorMode::Nnue;
-    if (searchEntryDraw(pos, 0, nullptr, result.score, 3)) {
+    if (searchEntryDraw(pos, 0, nullptr, result.score, false)) {
+        if (searchTrace != nullptr) searchTrace->stopReason = SearchStopReason::Terminal;
         if (dtzRoot) result.syzygyRoot.status = SyzygyRootStatus::Terminal;
         result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
             std::chrono::steady_clock::now() - startTime).count();
@@ -1391,6 +1537,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     Move rootMoves[MAX_MOVES];
     int rootCount = genLegalMoves(pos, rootMoves);
     if (rootCount == 0) {
+        if (searchTrace != nullptr) searchTrace->stopReason = SearchStopReason::Terminal;
         if (dtzRoot) result.syzygyRoot.status = SyzygyRootStatus::Terminal;
         result.pvLength = 0;
         result.score = terminalScore(pos, 0);
@@ -1409,6 +1556,7 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
             }
         }
         if (restricted < 0) {
+            if (searchTrace != nullptr) searchTrace->stopReason = SearchStopReason::InvalidRootMove;
             result.completed = false;
             result.totalElapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                                         std::chrono::steady_clock::now() - startTime)
@@ -1487,7 +1635,11 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
     initSearchNnueState(pos, nnueState);
 
     for (int depth = 1; depth <= maxDepth; depth++) {
-        if (shouldStop()) break;
+        if (shouldStop()) {
+            if (searchTrace != nullptr)
+                searchTrace->stopReason = activeSearch->stopReason.load(std::memory_order_relaxed);
+            break;
+        }
 
         Move iterationMoves[MAX_MOVES];
         for (int i = 0; i < rootCount; i++) iterationMoves[i] = rootMoves[i];
@@ -1514,8 +1666,9 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
         Move prefixBestMove{};
         int prefixMoveCount = 0;
 
-        for (int i = 0; i < rootCount; i++) {
-            const Move& move = iterationMoves[i];
+        int rootIndex = 0;
+        for (; rootIndex < rootCount; rootIndex++) {
+            const Move& move = iterationMoves[rootIndex];
             const bool prefixMove = (isCaptureMove(pos, move) && staticExchangeEvalIsNonNegative(pos, move)) ||
                                     move.promotion() != EMPTY;
             if (!prefixMove && !prefixSnapshotTaken && prefixMoveCount > 0) {
@@ -1538,24 +1691,26 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
                 prepareChildSearchNnue(nnueState, 0, nnueDelta);
                 childNnuePly = 1;
             }
+            const bool extendCheck = canExtendCheck(depth - 1, 1) && inCheck(pos, pos.state.sideToMove) &&
+                checkingMoveSEE(pos, move, moveInfo.capturedPiece) >= 0;
             int score;
             SearchLeaf childLeaf{};
             if (collectRootScores) {
                 SearchLeaf* childLeafOut = collectRootDetails ? &childLeaf : nullptr;
                 score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -INF_SCORE, INF_SCORE, true, true, true,
-                                   iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                                   iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extendCheck);
             } else {
-                if (i == 0) {
+                if (rootIndex == 0) {
                     SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
                     score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
-                                       iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                                       iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extendCheck);
                 } else {
                     score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -alpha - 1, -alpha, false, true, true,
-                                       iterationNodes, iterationStats, pvTable, pvLength, nullptr);
+                                       iterationNodes, iterationStats, pvTable, pvLength, nullptr, extendCheck);
                     if (score > alpha) {
                         SearchLeaf* childLeafOut = collectBestMoveLeaf ? &childLeaf : nullptr;
                         score = -alphaBeta(pos, nnueState, depth - 1, 1, childNnuePly, -beta, -alpha, true, true, true,
-                                           iterationNodes, iterationStats, pvTable, pvLength, childLeafOut);
+                                           iterationNodes, iterationStats, pvTable, pvLength, childLeafOut, extendCheck);
                     }
                 }
             }
@@ -1598,25 +1753,45 @@ SearchResult searchBestMove(Position& pos, const SearchLimits& limits) {
 
         result.nodes += iterationNodes;
         addSearchStats(result.stats, iterationStats);
-        if (interrupted) {
-            result.completed = false;
-            break;
+        result.completed = !interrupted;
+        if (interrupted && searchTrace != nullptr) {
+            searchTrace->stopReason = activeSearch->stopReason.load(std::memory_order_relaxed);
+            searchTrace->interruptedDepth = depth;
+            searchTrace->completedRootMoves = rootIndex;
+            searchTrace->interruptedMove = iterationMoves[rootIndex];
+            if (rootIndex > 0) {
+                searchTrace->partialMove = bestMove;
+                searchTrace->partialScore = bestScore;
+            }
         }
+        // The move at rootIndex is discarded on stop, including any scout
+        // result that still needed a wider re-search.
+        if (interrupted && (!usePartialRootResult || rootIndex == 0)) break;
 
-        preferredMove = bestMove;
         result.bestMove = bestMove;
         for (int i = 0; i < bestPvLength; i++) result.pv[i] = bestPv[i];
         result.pvLength = bestPvLength;
         result.score = bestScore;
         result.depth = depth;
-        result.completedNodes = result.nodes;
+        result.scoreIsLowerBound = interrupted;
         result.elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
                                std::chrono::steady_clock::now() - startTime)
                                .count();
-        result.completed = true;
-        result.rootMoveResults = std::move(iterationRootResults);
         if (collectBestMoveLeaf) setBestMoveEval(result, bestMoveLeaf);
         else clearBestMoveEval(result);
+        if (interrupted) {
+            if (limits.infoCallback != nullptr) limits.infoCallback(result, limits.infoUserData);
+            break;
+        }
+
+        preferredMove = bestMove;
+        result.completedNodes = result.nodes;
+        if (searchTrace != nullptr) {
+            searchTrace->completedDepth = depth;
+            searchTrace->completedMove = bestMove;
+            searchTrace->completedScore = bestScore;
+        }
+        result.rootMoveResults = std::move(iterationRootResults);
 
         // Restricted minimax values cannot serve as unrestricted TT scores.
         const bool restrictedScore = restricted >= 0 && dtzRoot;
@@ -1677,8 +1852,9 @@ bool setSearchHashSize(int mib, std::string& error) {
         return false;
     }
     activeSearch->ttEntries = entries;
-    activeSearch->ttMask = (entries & (entries - 1)) == 0 ? entries - 1 : 0;
+    activeSearch->ttMask = ttIndexMask(entries);
     activeSearch->ttGeneration = 0;
+    activeSearch->isolatedTtGeneration = 0;
     clearSearchHeuristics();
     return true;
 }
@@ -1686,11 +1862,12 @@ bool setSearchHashSize(int mib, std::string& error) {
 void clearSearchCaches() {
     activeSearch->tt.clear();
     activeSearch->ttGeneration = 0;
+    activeSearch->isolatedTtGeneration = 0;
     clearSearchHeuristics();
 }
 
 void requestSearchStop() {
-    activeSearch->stopRequested.store(true, std::memory_order_relaxed);
+    recordSearchStop(activeSearch->stopReason, SearchStopReason::Requested);
 }
 
 void resetDrawHistory(const Position& pos) {
@@ -1722,7 +1899,7 @@ bool isDrawByRepetition(const Position& pos) {
 SearchContext::SearchContext() : impl_(new Impl) {}
 SearchContext::~SearchContext() = default;
 void SearchContext::clearForNewGame() { impl_.reset(new Impl); }
-void SearchContext::requestStop() { impl_->stopRequested.store(true, std::memory_order_relaxed); }
+void SearchContext::requestStop() { recordSearchStop(impl_->stopReason, SearchStopReason::Requested); }
 SearchResult searchBestMove(SearchContext& context, Position& pos, const SearchLimits& limits) {
     SearchBinding binding(context.impl_.get());
     return searchBestMove(pos, limits);

@@ -6,11 +6,14 @@
 #include <charconv>
 #include <chrono>
 #include <filesystem>
+#include <iomanip>
 #include <iostream>
+#include <limits>
 #include <mutex>
 #include <sstream>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace {
@@ -122,13 +125,51 @@ void printSyzygyRootInfo(const SearchResult& result) {
     }
 }
 
-void printUCIScore(int score) {
+void printUCIScore(int score, char separator = ' ') {
     if (isMateScore(score)) {
         int mateMoves = mateDistanceMoves(score);
-        std::cout << "mate " << (score > 0 ? mateMoves : -mateMoves);
+        std::cout << "mate" << separator << (score > 0 ? mateMoves : -mateMoves);
         return;
     }
-    std::cout << "cp " << score;
+    std::cout << "cp" << separator << score;
+}
+
+const char* searchStopReasonName(SearchStopReason reason) {
+    switch (reason) {
+        case SearchStopReason::DepthLimit: return "depth_limit";
+        case SearchStopReason::Deadline: return "deadline";
+        case SearchStopReason::NodeLimit: return "node_limit";
+        case SearchStopReason::Requested: return "requested";
+        case SearchStopReason::Terminal: return "terminal";
+        case SearchStopReason::InvalidRootMove: return "invalid_root_move";
+        case SearchStopReason::None: return "none";
+    }
+    return "none";
+}
+
+void printSearchTrace(const SearchTrace& trace, const SearchResult& result, bool partialMode) {
+    const bool completed = trace.completedDepth > 0;
+    const bool interrupted = trace.interruptedDepth > 0;
+    const bool hasPartialMove = trace.completedRootMoves > 0;
+    std::cout << "info string search_trace v=1 stop=" << searchStopReasonName(trace.stopReason)
+              << " elapsed_ms=" << result.totalElapsedMs << " nodes=" << result.nodes
+              << " completed_depth=" << (completed ? std::to_string(trace.completedDepth) : "none")
+              << " completed_move=" << (completed ? moveToUCI(trace.completedMove) : "none")
+              << " completed_score=";
+    if (completed) printUCIScore(trace.completedScore, ':');
+    else std::cout << "none";
+    std::cout << " completed_nodes=" << result.completedNodes
+              << " interrupted_depth=" << (interrupted ? std::to_string(trace.interruptedDepth) : "none")
+              << " completed_root_moves=" << trace.completedRootMoves
+              << " interrupted_move=" << (interrupted ? moveToUCI(trace.interruptedMove) : "none")
+              << " partial_move=" << (hasPartialMove ? moveToUCI(trace.partialMove) : "none")
+              << " partial_score=";
+    if (hasPartialMove) printUCIScore(trace.partialScore, ':');
+    else std::cout << "none";
+    std::cout << " partial_bound=" << (hasPartialMove ? "lowerbound" : "none")
+              << " partial_mode=" << (partialMode ? "true" : "false")
+              << " selected_move=" << (result.hasMove ? moveToUCI(result.bestMove) : "none")
+              << " selected_partial=" << (result.scoreIsLowerBound ? "true" : "false") << '\n';
 }
 
 void printSearchInfo(const SearchResult& result, void*) {
@@ -137,10 +178,15 @@ void printSearchInfo(const SearchResult& result, void*) {
     std::cout << "info depth " << result.depth
               << " score ";
     printUCIScore(result.score);
+    if (result.scoreIsLowerBound) std::cout << " lowerbound";
     std::cout << " nodes " << result.nodes
               << " tbhits " << result.stats.tbHits
               << " tbprobes " << result.stats.tbProbes
-              << " tbcutoffs " << result.stats.tbCutoffs;
+              << " tbcutoffs " << result.stats.tbCutoffs
+              << " ttprobes " << result.stats.tt.probes + result.stats.qsTt.probes
+              << " tthits " << result.stats.tt.hits + result.stats.qsTt.hits
+              << " qttprobes " << result.stats.qsTt.probes
+              << " qtthits " << result.stats.qsTt.hits;
     std::cout << " time " << result.elapsedMs
               << " nps " << nps
               << " qnodes " << result.stats.qnodes
@@ -152,6 +198,9 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " qdelta_skip " << result.stats.qDeltaSkipped
               << " qsearched " << result.stats.qMovesSearched
               << " qstandpat_cut " << result.stats.qStandPatCutoffs
+              << " qfront_checks " << result.stats.qFrontierChecksGenerated
+              << " qfront_searched " << result.stats.qFrontierChecksSearched
+              << " check_extensions " << result.stats.checkExtensions
               << " qcut1 " << result.stats.qCutoffs[0]
               << " qcut2 " << result.stats.qCutoffs[1]
               << " qcut3 " << result.stats.qCutoffs[2]
@@ -167,6 +216,7 @@ void printSearchInfo(const SearchResult& result, void*) {
               << " cut_promo " << result.stats.nonPvPromotionCutoffs
               << " cut_other " << result.stats.nonPvOtherCutoffs
               << " lmr_reductions " << result.stats.lmrReductions
+              << " lmr_depth_scaled_scouts " << result.stats.lmrDepthScaledScouts
               << " lmr_researches " << result.stats.lmrResearches
               << " lmr_in_check " << result.stats.lmrInCheckReductions
               << " lmr_pv_reductions " << result.stats.lmrPvReductions
@@ -347,6 +397,9 @@ SearchLimits parseGoCommand(const std::vector<std::string>& tokens, const Positi
 int main(int argc, char** argv) {
     std::string explicitWeightsPath;
     SearchParameters uciParameters{};
+    constexpr bool defaultPartialRootResult = true;
+    bool usePartialRootResult = defaultPartialRootResult;
+    bool traceSearch = false;
     bool syncSearch =
 #if defined(_WIN32)
         true;
@@ -365,6 +418,13 @@ int main(int argc, char** argv) {
                 return 1;
             }
             explicitWeightsPath = argv[++i];
+        } else if (arg == "--qs-frontier-checks") {
+            uciParameters.qsFrontierChecks = true;
+        } else if (arg == "--no-qs-frontier-checks") {
+            uciParameters.qsFrontierChecks = false;
+        } else if (arg == "--check-extensions" || arg == "--no-check-extensions") {
+            std::cerr << "fatal: " << arg << " is retired. Use the original binary for historical runs.\n";
+            return 1;
         } else if (arg == "--lmr-depth-coefficient" || arg == "--lmr-depth-anchor") {
             auto& scaling = uciParameters.lmrDepthScaling;
             double& value = arg == "--lmr-depth-coefficient" ? scaling.coefficient : scaling.anchor;
@@ -424,15 +484,15 @@ int main(int argc, char** argv) {
         if (command == "uci") {
             joinCompletedSearch();
             std::lock_guard<std::mutex> lock(g_uciOutputMutex);
-            const SearchParameters defaults{};
             std::cout << "id name Chilo " << CHILO_VERSION << "\n";
             std::cout << "id author Nicu Ionita, Codex & Kilo\n";
             std::cout << "option name Hash type spin default " << DEFAULT_HASH_MIB
                       << " min " << MIN_HASH_MIB << " max " << MAX_HASH_MIB << "\n";
-            std::cout << "option name LMRPVPolicy type combo default "
-                      << chilo_search_detail::lmrPvPolicyName(defaults.lmrPvPolicy)
-                      << " var exclude var subtract_one_before_clip var subtract_one_after_clip\n";
             std::cout << "option name Rule50EvalDamping type check default false\n";
+            std::cout << "option name QSFrontierChecks type check default true\n";
+            std::cout << "option name PartialRootResult type check default "
+                      << (defaultPartialRootResult ? "true" : "false") << '\n';
+            std::cout << "option name SearchTrace type check default false\n";
             std::cout << "option name SyzygyPath type string default <empty>\n";
             std::cout << "option name SyzygyProbeLimit type spin default " << SyzygyConfig{}.probeLimit
                       << " min 0 max 5\n";
@@ -464,7 +524,17 @@ int main(int argc, char** argv) {
                 std::cout << "info string " << (error.empty() ? "Syzygy WDL ready, largest " + std::to_string(syzygyLargest()) : error) << "\n" << std::flush;
                 continue;
             }
-            if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "Hash") {
+            if (tokens.size() >= 3 && tokens[1] == "name" &&
+                (tokens[2] == "PartialRootResult" || tokens[2] == "SearchTrace")) {
+                if (tokens.size() == 5 && tokens[3] == "value" &&
+                    (tokens[4] == "true" || tokens[4] == "false")) {
+                    bool& option = tokens[2] == "SearchTrace" ? traceSearch : usePartialRootResult;
+                    option = tokens[4] == "true";
+                } else {
+                    std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                    std::cout << "info string invalid " << tokens[2] << " value\n" << std::flush;
+                }
+            } else if (tokens.size() >= 3 && tokens[1] == "name" && tokens[2] == "Hash") {
                 std::string error = "invalid Hash value";
                 if (tokens.size() == 5 && tokens[3] == "value") {
                     int mib = 0;
@@ -480,20 +550,25 @@ int main(int argc, char** argv) {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 std::cout << "info string " << error << "\n" << std::flush;
             } else if (tokens.size() >= 3 && tokens[1] == "name" &&
-                       (tokens[2] == "LMRPVPolicy" || tokens[2] == "Rule50EvalDamping")) {
+                       (tokens[2] == "CheckExtensions" || tokens[2] == "CheckExtensionSEE" ||
+                        tokens[2] == "LMRPVPolicy")) {
+                std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                std::cout << "info string invalid " << tokens[2] << " option is retired\n" << std::flush;
+            } else if (tokens.size() >= 3 && tokens[1] == "name" &&
+                       (tokens[2] == "Rule50EvalDamping" || tokens[2] == "QSFrontierChecks")) {
                 SearchParameters selected = uciParameters;
                 bool valid = tokens.size() == 5 && tokens[3] == "value";
-                if (valid && tokens[2] == "Rule50EvalDamping") {
+                if (valid) {
                     valid = tokens[4] == "true" || tokens[4] == "false";
-                    if (valid) selected.rule50EvalDamping = tokens[4] == "true";
-                } else if (valid) {
-                    valid = chilo_search_detail::parseLmrPvPolicy(tokens[4], selected.lmrPvPolicy);
+                    const bool enabled = tokens[4] == "true";
+                    if (tokens[2] == "Rule50EvalDamping") selected.rule50EvalDamping = enabled;
+                    else selected.qsFrontierChecks = enabled;
                 }
                 if (!valid) {
                     std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                     std::cout << "info string invalid " << tokens[2] << " value\n" << std::flush;
-                } else if (selected.lmrPvPolicy != uciParameters.lmrPvPolicy ||
-                           selected.rule50EvalDamping != uciParameters.rule50EvalDamping) {
+                } else if (selected.rule50EvalDamping != uciParameters.rule50EvalDamping ||
+                           selected.qsFrontierChecks != uciParameters.qsFrontierChecks) {
                     stopAndJoinSearch();
                     clearSearchCaches();
                     uciParameters = selected;
@@ -513,6 +588,7 @@ int main(int argc, char** argv) {
             stopAndJoinSearch();
             SearchLimits limits = parseGoCommand(tokens, currentPos);
             limits.parameters = uciParameters;
+            limits.usePartialRootResult = usePartialRootResult;
             limits.useSyzygy = syzygyAvailable();
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
@@ -527,34 +603,40 @@ int main(int argc, char** argv) {
                 } else {
                     std::cout << "legacy\n";
                 }
+                std::cout << "info string checking qs_frontier_checks "
+                          << (uciParameters.qsFrontierChecks ? "true" : "false")
+                          << " check_extension_policy " << CHECK_EXTENSION_POLICY << '\n';
                 std::cout << "info string LMR log_quiet passed_pawn_policy exclude_all"
                           << " rule50_eval_damping " << (uciParameters.rule50EvalDamping ? "true" : "false")
                           << " qs_promotions all"
-                          << " pv_policy " << chilo_search_detail::lmrPvPolicyName(uciParameters.lmrPvPolicy);
+                          << " pv_policy " << chilo_search_detail::LMR_PV_POLICY;
                 const auto scaling = uciParameters.lmrDepthScaling;
-                if (scaling.coefficient > 0)
-                    std::cout << " depth_coefficient " << scaling.coefficient
-                              << " depth_anchor " << scaling.anchor;
-                std::cout << "\n" << std::flush;
+                if (scaling.coefficient > 0.0) {
+                    std::ostringstream settings;
+                    settings << std::setprecision(std::numeric_limits<double>::max_digits10)
+                             << " depth_coefficient " << scaling.coefficient
+                             << " depth_anchor " << scaling.anchor;
+                    std::cout << settings.str();
+                }
+                std::cout << '\n' << std::flush;
             }
-            Position searchPos = currentPos;
-            if (syncSearch) {
+            auto runSearch = [searchPos = currentPos, limits, traceSearch, &searchRunning](bool background) mutable {
+                SearchTrace trace;
+                if (traceSearch) limits.trace = &trace;
                 SearchResult result = searchBestMove(searchPos, limits);
+                if (background) searchRunning.store(false);
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
                 printSyzygyRootInfo(result);
+                if (traceSearch) printSearchTrace(trace, result, limits.usePartialRootResult);
                 std::cout << "bestmove " << bestMoveString(result) << "\n";
                 std::cout.flush();
+            };
+            if (syncSearch) {
+                runSearch(false);
                 continue;
             }
             searchRunning.store(true);
-            searchThread = std::thread([searchPos, limits, &searchRunning]() mutable {
-                SearchResult result = searchBestMove(searchPos, limits);
-                searchRunning.store(false);
-                std::lock_guard<std::mutex> lock(g_uciOutputMutex);
-                printSyzygyRootInfo(result);
-                std::cout << "bestmove " << bestMoveString(result) << "\n";
-                std::cout.flush();
-            });
+            searchThread = std::thread(std::move(runSearch), true);
         } else if (command == "stop") {
             stopAndJoinSearch();
         } else if (command == "quit") {

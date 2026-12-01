@@ -12,9 +12,11 @@ Small chess engine project with:
 
 Use [search-experiments.md](search-experiments.md) for the shared `develop`
 branch, short-lived `exp/*` topics, immutable baseline tags and explicit search
-profiles. Ordinary builds from `develop` use the adopted `search-02-pv-before`
-profile with embedded g4t4, log-quiet LMR, PV-before, spsa150b futility, legacy
-NMP, and RFP off. Agent rules are in `AGENTS.md`.
+profiles. Ordinary UCI builds from `develop` use `search-05-partial-root` with
+partial-root results, non-negative-SEE check extensions below the root, frontier
+QS checks, embedded g4t4, log-quiet LMR, PV-before, spsa150b futility, legacy
+NMP, and RFP off. `SearchTrace` is available and defaults to off.
+Agent rules are in `AGENTS.md`.
 
 ## Files
 
@@ -239,13 +241,12 @@ If no explicit `--weights` path is given, `chilo` checks for a same-basename `.b
 
 Supported commands are listed below. Use `uci` to see the options
 advertised by the selected binary. The [UCI cleanup record](experiments/uci-cleanup-and-barbarossa-20261122.md)
-describes the current option set and runtime hash sizing.
+documents the November 22 option changes and runtime hash sizing.
 
 - `uci`
 - `isready`
 - `ucinewgame`
 - `setoption name Hash value 64` sets the transposition table size in MiB (default 24, range 1–1024)
-- `setoption name LMRPVPolicy value subtract_one_before_clip` (default), `exclude` or `subtract_one_after_clip`
 - `setoption name Rule50EvalDamping value false` (default) or `true`
 - `setoption name SyzygyPath value /path/to/tables` (default `<empty>`)
 - `setoption name SyzygyProbeLimit value 4` (default 4, range 0–5)

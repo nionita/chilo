@@ -1252,6 +1252,93 @@ int testSearchFindsMateInOneForBothSides() {
     return 0;
 }
 
+int testPartialRootResult() {
+    std::cout << "Partial root result on interruption\n";
+    const Position initial = parseFEN("rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2");
+    struct Case {
+        uint64_t nodeLimit;
+        bool usePartialRootResult;
+        int depth;
+        int score;
+        bool lowerBound;
+        const char* move;
+        const char* reply;
+        const char* interruptedMove;
+        int completedRootMoves;
+        const char* partialMove;
+        int partialScore;
+    };
+    // With the embedded net, depth 1 finishes at node 44. Its winner f1d3
+    // completes first at depth 2, at node 104. The d2d4 scout finishes at
+    // 405, then its full re-search finishes at 434 and takes the lead.
+    const Case cases[] = {
+        {1, true, 0, 0, false, "a2a3", "", "a2a3", 0, "", 0},
+        {80, true, 1, 75, false, "f1d3", "", "f1d3", 0, "", 0},
+        {104, true, 1, 75, false, "f1d3", "", "f1d3", 0, "", 0},
+        {105, true, 2, -18, true, "f1d3", "d7d5", "a2a3", 1, "f1d3", -18},
+        {415, true, 2, 22, true, "d2d3", "d7d5", "d2d4", 8, "d2d3", 22},
+        {435, true, 2, 64, true, "d2d4", "c5d4", "f2f3", 9, "d2d4", 64},
+        {435, false, 1, 75, false, "f1d3", "", "f2f3", 9, "d2d4", 64},
+        {0, true, 2, 64, false, "d2d4", "c5d4", "", 0, "", 0},
+        {0, false, 2, 64, false, "d2d4", "c5d4", "", 0, "", 0},
+    };
+
+    for (const Case& test : cases) {
+        Position pos = initial;
+        resetDrawHistory(pos);
+        SearchLimits limits{2, 0, nullptr, nullptr};
+        limits.isolateTranspositionTable = true;
+        limits.nodeLimit = test.nodeLimit;
+        limits.usePartialRootResult = test.usePartialRootResult;
+        SearchTrace trace;
+        limits.trace = &trace;
+        const SearchResult result = searchBestMove(pos, limits);
+        const uint64_t expectedNodes = test.nodeLimit == 0 ? 551 : test.nodeLimit;
+        const uint64_t completedNodes = test.nodeLimit == 0 ? expectedNodes : test.nodeLimit == 1 ? 0 : 44;
+        const int pvLength = *test.reply == '\0' ? 1 : 2;
+        if (!positionsEqual(pos, initial) || !result.hasMove || result.completed != (test.nodeLimit == 0) ||
+            result.scoreIsLowerBound != test.lowerBound || result.depth != test.depth || result.score != test.score ||
+            result.nodes != expectedNodes || result.completedNodes != completedNodes ||
+            moveToUCI(result.bestMove) != test.move || result.pvLength != pvLength ||
+            moveToUCI(result.pv[0]) != test.move || (pvLength == 2 && moveToUCI(result.pv[1]) != test.reply)) {
+            std::cout << "  FAIL (node limit " << test.nodeLimit << ", partial mode "
+                      << test.usePartialRootResult << ")\n";
+            return 1;
+        }
+        const int completedDepth = test.nodeLimit == 0 ? 2 : test.nodeLimit == 1 ? 0 : 1;
+        const auto stopReason = test.nodeLimit == 0 ? SearchStopReason::DepthLimit : SearchStopReason::NodeLimit;
+        const int interruptedDepth = test.nodeLimit == 0 ? 0 : completedDepth + 1;
+        if (trace.stopReason != stopReason || trace.completedDepth != completedDepth ||
+            (completedDepth == 1 && (moveToUCI(trace.completedMove) != "f1d3" || trace.completedScore != 75)) ||
+            (completedDepth == 2 && (moveToUCI(trace.completedMove) != "d2d4" || trace.completedScore != 64)) ||
+            trace.interruptedDepth != interruptedDepth || trace.completedRootMoves != test.completedRootMoves ||
+            (interruptedDepth > 0 && moveToUCI(trace.interruptedMove) != test.interruptedMove) ||
+            (trace.completedRootMoves > 0 &&
+             (moveToUCI(trace.partialMove) != test.partialMove || trace.partialScore != test.partialScore))) {
+            std::cout << "  FAIL (search trace at node limit " << test.nodeLimit << ", partial mode "
+                      << test.usePartialRootResult << ")\n";
+            return 1;
+        }
+    }
+
+    Position pos = initial;
+    resetDrawHistory(pos);
+    SearchTrace trace;
+    SearchLimits limits{2, 0, [](const SearchResult&, void*) { requestSearchStop(); }, nullptr};
+    limits.isolateTranspositionTable = true;
+    limits.trace = &trace;
+    const SearchResult stoppedBetweenDepths = searchBestMove(pos, limits);
+    if (trace.stopReason != SearchStopReason::Requested || trace.completedDepth != 1 ||
+        trace.interruptedDepth != 0 || !stoppedBetweenDepths.completed || stoppedBetweenDepths.nodes != 44 ||
+        !positionsEqual(pos, initial)) {
+        std::cout << "  FAIL (search trace for stop between depths)\n";
+        return 1;
+    }
+
+    std::cout << "  PASS\n";
+    return 0;
+}
+
 int testFixedNodeSearchLimits() {
     std::cout << "Test 23: Fixed Node Search Limit Test\n";
 
@@ -1580,7 +1667,7 @@ int testNnuePerspectiveSymmetryWithRuntimeWeights() {
 
 int testLogQuietLmr() {
     using namespace chilo_search_detail;
-    std::cout << "Test: Log Quiet LMR Rules and Isolation\n";
+    std::cout << "Test: Log Quiet LMR Rules and Restoration\n";
     for (int w = 0; w < MAX_MOVES; ++w) {
         if (logQuietReductions[w] != int(std::lround(5.5 * std::log1p(w / 25.0)))) {
             std::cout << "  FAIL (precomputed rounding at quiet index " << w << ")\n";
@@ -1588,16 +1675,15 @@ int testLogQuietLmr() {
         }
     }
     if (logQuietReductions[0] != 0 || logQuietReductions[5] != 1 ||
-        logQuietReductions[8] != 2 || logQuietChildDepth(2, logQuietReductions[255]) != 1 ||
-        logQuietChildDepth(9, logQuietReductions[5]) != 8 ||
-        !logQuietLmrEligible(3,1,false,true,false,false,1) ||
-        logQuietLmrEligible(2,1,false,true,false,false,1) ||
-        logQuietLmrEligible(5,0,false,true,false,false,1) ||
-        logQuietLmrEligible(5,1,true,true,false,false,1) ||
-        logQuietLmrEligible(5,1,false,false,false,false,1) ||
-        logQuietLmrEligible(5,1,false,true,true,false,1) ||
-        logQuietLmrEligible(5,1,false,true,false,true,1) ||
-        logQuietLmrEligible(5,1,false,true,false,false,0)) {
+        logQuietReductions[8] != 2 || logQuietChildDepth(2, 255) != 1 ||
+        logQuietChildDepth(9, 5) != 8 ||
+        !logQuietLmrEligible(3,1,true,false,false,1) ||
+        logQuietLmrEligible(2,1,true,false,false,1) ||
+        logQuietLmrEligible(5,0,true,false,false,1) ||
+        logQuietLmrEligible(5,1,false,false,false,1) ||
+        logQuietLmrEligible(5,1,true,true,false,1) ||
+        logQuietLmrEligible(5,1,true,false,true,1) ||
+        logQuietLmrEligible(5,1,true,false,false,0)) {
         std::cout << "  FAIL (eligibility, rounding or depth floor)\n";
         return 1;
     }
@@ -1616,75 +1702,62 @@ int testLogQuietLmr() {
             return 1;
         }
     }
-    const LogQuietDepthReductions depthReductions({0.40, 8});
-    const LogQuietDepthReductions earlyDepthReductions({0.25, 6});
-    for (auto pvPolicy : {LmrPvPolicy::Exclude, LmrPvPolicy::SubtractOneBeforeClip,
-                          LmrPvPolicy::SubtractOneAfterClip}) {
-        for (int depth = 3; depth <= MAX_SEARCH_DEPTH; ++depth) {
-            for (int w = 0; w < MAX_MOVES; ++w) {
-                const double moveTerm = 5.5 * std::log1p(w / 25.0);
-                const int nominal = static_cast<int>(std::lround(
-                    moveTerm * (1.0 + 0.40 * std::max(0.0, std::log2(depth / 8.0)))));
-                const int earlyNominal = static_cast<int>(std::lround(
-                    moveTerm * (1.0 + 0.25 * std::max(0.0, std::log2(depth / 6.0)))));
-                if (depthReductions.atDepth(depth)[w] != nominal ||
-                    earlyDepthReductions.atDepth(depth)[w] != earlyNominal) {
-                    std::cout << "  FAIL (nominal reduction at depth " << depth
-                              << ", quiet index " << w << ")\n";
-                    return 1;
-                }
-                const int cap = depth - 2;
-                const int expected = pvPolicy == LmrPvPolicy::Exclude ? 0 :
-                    pvPolicy == LmrPvPolicy::SubtractOneBeforeClip ? std::min(std::max(0,nominal-1),cap) :
-                    std::max(0,std::min(nominal,cap)-1);
-                if (logQuietChildDepth(depth-1,nominal,true,pvPolicy) != depth-1-expected ||
-                    logQuietChildDepth(depth-1,nominal,false,pvPolicy) != depth-1-std::min(nominal,cap) ||
-                    logQuietLmrEligible(depth,1,true,true,false,false,0,pvPolicy) ||
-                    logQuietLmrEligible(depth,1,false,true,false,false,0,pvPolicy) ||
-                    logQuietLmrEligible(depth,0,true,true,false,false,4,pvPolicy) ||
-                    logQuietLmrEligible(depth,1,false,true,true,false,4,pvPolicy)) {
-                    std::cout << "  FAIL (policy clipping or move eligibility)\n";
-                    return 1;
-                }
+    const LogQuietDepthReductions scaledReductions({0.40, 5.0});
+    for (int depth = 3; depth <= MAX_SEARCH_DEPTH; ++depth) {
+        const double multiplier = 1.0 + 0.40 * std::max(0.0, std::log2(depth / 5.0));
+        for (int w = 0; w < MAX_MOVES; ++w) {
+            const int nominal = logQuietReductions[w];
+            const int scaled = static_cast<int>(std::lround(5.5 * std::log1p(w / 25.0) * multiplier));
+            const int cap = depth - 2;
+            if (scaledReductions.atDepth(depth)[w] != scaled ||
+                logQuietChildDepth(depth - 1, w, true) != depth - 1 - std::min(std::max(0, nominal - 1), cap) ||
+                logQuietChildDepth(depth - 1, w, false) != depth - 1 - std::min(nominal, cap) ||
+                logQuietChildDepthFromNominal(depth - 1, scaled, true) != depth - 1 - std::min(std::max(0, scaled - 1), cap) ||
+                logQuietChildDepthFromNominal(depth - 1, scaled, false) != depth - 1 - std::min(scaled, cap)) {
+                std::cout << "  FAIL (LMR rounding or clipping)\n";
+                return 1;
             }
         }
     }
     Position pos = parseFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
     const auto original = positionToFEN(pos);
     const auto hash = pos.state.hashKey;
-    SearchContext defaultContext, explicitContext;
+    SearchContext context;
     SearchLimits limits{};
     limits.depth = 7;
     limits.nodeLimit = 30000;
-    const auto defaultResult = searchBestMove(defaultContext,pos,limits);
-    limits.parameters.lmrPvPolicy = LmrPvPolicy::SubtractOneBeforeClip;
-    const auto candidate = searchBestMove(explicitContext,pos,limits);
-    if (!candidate.hasMove || !candidate.stats.lmrReductions || candidate.nodes > 30000 ||
-        candidate.stats.lmrResearches > candidate.stats.lmrReductions ||
-        defaultResult.nodes != candidate.nodes || defaultResult.score != candidate.score ||
-        moveToUCI(defaultResult.bestMove) != moveToUCI(candidate.bestMove) ||
-        defaultResult.stats.lmrPvReductions != candidate.stats.lmrPvReductions ||
-        positionToFEN(pos) != original || pos.state.hashKey != hash || !hashConsistent(pos)) {
-        std::cout << "  FAIL (search integration or state restoration)\n";
+    const auto result = searchBestMove(context, pos, limits);
+    if (!result.hasMove || result.nodes > 30000 || !result.stats.lmrPvReductions ||
+        result.stats.lmrResearches > result.stats.lmrReductions ||
+        result.stats.lmrPvResearches > result.stats.lmrPvReductions ||
+        result.stats.lmrPvReductions > result.stats.lmrReductions ||
+        result.stats.lmrPassedPawnReductions || positionToFEN(pos) != original ||
+        pos.state.hashKey != hash || !hashConsistent(pos)) {
+        std::cout << "  FAIL (LMR activation or state restoration)\n";
         return 1;
     }
-    limits.parameters.lmrPvPolicy = LmrPvPolicy::Exclude;
-    SearchContext excludedPvContext;
-    const auto excludedPv = searchBestMove(excludedPvContext,pos,limits);
-    if (excludedPv.stats.lmrPvReductions || defaultResult.stats.lmrPassedPawnReductions) {
-        std::cout << "  FAIL (PV exclusion or default passed-pawn protection)\n";
+    const std::string fixture = "r1bq1rk1/pp2ppbp/2n2np1/3P4/3N4/2N1BP2/PPPQ2PP/2KR1B1R b - - 0 1";
+    auto sample = parseFEN(fixture);
+    SearchContext reused;
+    SearchLimits probe{};
+    probe.nodeLimit = 120000;
+    const auto baseline = searchBestMove(reused, sample, probe);
+    probe.parameters.lmrDepthScaling = {0.40, 5.0};
+    const auto candidate = searchBestMove(reused, sample, probe);
+    SearchContext fresh;
+    const auto cleanCandidate = searchBestMove(fresh, sample, probe);
+    probe.parameters.lmrDepthScaling = {};
+    const auto reset = searchBestMove(reused, sample, probe);
+    const auto sameSearch = [](const SearchResult& a, const SearchResult& b) {
+        return a.nodes == b.nodes && a.completedNodes == b.completedNodes && a.depth == b.depth &&
+               a.score == b.score && moveToUCI(a.bestMove) == moveToUCI(b.bestMove) &&
+               a.stats.lmrDepthScaledScouts == b.stats.lmrDepthScaledScouts;
+    };
+    if (baseline.stats.lmrDepthScaledScouts || !candidate.stats.lmrDepthScaledScouts ||
+        !sameSearch(candidate, cleanCandidate) || !sameSearch(baseline, reset) ||
+        positionToFEN(sample) != fixture || !hashConsistent(sample)) {
+        std::cout << "  FAIL (LMR depth scaling activation or TT isolation)\n";
         return 1;
-    }
-    for (auto pvPolicy : {LmrPvPolicy::SubtractOneBeforeClip, LmrPvPolicy::SubtractOneAfterClip}) {
-        SearchContext context;
-        limits.parameters.lmrPvPolicy = pvPolicy;
-        const auto result = searchBestMove(context,pos,limits);
-        if (!result.stats.lmrPvReductions || result.stats.lmrPvResearches > result.stats.lmrPvReductions ||
-            result.stats.lmrPvReductions > result.stats.lmrReductions || positionToFEN(pos) != original ||
-            pos.state.hashKey != hash || !hashConsistent(pos)) {
-            std::cout << "  FAIL (PV policy search activation/restoration)\n";
-            return 1;
-        }
     }
     std::cout << "  PASS\n";
     return 0;
@@ -1747,6 +1820,8 @@ int testRule50EvalDamping() {
             Position p = parseFEN(fen); p.state.halfMove = clock;
             SearchLimits limits{1,0,nullptr,nullptr};
             limits.parameters.rule50EvalDamping = damping;
+            // This fixture measures the stand-pat score and its leaf payload.
+            limits.parameters.qsFrontierChecks = false;
             limits.collectRootMoveResults = true;
             limits.restrictRootMove = true;
             check(parseUCIMove(p,"c1d1",limits.rootMove), "fixture move");
@@ -1841,6 +1916,7 @@ int main() {
     failures += testMateScoreHelpers();
     failures += testSearchFindsMateInOneForBothSides();
     failures += testFixedNodeSearchLimits();
+    failures += testPartialRootResult();
     failures += testReverseFutilityDecisions();
     failures += testReverseFutilitySearch();
     failures += testGatedNullMoveFormulas();

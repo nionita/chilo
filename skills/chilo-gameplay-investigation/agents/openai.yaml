@@ -1,0 +1,4 @@
+interface:
+  display_name: "Investigate Chilo Gameplay"
+  short_description: "Trace and verify Chilo game mistakes"
+  default_prompt: "Use $chilo-gameplay-investigation to identify and explain tactical mistakes in this Chilo match PGN."

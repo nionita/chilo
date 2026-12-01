@@ -111,8 +111,12 @@ inline const ZobristTables& zobristTables() {
     return tables;
 }
 
-inline uint64_t enPassantHash(int sq) {
-    return sq == -1 ? 0 : zobristTables().enPassantFile[F(sq)];
+bool hasLegalEnPassantCapture(const Position& pos);
+
+inline uint64_t enPassantHash(const Position& pos) {
+    const int sq = pos.state.enPassant;
+    // Keep the FEN target, but only a legal capture distinguishes positions.
+    return sq != -1 && hasLegalEnPassantCapture(pos) ? zobristTables().enPassantFile[F(sq)] : 0;
 }
 
 inline uint64_t castlingHash(uint8_t rights) {
@@ -263,7 +267,7 @@ inline uint64_t computeHash(const Position& pos) {
         if (piece != EMPTY) hash ^= zobrist.piece[piece][sq];
     }
     hash ^= castlingHash(packCastling(pos));
-    hash ^= enPassantHash(pos.state.enPassant);
+    hash ^= enPassantHash(pos);
     if (pos.state.sideToMove == BLACK) hash ^= sideToMoveHash();
     return hash;
 }
