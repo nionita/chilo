@@ -1,0 +1,49 @@
+{
+  "schema": "chilo.search_profile_spec.v1",
+  "id": "search-06-qs-delta500",
+  "kind": "adopted working baseline specification",
+  "source_ref": "baseline/search-06-qs-delta500",
+  "implementation_minimum_commit": "c1eb20d573e1f1e6fc77953554818ab17e04112e",
+  "status": "Operator-adopted +500 calibrated quiescence delta rule",
+  "search": {
+    "lmr_scheme": "log_quiet",
+    "futility_margins": [
+      0,
+      40,
+      158,
+      488,
+      754
+    ],
+    "futility_margins_indexing": "depth_1_first",
+    "reverse_futility_enabled": false,
+    "nmp_scheme": "legacy",
+    "lmr_passed_pawn_policy": "exclude_all",
+    "lmr_pv_policy": "subtract_one_before_clip",
+    "qs_promotion_policy": "all",
+    "qs_frontier_checks": true,
+    "check_extension_policy": "nonnegative_see",
+    "partial_root_result": true
+  },
+  "required_compile_defines": {
+    "CHILO_NMP_GATED_DYNAMIC": 0
+  },
+  "network": {
+    "name": "g4t4-64x8",
+    "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "path_hint": "~/Tune/nmp/artifacts/chilo-g4t4-64x8.bin"
+  },
+  "configuration_support": {
+    "search_api_and_selfplay": "fixed nonnegative_see",
+    "uci_lmr_selection": "implemented",
+    "uci_qs_frontier_selection": "implemented",
+    "general_profile_materialization": "implemented",
+    "partial_root_result": "UCI and local-timed; the cloud selfplay runner uses completed iterations",
+    "qs_delta_pruning": "Fixed +500 in source, with g4t4 capture gains and checking captures, promotions and check evasions exempt"
+  },
+  "evidence": {
+    "baseline_profile": "search-05-partial-root",
+    "note": "experiments/qs-delta500-adoption.md",
+    "experiment_commit": "bab3eadae3dd0f0eaa6a28acccd92c23f0908111"
+  },
+  "adopted_on": "2026-12-04"
+}

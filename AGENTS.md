@@ -44,8 +44,11 @@
   before timed acceptance. Code availability, a selected experimental profile,
   and time-control-specific strength evidence are separate things. Perft and
   full-state restoration checks remain required for relevant engine changes.
-- The operator adopted `search-05-partial-root` as the working baseline on
-  2026-11-29. Ordinary UCI builds from `develop` enable `PartialRootResult`
+- The operator adopted `search-06-qs-delta500` on 2026-12-04. It adds
+  calibrated +500 quiescence delta pruning to `search-05-partial-root`,
+  retaining checking captures, promotions and check evasions.
+  See [the delta adoption record](experiments/qs-delta500-adoption.md).
+  Ordinary UCI builds from `develop` enable `PartialRootResult`
   and offer `SearchTrace`, off by default. Named timed profiles select their
   partial-root policy explicitly. Direct search API callers opt in, and cloud
   selfplay uses completed iterations. See the [partial-root adoption](experiments/partial-root-result.md#adoption).

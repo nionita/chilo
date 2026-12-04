@@ -6,13 +6,16 @@ conclusions.
 
 ## Working baseline and evidence
 
-Use `search-05-partial-root` as the working UCI baseline. It selects the best
+Use `search-06-qs-delta500` as the working UCI baseline. It uses calibrated
++500 quiescence delta pruning with checking captures, promotions and check
+evasions exempt. See the [delta adoption record](experiments/qs-delta500-adoption.md).
+It inherits `search-05-partial-root`, which selects the best
 completed root move at the interrupted depth when one is available. It inherits
 the SEE-gated extensions, frontier QS checks, PV-before quiet LMR, passed-pawn
 protection, spsa150b futility, legacy NMP, RFP off, all QS promotions and frozen
 g4t4 from `search-04-see-checks`. See the
 [adoption record](experiments/partial-root-result.md#adoption).
-Keep `search-04-see-checks`, `search-03-checking`, `search-02-pv-before`,
+Keep `search-05-partial-root`, `search-04-see-checks`, `search-03-checking`, `search-02-pv-before`,
 `search-01-logquiet` and `search-00-legacy` as earlier references.
 Fresh preparations fix the LMR scheme to `log_quiet`, passed pawn policy to
 `exclude_all`, and quiescence promotion policy to `all`. Profiles and match
@@ -55,7 +58,8 @@ establishes safety or strength across all time controls.
 | `baseline/search-02-pv-before` | Earlier PV-before checkpoint with both checking options off |
 | `baseline/search-03-checking` | Earlier checkpoint with bounded check extensions |
 | `baseline/search-04-see-checks` | Earlier checkpoint with SEE-gated extensions |
-| `baseline/search-05-partial-root` | Working UCI baseline with partial-root results |
+| `baseline/search-05-partial-root` | Earlier UCI baseline with partial-root results |
+| `baseline/search-06-qs-delta500` | Working UCI baseline with calibrated +500 quiescence delta pruning |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 The topic branches initially point to the same integration commit as `develop`.
