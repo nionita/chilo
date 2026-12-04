@@ -182,15 +182,20 @@ Color opposite(Color side) {
     return side == WHITE ? BLACK : WHITE;
 }
 
+#ifndef CHILO_PIECE_VALUE_PROFILE
+#define CHILO_PIECE_VALUE_PROFILE 0
+#endif
+
+constexpr int PIECE_VALUES[][7] = {
+    {0, 100, 330, 330, 500, 900, 0},
+    {0, 185, 735, 784, 1010, 1497, 0},
+    {0, 185, 760, 760, 1010, 1497, 0},
+};
+static_assert(CHILO_PIECE_VALUE_PROFILE >= 0 && CHILO_PIECE_VALUE_PROFILE < 3,
+              "unknown piece value profile");
+
 int moveValueGuess(Piece piece) {
-    switch (pt(piece)) {
-        case 1: return 100;
-        case 2: return 330;
-        case 3: return 330;
-        case 4: return 500;
-        case 5: return 900;
-        default: return 0;
-    }
+    return PIECE_VALUES[CHILO_PIECE_VALUE_PROFILE][pt(piece)];
 }
 
 Piece capturedPieceForMove(const Position& pos, const Move& move) {

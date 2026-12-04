@@ -61,3 +61,26 @@ The 60+1 TT24 vs TT16 PGN from
 and 40 held-out roots. g4t4 produced 632 single removals and 453 balanced-trade
 measurements. All 40 held-out histories replayed to the saved FEN. The smoke
 sample was below the coverage threshold for estimating a candidate table.
+
+## Timed screening builds
+
+Use the same shared value table for SEE, capture ordering, promotion gains
+and the check-extension SEE gate. Select it at build time with
+`CHILO_PIECE_VALUE_PROFILE`. Columns are pawn, knight, bishop, rook and queen.
+
+| Profile | Value setting | Executable identifier |
+| --- | --- | --- |
+| 0 | 100 / 330 / 330 / 500 / 900 | `pv0` |
+| 1 | 185 / 735 / 784 / 1010 / 1497 | `pvn` |
+| 2 | 185 / 760 / 760 / 1010 / 1497 | `pve` |
+
+Profile 2 rounds the knight and bishop midpoint, 759.5, to 760. Both
+experimental profiles retain the provisional queen estimate. Use explicit
+g4t4 weights and the same search settings for all three builds.
+
+Proposed short-control screen at 10+0.1 uses 250 color-swapped opening pairs
+per comparison with two concurrent single-thread games. Run `pvn` vs `pv0`,
+`pve` vs `pv0` and `pvn` vs `pve` sequentially on a common randomized
+opening sample. The four comparable local runs averaged about 28.5 seconds
+per game. That projects approximately 1 hour 59 minutes per comparison and
+5 hours 56 minutes total before turnover overhead.
