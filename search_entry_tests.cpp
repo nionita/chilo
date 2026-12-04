@@ -205,6 +205,17 @@ void testSeeShortcutBoundaries() {
     }
 }
 
+void testDeltaRetainsCheckingCapture() {
+    auto pos = parseFEN("7k/5Kp1/6Q1/8/8/8/8/8 w - - 0 1");
+    const int alpha = evaluate(pos) + deltaCaptureGain(B_PAWN) + DELTA_MARGIN + 1;
+    setup(pos);
+    SearchLeaf leaf;
+    SearchStats stats{};
+    const int score = enter(pos, -1, leaf, stats, alpha + 1, alpha);
+    require(score == alpha + 1 && stats.qMovesSearched == 1 && stats.qDeltaSkipped == 0,
+            "delta pruning must retain the mating capture even with frontier checks disabled");
+}
+
 void testSeePruningPredicate() {
     // A synthetic knight pin and two positions from the depth-2 loss replay.
     for (const auto& [fen, notation] : {
@@ -1018,6 +1029,7 @@ int main() {
         testDtzTransitionWdl();
         testSeeShortcutBoundaries();
         testSeePruningPredicate();
+        testDeltaRetainsCheckingCapture();
         testQuiescenceStalemate();
         testCheckedQuiescenceEvasions();
         testSearchRepetitionScope();

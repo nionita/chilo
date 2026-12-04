@@ -17,7 +17,7 @@
 namespace {
 
 constexpr int INF_SCORE = 30000;
-constexpr int DELTA_MARGIN = 200;
+constexpr int DELTA_MARGIN = 500;
 constexpr int NULL_MOVE_REDUCTION = 3;
 constexpr int DEEP_NULL_MOVE_REDUCTION = 4;
 constexpr int NNUE_REBUILD_PIECE_THRESHOLD = 5;
@@ -208,6 +208,12 @@ bool isTacticalMove(const Position& pos, const Move& move) {
 
 bool isQuietMove(const Position& pos, const Move& move) {
     return !isTacticalMove(pos, move) && !move.isCastle();
+}
+
+int deltaCaptureGain(Piece captured) {
+    // Capture gains estimated on the g4t4 score scale.
+    constexpr int gains[] = {0, 126, 430, 430, 640, 1270, 0};
+    return gains[pt(captured)];
 }
 
 int promotionGain(const Move& move) {
@@ -1035,15 +1041,21 @@ int quiescenceBody(Position& pos, SearchNnueState& nnueState, int ply, int nnueP
         const Move& move = moves[i];
         const bool frontierCheck = frontierMoveChecks && frontierMoveChecks[i];
         if (!inCheckNow && !frontierCheck) {
-            if (isCaptureMove(pos, move) && !staticExchangeEvalIsNonNegative(pos, move)) {
+            const Piece captured = capturedPieceForMove(pos, move);
+            if (captured != EMPTY && !staticExchangeEvalIsNonNegative(pos, move)) {
                 stats.qSeeSkipped++;
                 continue;
             }
-            Piece capturedPiece = capturedPieceForMove(pos, move);
-            int gainUpperBound = standPat + moveValueGuess(capturedPiece) + promotionGain(move) + DELTA_MARGIN;
-            if (gainUpperBound < alpha) {
-                stats.qDeltaSkipped++;
-                continue;
+            if (captured != EMPTY && move.promotion() == EMPTY &&
+                standPat + deltaCaptureGain(captured) + DELTA_MARGIN < alpha) {
+                UndoState checkUndo;
+                doMove(pos, move, checkUndo);
+                const bool givesCheck = inCheck(pos, pos.state.sideToMove);
+                undo(pos, move, checkUndo);
+                if (!givesCheck) {
+                    stats.qDeltaSkipped++;
+                    continue;
+                }
             }
         }
 
