@@ -1,5 +1,8 @@
 # Search experiment inventory, 2026-12-04
 
+The [closeout record](branch-closeout-20261204.md) lists the evidence anchors
+and worktree cleanup that followed this inventory.
+
 The pre-adoption `develop` tip was `8d9073f`. Of the 45 existing
 `exp/*` refs, 26 were reachable from that tip and 19 held divergent
 history. Reachability shows whether branch commits need integration.

@@ -383,4 +383,4 @@ The December 1 cloud SPRT reached its 12,000-game cap at 49.90% for
 PV-after (−0.69 ±4.61 Elo, LLR −1.708 inside ±2.944). Both policies
 reached median completed depth 12. The result was inconclusive and
 `develop` uses PV-before exclusively. The closeout and evidence are
-preserved in commit `5a164c3` on `exp/lmr-pv-after-cloud`.
+preserved at `evidence/lmr-pv-after-480k-20261201` (`5a164c3`).

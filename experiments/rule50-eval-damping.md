@@ -1,7 +1,7 @@
 # Selectable fifty-move evaluation damping
 
-Approved experiment based on `exp/syzygy-wdl` at `6742849`; implementation
-and evidence stay on `exp/rule50-eval-damping`, without integration or adoption.
+This parked experiment was based on `exp/syzygy-wdl` at `6742849`.
+The tested source and evidence are pinned at `evidence/rule50-eval-damping-20261117`.
 
 `SearchParameters::rule50EvalDamping` defaults to false. When enabled, search
 uses `raw * (200 - clamp(halfMove, 0, 100)) / 200`, with an int64 intermediate

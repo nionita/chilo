@@ -50,9 +50,6 @@ establishes safety or strength across all time controls.
 |---|---|
 | `main` | Existing release/checkpoint lineage; updated only by an explicit release decision |
 | `develop` | Shared current engine framework, tools, diagnostics and selectable implementations |
-| `exp/lmr-check-policy` | Initial topic pointer for possible LMR eligibility variations |
-| `exp/history-update` | Initial topic pointer for a separately scoped history idea |
-| `exp/nmp-variation` | Initial topic pointer for a new NMP idea on the adopted baseline |
 | `baseline/search-00-legacy` | Immutable source snapshot; select `search-00-legacy.json` |
 | `baseline/search-01-logquiet` | Immutable source snapshot; select `search-01-logquiet.json` |
 | `baseline/search-02-pv-before` | Earlier PV-before checkpoint with both checking options off |
@@ -62,11 +59,9 @@ establishes safety or strength across all time controls.
 | `baseline/search-06-qs-delta500` | Working UCI baseline with calibrated +500 quiescence delta pruning |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
-The topic branches initially point to the same integration commit as `develop`.
-They contain no new experimental implementation. Begin one when its actual
-idea is specified; create further `exp/<idea>` branches only as needed. Existing
-`lmr-log-quiet`, `nmp-fixed-depth-bo`, RFP and historical branches stay intact.
-Creating these topic pointers does not schedule experiments.
+Create `exp/<idea>` from current `develop` when the experiment is specified.
+See the [2026-12-04 closeout](experiments/branch-closeout-20261204.md) for
+where the retired experiment refs are preserved.
 
 The two baseline tags deliberately identify the same code: that code supports
 both LMR schemes. A tag must always be accompanied by the named profile. Tags
@@ -418,7 +413,7 @@ scripts/test_run_fixed_depth_node_matrix.py` (on one command line), plus
    Follow [the experiment note and closeout convention](#experiment-notes-and-branch-closeout).
    When adopting a combination, freeze a new profile/checkpoint and its artifacts.
 
-For example, after committed work on `exp/history-update`, integrate reusable
+For example, after creating `exp/history-update` and committing changes, integrate reusable
 commits on `develop`, merge `develop` back into the topic, then merge the
 correctness-checked selectable feature into `develop`. Use normal merges for
 shared history; targeted cherry-picks are appropriate for genuinely isolated
@@ -504,8 +499,9 @@ fingerprints. Create a fresh run where the contract changes.
 
 ## Search entry rule checks
 
-The `exp/search-entry-order` follow-up makes rule checks independent of Syzygy:
-fifty-move/repetition, stop handling, TB, then TT/pruning/evaluation. It also
+The search-entry checks run in this order on the shared engine. Fifty-move
+and repetition checks precede stop handling, TB, then TT, pruning and evaluation.
+The search also
 tracks QS repetition history and adds terminal root exits. Recursive search
 retains its twofold cycle shortcut; the root requires three occurrences.
 See `experiments/search-entry-order.md` and `make search-entry-tests` for the
