@@ -7,7 +7,7 @@ and 1270 for the captured pawn, knight, bishop, rook and queen.
 Checking captures, promotions and check evasions are exempt from the
 delta cutoff. The checking-capture exemption preserves normal QS depth.
 
-The working UCI profile is [search-06-qs-delta500](profiles/search-06-qs-delta500.json).
+The resulting UCI profile was [search-06-qs-delta500](profiles/search-06-qs-delta500.json).
 It applies the rule to `8d9073f` and inherits that framework's shared
 SEE values, move ordering, clock allocation, check extensions, and
 partial-root defaults. The optimizer remains available at the frozen experiment checkpoint

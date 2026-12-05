@@ -592,6 +592,9 @@ int main(int argc, char** argv) {
             limits.useSyzygy = syzygyAvailable();
             {
                 std::lock_guard<std::mutex> lock(g_uciOutputMutex);
+                std::cout << "info string piece_values";
+                for (int value : searchPieceValues()) std::cout << ' ' << value;
+                std::cout << '\n';
                 std::cout << "info string NMP ";
                 if constexpr (CHILO_NMP_GATED_DYNAMIC != 0) {
                     std::cout << "gated_dynamic eval_offset " << CHILO_NMP_EVAL_OFFSET

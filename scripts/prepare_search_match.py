@@ -19,6 +19,25 @@ from build_futility_variants import build_command, require_margins, sha256_file,
 from run_fastchess_sprt import normalize_fen_opening_line
 
 REPO = Path(__file__).resolve().parents[1]
+# This order matches CHILO_PIECE_VALUE_PROFILE in search.cpp.
+PIECE_VALUE_TABLES = (
+    (100, 330, 330, 500, 900),
+    (185, 735, 784, 1010, 1497),
+    (185, 760, 760, 1010, 1497),
+)
+
+
+def piece_values(profile):
+    # Profiles from before pve adoption used the classic table.
+    values = profile['search'].get('piece_values', list(PIECE_VALUE_TABLES[0]))
+    if (not isinstance(values, list) or any(type(value) is not int for value in values)
+            or tuple(values) not in PIECE_VALUE_TABLES):
+        raise ValueError('unsupported piece_values table')
+    return tuple(values)
+
+
+def piece_values_diagnostic(profile):
+    return 'info string piece_values ' + ' '.join(map(str, piece_values(profile)))
 
 
 def run(command, **kwargs):
@@ -40,7 +59,7 @@ def load_profile(path, weights_hash, source):
                 'reverse_futility_enabled', 'nmp_scheme'}
     optional = {'lmr_passed_pawn_policy', 'lmr_pv_policy', 'nmp_parameters', 'qs_promotion_policy',
                 'rule50_eval_damping', 'qs_frontier_checks', 'check_extension_policy',
-                'check_extensions', 'partial_root_result', 'lmr_depth_scaling'}
+                'check_extensions', 'partial_root_result', 'lmr_depth_scaling', 'piece_values'}
     if not expected <= set(search) <= expected | optional:
         raise ValueError('unsupported or missing search settings')
     if (search['lmr_scheme'] != 'log_quiet' or
@@ -52,6 +71,7 @@ def load_profile(path, weights_hash, source):
     checking_values(profile)
     partial_root_result(profile)
     lmr_depth_scaling(profile)
+    piece_values(profile)
     margins = require_margins(search['futility_margins'], 'futility_margins')
     if max(margins) > 1000000:
         raise ValueError('futility margin exceeds 1000000')
@@ -100,7 +120,8 @@ def build_plan(profile, source, compiler, output, cloud):
     if cloud and profile['search']['nmp_scheme'] != 'legacy':
         raise ValueError('gated_dynamic NMP requires local-timed; selfplay has no per-player NMP selection')
     identity = {'source': source, 'compiler': compiler, 'margins': profile['search']['futility_margins'],
-                'defines': nmp_compile_defines(profile), 'avx2': True,
+                'defines': {**nmp_compile_defines(profile), 'CHILO_PIECE_VALUE_PROFILE':
+                            PIECE_VALUE_TABLES.index(piece_values(profile))}, 'avx2': True,
                 'rfp_enabled': False, 'rfp_tt_nonlinear': False}
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
     # Reuse the existing depth-one-first compiler helper.
@@ -240,6 +261,8 @@ def configurations(args, profiles, builds):
     output = args.output
     if args.preset == 'cloud-fixed-nodes' and any(p['search']['nmp_scheme'] != 'legacy' for p in profiles):
         raise ValueError('gated_dynamic NMP requires local-timed; selfplay has no per-player NMP selection')
+    if args.preset == 'cloud-fixed-nodes' and len({piece_values(p) for p in profiles}) > 1:
+        raise ValueError('different piece values require local-timed; selfplay has one compiled table')
     if args.preset == 'cloud-fixed-nodes' and any(partial_root_result(p) for p in profiles):
         raise ValueError('partial_root_result requires local-timed; selfplay uses completed iterations')
     if args.preset == 'local-timed' and any(lmr_depth_scaling(p)['coefficient'] > 0 for p in profiles):
@@ -295,6 +318,7 @@ def qualify(binary, weights, profile):
     if (not scaling_ok or f'info string LMR {scheme}' not in result.stdout or
         nmp_diagnostic(profile) + '\n' not in result.stdout or
         checking_diagnostic(profile) + '\n' not in result.stdout or
+        piece_values_diagnostic(profile) + '\n' not in result.stdout or
         'invalid ' in result.stdout or
         f"rule50_eval_damping {str(profile['search'].get('rule50_eval_damping', False)).lower()}" not in result.stdout or
         f"passed_pawn_policy {policy_values(profile)['lmr_passed_pawn_policy']}" not in result.stdout or
@@ -333,7 +357,8 @@ def prepare(args):
                'preset': args.preset, 'concurrency': 1 if cloud else 2, 'input_book_sha256': book_hash, 'weights_sha256': weights_hash, 'compiler': compiler, 'builds': builds, 'resolved_profiles': profiles,
                'profile_files': ['candidate.json', 'control.json'],
                'resolved_parameters': [dict(parameters(p), partial_root_result=partial_root_result(p)) for p in profiles],
-               'resolved_nmp': [nmp_settings(p) for p in profiles], 'opening_entries': entries,
+               'resolved_nmp': [nmp_settings(p) for p in profiles],
+               'resolved_piece_values': [piece_values(p) for p in profiles], 'opening_entries': entries,
                'configuration': config, 'commands': commands}
     if args.dry_run:
         print(json.dumps(receipt, indent=2))

@@ -164,6 +164,7 @@ void applyNnueMove(const Position& pos, const Move& move, NnueAccumulator& acc);
 void undoNnueMove(const Position& pos, const Move& move, NnueAccumulator& acc);
 int evaluateWithAccumulator(const Position& pos, const NnueAccumulator& acc);
 
+std::array<int, 5> searchPieceValues();
 int staticExchangeEval(const Position& pos, const Move& move);
 
 enum class MoveOrderingMode {

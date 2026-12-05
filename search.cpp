@@ -183,7 +183,7 @@ Color opposite(Color side) {
 }
 
 #ifndef CHILO_PIECE_VALUE_PROFILE
-#define CHILO_PIECE_VALUE_PROFILE 0
+#define CHILO_PIECE_VALUE_PROFILE 2
 #endif
 
 constexpr int PIECE_VALUES[][7] = {
@@ -1392,6 +1392,11 @@ int alphaBetaBody(Position& pos, SearchNnueState& nnueState, int depth, int ply,
 }
 
 }  // namespace
+
+std::array<int, 5> searchPieceValues() {
+    return {moveValueGuess(W_PAWN), moveValueGuess(W_KNIGHT), moveValueGuess(W_BISHOP),
+            moveValueGuess(W_ROOK), moveValueGuess(W_QUEEN)};
+}
 
 int staticExchangeEval(const Position& pos, const Move& move) {
     SeeMoveInfo info = makeSeeMoveInfo(pos, move);

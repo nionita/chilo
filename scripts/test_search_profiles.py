@@ -104,6 +104,22 @@ class PreparationTests(unittest.TestCase):
         self.profile['required_compile_defines'] = {'CHILO_NMP_GATED_DYNAMIC': 1}
         return self.load()
 
+    def test_piece_values_preserve_old_profiles_and_select_adopted_table(self):
+        old = self.load()
+        self.assertEqual(prep.piece_values(old), (100, 330, 330, 500, 900))
+        self.profile['search']['piece_values'] = [185, 760, 760, 1010, 1497]
+        new = self.load()
+        builds = [prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, self.root, False)
+                  for p in (new, old)]
+        self.assertIn('-DCHILO_PIECE_VALUE_PROFILE=2', ' '.join(builds[0]['command']))
+        self.assertIn('-DCHILO_PIECE_VALUE_PROFILE=0', ' '.join(builds[1]['command']))
+        self.assertNotEqual(builds[0]['key'], builds[1]['key'])
+        with self.assertRaisesRegex(ValueError, 'one compiled table'):
+            prep.configurations(self.args('cloud-fixed-nodes'), [new, old], builds)
+        self.profile['search']['piece_values'] = [185, 760, 760, 1010, 1498]
+        with self.assertRaisesRegex(ValueError, 'piece_values'):
+            self.load()
+
     def test_nmp_tuples_compile_separately(self):
         keys = []
         for offset, multiplier in ((-100, 21), (-51, 5)):
@@ -171,7 +187,8 @@ class PreparationTests(unittest.TestCase):
         stdout = ('info string LMR log_quiet passed_pawn_policy exclude_all '
                   'pv_policy subtract_one_before_clip rule50_eval_damping false\nlmr_reductions 5 null_try 4\n'
                   'info string search_trace v=1 partial_mode=false selected_move=e2e4\nbestmove e2e4\n'
-                  + diagnostic + '\n' + prep.checking_diagnostic(p) + '\n')
+                  + diagnostic + '\n' + prep.checking_diagnostic(p) + '\n'
+                  + prep.piece_values_diagnostic(p) + '\n')
         for valid, output in [(True, stdout), (False, stdout.replace('eval_offset -51', 'eval_offset -100')),
                               (False, stdout.replace('null_try 4', 'null_try 0')),
                               (False, stdout.replace('partial_mode=false', 'partial_mode=true')),

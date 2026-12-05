@@ -176,6 +176,7 @@ int legalRecaptureGain(Position& pos, int target) {
 }
 
 void testSeeShortcutBoundaries() {
+    const auto [pawn, knight, bishop, rook, queen] = searchPieceValues();
     struct Fixture {
         const char* name;
         const char* fen;
@@ -184,12 +185,12 @@ void testSeeShortcutBoundaries() {
         int expectedSee;
     };
     const Fixture fixtures[] = {
-        {"favorable capture with a recapture", "4k3/8/2p5/3r4/4P3/8/8/4K3 w - - 0 1", "e4d5", 1, 400},
+        {"favorable capture with a recapture", "4k3/8/2p5/3r4/4P3/8/8/4K3 w - - 0 1", "e4d5", 1, rook - pawn},
         {"equal exchange", "8/8/8/8/8/4k3/4r3/4R1K1 w - - 0 1", "e1e2", 0, 0},
-        {"small gain with no recapture", "4k3/8/8/8/8/8/4p3/4R1K1 w - - 0 1", "e1e2", -1, 100},
-        {"poisoned capture", "8/8/8/8/7b/4k3/4r3/4Q1K1 w - - 0 1", "e1e2", -1, -400},
-        {"black promotion recapture", "7k/8/8/8/8/8/5p2/K5qR w - - 0 1", "h1g1", 1, -400},
-        {"white promotion recapture", "k5Qr/5P2/8/8/8/8/8/7K b - - 0 1", "h8g8", 1, -400},
+        {"small gain with no recapture", "4k3/8/8/8/8/8/4p3/4R1K1 w - - 0 1", "e1e2", -1, pawn},
+        {"poisoned capture", "8/8/8/8/7b/4k3/4r3/4Q1K1 w - - 0 1", "e1e2", -1, rook - queen},
+        {"black promotion recapture", "7k/8/8/8/8/8/5p2/K5qR w - - 0 1", "h1g1", 1, pawn - rook},
+        {"white promotion recapture", "k5Qr/5P2/8/8/8/8/8/7K b - - 0 1", "h8g8", 1, pawn - rook},
     };
     for (const auto& fixture : fixtures) {
         const auto pos = parseFEN(fixture.fen);
@@ -230,7 +231,7 @@ void testSeePruningPredicate() {
         doMove(child, move, state);
         const int gain = moveValueGuess(capturedPieceForMove(pos, move)) + promotionGain(move);
         const int reference = gain - legalRecaptureGain(child, move.to());
-        require(reference == 100, "legal exchange oracle wins the pawn");
+        require(reference == moveValueGuess(W_PAWN), "legal exchange oracle wins the pawn");
         require(staticExchangeEval(pos, move) == reference,
                 "SEE must not count a recapture that exposes its own king");
         require(staticExchangeEvalIsNonNegative(pos, move),
@@ -462,6 +463,7 @@ void testCheckExtensions() {
 }
 
 void testSeeGatedCheckExtensions() {
+    const auto [pawn, knight, bishop, rook, queen] = searchPieceValues();
     struct Fixture {
         const char* fen;
         const char* move;
@@ -470,14 +472,14 @@ void testSeeGatedCheckExtensions() {
     };
     const Fixture fixtures[] = {
         {"7k/8/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 0},
-        {"7k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", -500},
+        {"7k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", -rook},
         {"r6k/1b6/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 0},
         {"5k2/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", 0},
-        {"4k3/8/8/3pP3/8/8/8/K3R3 w - d6 0 1", "e5d6", 100},
-        {"7k/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q", 800},
-        {"5r1k/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", -730, true},
-        {"5rnk/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", -400, true},
-        {"k7/8/8/2q5/8/7n/6PP/5R1K b - - 0 1", "c5g1", -730, true},
+        {"4k3/8/8/3pP3/8/8/8/K3R3 w - d6 0 1", "e5d6", pawn},
+        {"7k/P7/8/8/8/8/8/4K3 w - - 0 1", "a7a8q", queen - pawn},
+        {"5r1k/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", rook - queen - knight, true},
+        {"5rnk/6pp/7N/8/2Q5/8/8/K7 w - - 0 1", "c4g8", rook - queen, true},
+        {"k7/8/8/2q5/8/7n/6PP/5R1K b - - 0 1", "c5g1", rook - queen - knight, true},
     };
     for (const auto& fixture : fixtures) {
         auto pos = parseFEN(fixture.fen);

@@ -6,7 +6,10 @@ conclusions.
 
 ## Working baseline and evidence
 
-Use `search-06-qs-delta500` as the working UCI baseline. It uses calibrated
+Use `search-07-pve` as the working UCI baseline. Its shared piece table
+is `185 / 760 / 760 / 1010 / 1497` for pawn, knight, bishop, rook and queen.
+See the [piece-value adoption record](experiments/nnue-piece-values.md#adoption).
+It inherits `search-06-qs-delta500` and its calibrated
 +500 quiescence delta pruning with checking captures, promotions and check
 evasions exempt. See the [delta adoption record](experiments/qs-delta500-adoption.md).
 It inherits `search-05-partial-root`, which selects the best
@@ -56,7 +59,8 @@ establishes safety or strength across all time controls.
 | `baseline/search-03-checking` | Earlier checkpoint with bounded check extensions |
 | `baseline/search-04-see-checks` | Earlier checkpoint with SEE-gated extensions |
 | `baseline/search-05-partial-root` | Earlier UCI baseline with partial-root results |
-| `baseline/search-06-qs-delta500` | Working UCI baseline with calibrated +500 quiescence delta pruning |
+| `baseline/search-06-qs-delta500` | Earlier UCI baseline with calibrated +500 quiescence delta pruning |
+| `baseline/search-07-pve` | Working UCI baseline with the equal-minor shared piece table |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 Create `exp/<idea>` from current `develop` when the experiment is specified.
@@ -75,6 +79,11 @@ consumed by `scripts/prepare_search_match.py`. The older baseline profiles recor
 Margin arrays list depths
 1–5: the leading zero in `[0,40,158,488,754]` is intentional, not a depth-zero
 placeholder. The frozen network is selected by SHA-256, not a mutable alias.
+
+The `piece_values` field identifies a supported compiled table in pawn,
+knight, bishop, rook and queen order. Omission selects the classic pre-pve
+table for existing profiles. Local timed preparations can compare different
+tables. A cloud selfplay executable uses one compiled table for both players.
 
 Fresh experiments can use the adopted defaults and override the settings
 under test. Match preparation still records the full effective configuration.

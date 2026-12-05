@@ -12,10 +12,11 @@ Small chess engine project with:
 
 Use [search-experiments.md](search-experiments.md) for the shared `develop`
 branch, short-lived `exp/*` topics, immutable baseline tags and explicit search
-profiles. Ordinary UCI builds from `develop` use `search-06-qs-delta500` with
+profiles. Ordinary UCI builds from `develop` use `search-07-pve` with
 partial-root results, non-negative-SEE check extensions below the root, frontier
 QS checks, embedded g4t4, log-quiet LMR, PV-before, spsa150b futility, legacy
-NMP, RFP off, and calibrated +500 quiescence delta pruning. `SearchTrace` is
+NMP, RFP off, calibrated +500 quiescence delta pruning, and the shared
+piece table `185 / 760 / 760 / 1010 / 1497`. `SearchTrace` is
 available and defaults to off.
 Agent rules are in `AGENTS.md`.
 

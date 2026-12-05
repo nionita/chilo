@@ -18,7 +18,8 @@ from sample_piece_value_roots import SAMPLE_SCHEMA, fresh_output, write_json, wr
 
 PIECES = "PNBRQ"
 TRADES = (("B", "N"), ("R", "NP"), ("R", "BPP"), ("Q", "RB"), ("Q", "RNP"), ("Q", "RR"))
-DEVELOP = (100, 330, 330, 500, 900)
+DEVELOP = (185, 760, 760, 1010, 1497)
+CLASSIC = (100, 330, 330, 500, 900)
 EARLIER_SEE = (100, 350, 350, 550, 1050)
 TAIL_THRESHOLD = 1390
 BOOTSTRAP_REPLICATES = 500
@@ -217,7 +218,7 @@ def build_summary(groups, seed):
     candidate = None
     missing = [piece for piece in PIECES if piece not in central
                or central[piece]["observations"] < 100 or central[piece]["games"] < 20]
-    tables = {"develop": DEVELOP, "earlier_see": EARLIER_SEE}
+    tables = {"develop": DEVELOP, "classic": CLASSIC, "earlier_see": EARLIER_SEE}
     if not missing:
         candidate = tuple(round(central[piece]["median"]) for piece in PIECES)
         tables["nnue_candidate"] = candidate
