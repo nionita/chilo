@@ -213,7 +213,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--min-learning-rate", type=float, default=0.0,
                         help="Final learning rate for --lr-schedule cosine.")
     parser.add_argument("-w", "--weight-decay", type=float, default=DEFAULT_WEIGHT_DECAY)
-    parser.add_argument("-s", "--score-scale", type=float, default=600.0)
+    parser.add_argument("-s", "--score-scale", type=float, default=600.0,
+                        help="Default for both training score scales (600 unless specified).")
+    parser.add_argument("--target-score-scale", type=float, default=None,
+                        help="Scale for tanh of the teacher score. Defaults to --score-scale.")
+    parser.add_argument("--prediction-score-scale", type=float, default=None,
+                        help="Scale for tanh of the raw NNUE prediction. Defaults to --score-scale.")
     parser.add_argument("-r", "--result-weight", type=float, default=0.25)
     parser.add_argument("--seed", type=int, default=None, help="Training RNG seed. Defaults to a time/process-derived seed.")
     parser.add_argument("-D", "--device", default="auto", help="Training device: auto, cpu, cuda, or another torch device string.")
@@ -291,6 +296,24 @@ def resolve_tensorboard_dir(output_dir: Path, tensorboard_dir: str | None) -> st
 
 def main() -> int:
     args = parse_args()
+    for flag, scale in (
+        ("--score-scale", args.score_scale),
+        ("--target-score-scale", args.target_score_scale),
+        ("--prediction-score-scale", args.prediction_score_scale),
+    ):
+        if scale is not None and (not math.isfinite(scale) or scale <= 0):
+            raise SystemExit(f"{flag} must be finite and positive.")
+    target_score_scale = args.score_scale if args.target_score_scale is None else args.target_score_scale
+    prediction_score_scale = (
+        args.score_scale if args.prediction_score_scale is None else args.prediction_score_scale
+    )
+    score_scale_metadata = {
+        "target_score_scale": target_score_scale,
+        "prediction_score_scale": prediction_score_scale,
+    }
+    if target_score_scale == prediction_score_scale:
+        score_scale_metadata["score_scale"] = target_score_scale
+
     if args.shuffle_buffer_size <= 0:
         raise SystemExit("--shuffle-buffer-size must be positive.")
     if args.num_workers is not None and args.num_workers < 0:
@@ -390,11 +413,11 @@ def main() -> int:
         )
 
     def bounded_target(score_tensor, result_tensor):
-        score_target = torch.tanh(score_tensor / args.score_scale)
+        score_target = torch.tanh(score_tensor / target_score_scale)
         return (1.0 - args.result_weight) * score_target + args.result_weight * result_tensor
 
     def target_loss(pred_cp, score_tensor, result_tensor):
-        pred = torch.tanh(pred_cp / args.score_scale)
+        pred = torch.tanh(pred_cp / prediction_score_scale)
         target = bounded_target(score_tensor, result_tensor)
         return torch.mean((pred - target) ** 2)
 
@@ -593,6 +616,8 @@ def main() -> int:
     resolved_tensorboard_dir = resolve_tensorboard_dir(output_dir, args.tensorboard_dir)
     tensorboard_writer = load_summary_writer(resolved_tensorboard_dir) if resolved_tensorboard_dir else None
 
+    print(f"target_score_scale={target_score_scale:g} prediction_score_scale={prediction_score_scale:g}")
+
     best_val_loss = None
     history = []
     try:
@@ -787,7 +812,7 @@ def main() -> int:
                     "lr_gamma": args.lr_gamma,
                     "min_learning_rate": args.min_learning_rate,
                     "weight_decay": args.weight_decay,
-                    "score_scale": args.score_scale,
+                    **score_scale_metadata,
                     "result_weight": args.result_weight,
                     "seed": resolved_seed,
                     "requested_device": requested_device,
@@ -834,7 +859,7 @@ def main() -> int:
         "lr_gamma": args.lr_gamma,
         "min_learning_rate": args.min_learning_rate,
         "weight_decay": args.weight_decay,
-        "score_scale": args.score_scale,
+        **score_scale_metadata,
         "result_weight": args.result_weight,
         "seed": resolved_seed,
         "requested_device": requested_device,

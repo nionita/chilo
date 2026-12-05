@@ -55,7 +55,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--lr-gamma", type=float, default=0.5)
     parser.add_argument("--min-learning-rate", type=float, default=0.0)
     parser.add_argument("--weight-decay", type=float, default=0.0)
-    parser.add_argument("--score-scale", type=float, default=600.0)
+    parser.add_argument("--score-scale", type=float, default=600.0,
+                        help="Default for both training score scales (600 unless specified).")
+    parser.add_argument("--target-score-scale", type=float, default=None,
+                        help="Override the training teacher-score scale.")
+    parser.add_argument("--prediction-score-scale", type=float, default=None,
+                        help="Override the training NNUE prediction scale.")
     parser.add_argument("--result-weight", type=float, default=0.25)
     parser.add_argument("--device", default="auto")
     parser.add_argument(
@@ -238,6 +243,10 @@ def main() -> int:
             "--report-batches",
             str(args.report_batches),
         ]
+        if args.target_score_scale is not None:
+            train_cmd.extend(["--target-score-scale", str(args.target_score_scale)])
+        if args.prediction_score_scale is not None:
+            train_cmd.extend(["--prediction-score-scale", str(args.prediction_score_scale)])
         if args.hidden_size > 0:
             train_cmd.extend(["--hidden-size", str(args.hidden_size)])
         if args.hidden2_size > 0:
