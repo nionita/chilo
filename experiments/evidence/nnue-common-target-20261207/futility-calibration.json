@@ -1,0 +1,497 @@
+{
+  "weights_sha256": {
+    "g4t1": "51ee64101ee3d85f69eb0948f4caa8be6d90115abdb909d82767ffb4a53ccd90",
+    "g4t4": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "g4-96-12": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c",
+    "g4-96-12-r70": "d120aeca1bcdfc1eca37fec835cafe7012ef04ab54ac82de8e83b1c2467b6b80"
+  },
+  "counts": {
+    "development": 55153,
+    "heldout": 18432,
+    "early": 27647,
+    "middle": 27506,
+    "g4t1_windows": 18385,
+    "g4t4_windows": 18385,
+    "g4-96-12_windows": 18383
+  },
+  "fits": {
+    "development": {
+      "fit_r60": [
+        0,
+        43,
+        152,
+        427,
+        666
+      ],
+      "fit_g4t1": [
+        0,
+        32,
+        153,
+        427,
+        665
+      ]
+    },
+    "heldout": {
+      "fit_r60": [
+        0,
+        40,
+        157,
+        423,
+        660
+      ],
+      "fit_g4t1": [
+        0,
+        32,
+        156,
+        421,
+        667
+      ]
+    },
+    "early": {
+      "fit_r60": [
+        0,
+        42,
+        155,
+        417,
+        647
+      ],
+      "fit_g4t1": [
+        0,
+        32,
+        149,
+        402,
+        630
+      ]
+    },
+    "middle": {
+      "fit_r60": [
+        0,
+        43,
+        150,
+        444,
+        680
+      ],
+      "fit_g4t1": [
+        0,
+        32,
+        155,
+        455,
+        701
+      ]
+    },
+    "g4t1_windows": {
+      "fit_r60": [
+        0,
+        43,
+        155,
+        434,
+        664
+      ],
+      "fit_g4t1": [
+        0,
+        28,
+        155,
+        430,
+        666
+      ]
+    },
+    "g4t4_windows": {
+      "fit_r60": [
+        0,
+        42,
+        148,
+        426,
+        670
+      ],
+      "fit_g4t1": [
+        0,
+        33,
+        153,
+        427,
+        659
+      ]
+    },
+    "g4-96-12_windows": {
+      "fit_r60": [
+        0,
+        42,
+        153,
+        419,
+        656
+      ],
+      "fit_g4t1": [
+        0,
+        36,
+        149,
+        430,
+        670
+      ]
+    }
+  },
+  "coverage": {
+    "development": {
+      "1": {
+        "windows": 34356,
+        "cuts": {
+          "g4t1_original": 24641,
+          "r60_current": 22959,
+          "r70_inherited": 21841,
+          "fit_r60": 21841,
+          "fit_g4t1": 21841
+        }
+      },
+      "2": {
+        "windows": 12998,
+        "cuts": {
+          "g4t1_original": 7366,
+          "r60_current": 6687,
+          "r70_inherited": 6852,
+          "fit_r60": 6660,
+          "fit_g4t1": 7378
+        }
+      },
+      "3": {
+        "windows": 6212,
+        "cuts": {
+          "g4t1_original": 1802,
+          "r60_current": 1804,
+          "r70_inherited": 1922,
+          "fit_r60": 1815,
+          "fit_g4t1": 1793
+        }
+      },
+      "4": {
+        "windows": 1089,
+        "cuts": {
+          "g4t1_original": 751,
+          "r60_current": 754,
+          "r70_inherited": 810,
+          "fit_r60": 752,
+          "fit_g4t1": 752
+        }
+      },
+      "5": {
+        "windows": 498,
+        "cuts": {
+          "g4t1_original": 275,
+          "r60_current": 273,
+          "r70_inherited": 352,
+          "fit_r60": 272,
+          "fit_g4t1": 275
+        }
+      }
+    },
+    "heldout": {
+      "1": {
+        "windows": 11431,
+        "cuts": {
+          "g4t1_original": 8117,
+          "r60_current": 7529,
+          "r70_inherited": 7154,
+          "fit_r60": 7154,
+          "fit_g4t1": 7154
+        }
+      },
+      "2": {
+        "windows": 4401,
+        "cuts": {
+          "g4t1_original": 2391,
+          "r60_current": 2202,
+          "r70_inherited": 2212,
+          "fit_r60": 2148,
+          "fit_g4t1": 2403
+        }
+      },
+      "3": {
+        "windows": 2109,
+        "cuts": {
+          "g4t1_original": 633,
+          "r60_current": 625,
+          "r70_inherited": 687,
+          "fit_r60": 658,
+          "fit_g4t1": 652
+        }
+      },
+      "4": {
+        "windows": 343,
+        "cuts": {
+          "g4t1_original": 221,
+          "r60_current": 218,
+          "r70_inherited": 243,
+          "fit_r60": 214,
+          "fit_g4t1": 214
+        }
+      },
+      "5": {
+        "windows": 148,
+        "cuts": {
+          "g4t1_original": 70,
+          "r60_current": 73,
+          "r70_inherited": 89,
+          "fit_r60": 71,
+          "fit_g4t1": 71
+        }
+      }
+    },
+    "early": {
+      "1": {
+        "windows": 17410,
+        "cuts": {
+          "g4t1_original": 13134,
+          "r60_current": 11903,
+          "r70_inherited": 11289,
+          "fit_r60": 11289,
+          "fit_g4t1": 11289
+        }
+      },
+      "2": {
+        "windows": 6444,
+        "cuts": {
+          "g4t1_original": 3474,
+          "r60_current": 3058,
+          "r70_inherited": 3150,
+          "fit_r60": 3028,
+          "fit_g4t1": 3484
+        }
+      },
+      "3": {
+        "windows": 3061,
+        "cuts": {
+          "g4t1_original": 657,
+          "r60_current": 611,
+          "r70_inherited": 686,
+          "fit_r60": 642,
+          "fit_g4t1": 631
+        }
+      },
+      "4": {
+        "windows": 521,
+        "cuts": {
+          "g4t1_original": 403,
+          "r60_current": 382,
+          "r70_inherited": 394,
+          "fit_r60": 363,
+          "fit_g4t1": 363
+        }
+      },
+      "5": {
+        "windows": 211,
+        "cuts": {
+          "g4t1_original": 110,
+          "r60_current": 88,
+          "r70_inherited": 119,
+          "fit_r60": 72,
+          "fit_g4t1": 72
+        }
+      }
+    },
+    "middle": {
+      "1": {
+        "windows": 16946,
+        "cuts": {
+          "g4t1_original": 11507,
+          "r60_current": 11056,
+          "r70_inherited": 10552,
+          "fit_r60": 10552,
+          "fit_g4t1": 10552
+        }
+      },
+      "2": {
+        "windows": 6554,
+        "cuts": {
+          "g4t1_original": 3892,
+          "r60_current": 3629,
+          "r70_inherited": 3702,
+          "fit_r60": 3632,
+          "fit_g4t1": 3894
+        }
+      },
+      "3": {
+        "windows": 3151,
+        "cuts": {
+          "g4t1_original": 1145,
+          "r60_current": 1193,
+          "r70_inherited": 1236,
+          "fit_r60": 1173,
+          "fit_g4t1": 1162
+        }
+      },
+      "4": {
+        "windows": 568,
+        "cuts": {
+          "g4t1_original": 348,
+          "r60_current": 372,
+          "r70_inherited": 416,
+          "fit_r60": 389,
+          "fit_g4t1": 389
+        }
+      },
+      "5": {
+        "windows": 287,
+        "cuts": {
+          "g4t1_original": 165,
+          "r60_current": 185,
+          "r70_inherited": 233,
+          "fit_r60": 200,
+          "fit_g4t1": 203
+        }
+      }
+    },
+    "g4t1_windows": {
+      "1": {
+        "windows": 11309,
+        "cuts": {
+          "g4t1_original": 8874,
+          "r60_current": 7249,
+          "r70_inherited": 7155,
+          "fit_r60": 7155,
+          "fit_g4t1": 7155
+        }
+      },
+      "2": {
+        "windows": 4383,
+        "cuts": {
+          "g4t1_original": 2579,
+          "r60_current": 2223,
+          "r70_inherited": 2304,
+          "fit_r60": 2232,
+          "fit_g4t1": 2476
+        }
+      },
+      "3": {
+        "windows": 2180,
+        "cuts": {
+          "g4t1_original": 605,
+          "r60_current": 605,
+          "r70_inherited": 658,
+          "fit_r60": 623,
+          "fit_g4t1": 619
+        }
+      },
+      "4": {
+        "windows": 335,
+        "cuts": {
+          "g4t1_original": 213,
+          "r60_current": 205,
+          "r70_inherited": 231,
+          "fit_r60": 214,
+          "fit_g4t1": 214
+        }
+      },
+      "5": {
+        "windows": 178,
+        "cuts": {
+          "g4t1_original": 73,
+          "r60_current": 74,
+          "r70_inherited": 99,
+          "fit_r60": 73,
+          "fit_g4t1": 75
+        }
+      }
+    },
+    "g4t4_windows": {
+      "1": {
+        "windows": 11487,
+        "cuts": {
+          "g4t1_original": 7958,
+          "r60_current": 7410,
+          "r70_inherited": 7333,
+          "fit_r60": 7333,
+          "fit_g4t1": 7333
+        }
+      },
+      "2": {
+        "windows": 4315,
+        "cuts": {
+          "g4t1_original": 2424,
+          "r60_current": 2227,
+          "r70_inherited": 2269,
+          "fit_r60": 2199,
+          "fit_g4t1": 2446
+        }
+      },
+      "3": {
+        "windows": 2126,
+        "cuts": {
+          "g4t1_original": 609,
+          "r60_current": 635,
+          "r70_inherited": 652,
+          "fit_r60": 620,
+          "fit_g4t1": 606
+        }
+      },
+      "4": {
+        "windows": 293,
+        "cuts": {
+          "g4t1_original": 156,
+          "r60_current": 157,
+          "r70_inherited": 177,
+          "fit_r60": 153,
+          "fit_g4t1": 153
+        }
+      },
+      "5": {
+        "windows": 164,
+        "cuts": {
+          "g4t1_original": 74,
+          "r60_current": 66,
+          "r70_inherited": 106,
+          "fit_r60": 70,
+          "fit_g4t1": 71
+        }
+      }
+    },
+    "g4-96-12_windows": {
+      "1": {
+        "windows": 11560,
+        "cuts": {
+          "g4t1_original": 7809,
+          "r60_current": 8300,
+          "r70_inherited": 7353,
+          "fit_r60": 7353,
+          "fit_g4t1": 7353
+        }
+      },
+      "2": {
+        "windows": 4300,
+        "cuts": {
+          "g4t1_original": 2363,
+          "r60_current": 2237,
+          "r70_inherited": 2279,
+          "fit_r60": 2229,
+          "fit_g4t1": 2456
+        }
+      },
+      "3": {
+        "windows": 1906,
+        "cuts": {
+          "g4t1_original": 588,
+          "r60_current": 564,
+          "r70_inherited": 612,
+          "fit_r60": 572,
+          "fit_g4t1": 568
+        }
+      },
+      "4": {
+        "windows": 461,
+        "cuts": {
+          "g4t1_original": 382,
+          "r60_current": 392,
+          "r70_inherited": 402,
+          "fit_r60": 385,
+          "fit_g4t1": 385
+        }
+      },
+      "5": {
+        "windows": 156,
+        "cuts": {
+          "g4t1_original": 128,
+          "r60_current": 133,
+          "r70_inherited": 147,
+          "fit_r60": 129,
+          "fit_g4t1": 129
+        }
+      }
+    }
+  }
+}

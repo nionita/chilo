@@ -1,0 +1,94 @@
+{
+  "prediction_scale": 600,
+  "units": "RMSE in [-1,1] target space",
+  "inputs": {
+    "/home/nicu/Sources/chilo/build/g4-nnue-common-targets-20261207/g4-smoke-labels.csv": "5c7b67bfaba1b3e31de30e18b9bedc3de85860a5feb2b9a3f357c3dc0750bfc6",
+    "/home/nicu/Sources/chilo/build/g4-nnue-common-targets-20261207/later-game-outcomes.csv": "8541827930bd968b6648ac51614d4f20ad2aa5ed24d46dd031fba0934b116eb7",
+    "/home/nicu/Sources/chilo/build/chilo-piece-values-evidence-20261205/release/eval_fen": "a0912071aa90af5ecd17ac6833f97fc9857af37e59a1633255c86d3f517b506e",
+    "/home/nicu/fastchess/matches/pve-vs-pv0-10plus01-1450pairs-20261204/games.pgn": "55c1f9a6b527454747a742ac4c7fd85fd38e17865fdedacca7ef5559fd4e6202"
+  },
+  "nets": {
+    "g4t4": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/g4t4.bin",
+      "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e"
+    },
+    "g4-96-12": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/g496.bin",
+      "sha256": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c"
+    },
+    "g4-96-12-r70": {
+      "path": "/home/nicu/Sources/chilo/build/g4-96-12-r70/g4-96-12-r70.bin",
+      "sha256": "d120aeca1bcdfc1eca37fec835cafe7012ef04ab54ac82de8e83b1c2467b6b80"
+    }
+  },
+  "counts": {
+    "g4_smoke": {
+      "all": 8192,
+      "abs_teacher_le_300": 5036
+    },
+    "later_game_outcomes": {
+      "all": 2871
+    }
+  },
+  "results": {
+    "g4_smoke": {
+      "all": {
+        "g4t4": {
+          "outcome": 0.6115921667508872,
+          "teacher_600": 0.10901763000563966,
+          "teacher_900": 0.19129125199636832
+        },
+        "g4-96-12": {
+          "outcome": 0.6149479190872029,
+          "teacher_600": 0.08846397146001968,
+          "teacher_900": 0.1570070391848612
+        },
+        "g4-96-12-r70": {
+          "outcome": 0.6130009866116464,
+          "teacher_600": 0.11337004719914065,
+          "teacher_900": 0.1869073378606056
+        }
+      },
+      "abs_teacher_le_300": {
+        "g4t4": {
+          "outcome": 0.7506278340133482,
+          "teacher_600": 0.10987874778209133,
+          "teacher_900": 0.15456067008790364
+        },
+        "g4-96-12": {
+          "outcome": 0.7492048165318961,
+          "teacher_600": 0.09996191683371669,
+          "teacher_900": 0.13661059918079635
+        },
+        "g4-96-12-r70": {
+          "outcome": 0.7490558273429266,
+          "teacher_600": 0.1248514441357447,
+          "teacher_900": 0.16435713048172368
+        }
+      }
+    },
+    "later_game_outcomes": {
+      "all": {
+        "g4t4": {
+          "outcome": 0.6896953280512687
+        },
+        "g4-96-12": {
+          "outcome": 0.6843666857684496
+        },
+        "g4-96-12-r70": {
+          "outcome": 0.6853931736204146
+        }
+      },
+      "new_minus_g4t4_outcome_rmse_ci95": [
+        -0.007993053802238345,
+        -0.002606801797879038
+      ],
+      "added_net_minus_g4_96_12_outcome_rmse_ci95": {
+        "g4-96-12-r70": [
+          -0.0015797761677159988,
+          0.003689152722421639
+        ]
+      }
+    }
+  }
+}

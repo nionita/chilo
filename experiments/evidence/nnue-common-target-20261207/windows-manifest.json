@@ -1,0 +1,33 @@
+{
+  "schema": "chilo.futility_transfer_windows.v1",
+  "source_commit": "538d147913cd2ff41d42fb630dfbdec3278a6b99",
+  "search_node_limit": 200000,
+  "window_radius": 160,
+  "original_sources": {
+    "/home/nicu/Sources/chilo/.worktrees/g4-96-12-match/build/g4-96-12-futility-audit-20261206/scan-summary.json": "b4774adc686b8a8fb19357ffaa5c763f079e4640f080e58a58e65ead33abcb0e",
+    "/home/nicu/Sources/chilo/.worktrees/g4-96-12-match/build/g4-96-12-futility-audit-expanded-20261206/scan-summary.json": "e0d9fb8a548be8630370aa50078a4b434c868672f3362e4de692700cd46e2f97",
+    "/home/nicu/Sources/chilo/.worktrees/g4-96-12-match/build/g4-futility-transfer-20261206/g4t1-trace-0.jsonl": "dac26079d17bbe08657c3bb55e43aed498a174cd759edbcbfc0fe2e5e7662d96",
+    "/home/nicu/Sources/chilo/.worktrees/g4-96-12-match/build/g4-futility-transfer-20261206/g4t1-trace-1.jsonl": "f2dd6f0d076d720b75488f2e7abacccfb813d7595f2bc162d3184d6e2eca35e9"
+  },
+  "origin_weight_hashes": {
+    "g4t1": "51ee64101ee3d85f69eb0948f4caa8be6d90115abdb909d82767ffb4a53ccd90",
+    "g4t4": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "g4-96-12": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c"
+  },
+  "files": {
+    "heldout-windows.jsonl.gz": {
+      "rows": 18432,
+      "opening_groups": 124,
+      "sha256": "e279b003105e107be4cdbe2ba2bf448763711c4e7a6776464787a980dd5dec5f"
+    },
+    "development-windows.jsonl.gz": {
+      "rows": 55153,
+      "opening_groups": 384,
+      "sha256": "23801d45087295ea27cb1d957b0ae160d5d5d8a826b5c38daff1e9c62cb3a7e3"
+    },
+    "roots.jsonl.gz": {
+      "rows": 512,
+      "sha256": "cd4155a2e421b708368fc5af09166866cec5a02642bf89186b437fbdd47cf7d6"
+    }
+  }
+}

@@ -4,6 +4,11 @@ This is the persistent record for futility-margin experiments. Ordinary builds
 use the adopted spsa150b margins `0,40,158,488,754` at depths 1–5. Proxy tuning
 selects SPRT candidates. Playing strength is measured in matches.
 
+For a new NNUE net, the [per-net margin transfer skill](skills/chilo-futility-margin-transfer/SKILL.md)
+fits a starting table on shared search windows and checks it on held-out
+positions. The [G4 comparison](experiments/nnue-common-target-comparison.md#proposed-070-versus-060-match)
+records the r70 fit, fixed-node checks, and match settings.
+
 ## Shared search workflow — 2026-11-14
 
 The operator-adopted provisional working profile is now logarithmic LMR with

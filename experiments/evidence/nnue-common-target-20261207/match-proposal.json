@@ -1,0 +1,121 @@
+{
+  "purpose": "Timed 0.70 versus 0.60 game-result weight, each with its own piece table and futility margins",
+  "status": "conditions proposed",
+  "source_commit": "538d147913cd2ff41d42fb630dfbdec3278a6b99",
+  "source_profile": "search-07-pve",
+  "control": {
+    "name": "g4-96-12",
+    "futility_margins": [
+      0,
+      40,
+      145,
+      408,
+      619
+    ],
+    "shared_piece_values": [
+      167,
+      597,
+      597,
+      789,
+      1286
+    ],
+    "weights": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/g496.bin",
+      "sha256": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c"
+    },
+    "binary": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/chilo-g496fut",
+      "sha256": "f4f1d379f2f6006df4d113615c74b709652213e1f368500fae70d38e8a602b96"
+    }
+  },
+  "candidate": {
+    "name": "g4-96-12-r70",
+    "futility_margins": [
+      0,
+      40,
+      152,
+      427,
+      666
+    ],
+    "shared_piece_values": [
+      184,
+      649,
+      649,
+      901,
+      1359
+    ],
+    "weights": {
+      "path": "/home/nicu/Sources/chilo/build/g4-96-12-r70/g4-96-12-r70.bin",
+      "sha256": "d120aeca1bcdfc1eca37fec835cafe7012ef04ab54ac82de8e83b1c2467b6b80"
+    },
+    "diagnostic_probe": {
+      "path": "/home/nicu/Sources/chilo/build/g4-96-12-r70/probe-r70",
+      "sha256": "19a29374bcd312d944720ca0b34f548c145e25e4afe032fdc5fa29499c280717"
+    },
+    "ordering": {
+      "safe": true,
+      "ranges": {
+        "preferred": [
+          1000000,
+          1000000
+        ],
+        "good_capture": [
+          900481,
+          914581
+        ],
+        "promotion": [
+          875649,
+          876359
+        ],
+        "first_killer": [
+          850000,
+          850000
+        ],
+        "second_killer": [
+          800000,
+          800000
+        ],
+        "quiet": [
+          200000,
+          230000
+        ],
+        "other_capture": [
+          100481,
+          114581
+        ],
+        "qs_capture": [
+          100481,
+          114581
+        ],
+        "qs_promotion": [
+          50649,
+          51359
+        ],
+        "qs_other": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "shared_search": {
+    "qs_delta_gain_table": "g4t4 fixed",
+    "qs_delta_margin": 500
+  },
+  "match": {
+    "time_control": "10+0.1",
+    "time_margin_ms": 50,
+    "threads_per_engine": 1,
+    "concurrent_games": 2,
+    "hash_mib": 24,
+    "tablebases": false,
+    "score_adjudication": false,
+    "opening_book": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/openings.epd",
+      "sha256": "36329bf1479dc3221d6b817684979ad139e28494189098c7ef123b4a22784963"
+    },
+    "opening_pairs_proposed": 1450,
+    "randomization": "fresh recorded fastchess seed, color-swapped pairs",
+    "estimated_duration": "about 12.5 hours from the previous 1450-pair run"
+  }
+}

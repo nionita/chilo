@@ -1,0 +1,97 @@
+{
+  "root_count": 128,
+  "node_limit": 200000,
+  "summary": {
+    "r60_current": {
+      "margins": [
+        0,
+        40,
+        145,
+        408,
+        619
+      ],
+      "completed_depth_mean": 8.2578125,
+      "futility_cuts_by_depth": [
+        8403144,
+        2869324,
+        1003979,
+        264012,
+        66263
+      ],
+      "different_best_moves_vs_inherited_r70": 55
+    },
+    "r70_inherited": {
+      "margins": [
+        0,
+        40,
+        145,
+        408,
+        619
+      ],
+      "completed_depth_mean": 8.2109375,
+      "futility_cuts_by_depth": [
+        8557497,
+        2966113,
+        1032259,
+        286150,
+        73976
+      ],
+      "different_best_moves_vs_inherited_r70": 0
+    },
+    "r70_full": {
+      "margins": [
+        0,
+        43,
+        152,
+        427,
+        666
+      ],
+      "completed_depth_mean": 8.1640625,
+      "futility_cuts_by_depth": [
+        8466604,
+        2911702,
+        1006232,
+        271930,
+        62674
+      ],
+      "different_best_moves_vs_inherited_r70": 11
+    },
+    "r70_keep_depth_2": {
+      "margins": [
+        0,
+        40,
+        152,
+        427,
+        666
+      ],
+      "completed_depth_mean": 8.203125,
+      "futility_cuts_by_depth": [
+        8535149,
+        2946303,
+        1014711,
+        275939,
+        64023
+      ],
+      "different_best_moves_vs_inherited_r70": 0
+    }
+  },
+  "changed_sampled_sites": 61,
+  "graded_sites": 46,
+  "reference_results": {
+    "2": {
+      "fails_to_raise_alpha_both_depths": 13,
+      "nets_disagree": 2
+    },
+    "3": {
+      "fails_to_raise_alpha_both_depths": 10,
+      "nets_disagree": 1
+    },
+    "4": {
+      "fails_to_raise_alpha_both_depths": 10
+    },
+    "5": {
+      "fails_to_raise_alpha_both_depths": 9,
+      "incomplete": 1
+    }
+  }
+}

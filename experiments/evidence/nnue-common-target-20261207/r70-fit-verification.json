@@ -1,0 +1,126 @@
+{
+  "schema": "chilo.futility_margin_transfer.v1",
+  "inputs": {
+    "development": {
+      "path": "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/futility/development-windows.jsonl.gz",
+      "sha256": "23801d45087295ea27cb1d957b0ae160d5d5d8a826b5c38daff1e9c62cb3a7e3"
+    },
+    "heldout": {
+      "path": "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/futility/heldout-windows.jsonl.gz",
+      "sha256": "e279b003105e107be4cdbe2ba2bf448763711c4e7a6776464787a980dd5dec5f"
+    },
+    "eval_fen": {
+      "path": "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/eval_fen",
+      "sha256": "a0912071aa90af5ecd17ac6833f97fc9857af37e59a1633255c86d3f517b506e"
+    },
+    "reference_weights": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/g496.bin",
+      "sha256": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c"
+    },
+    "candidate_weights": {
+      "path": "/home/nicu/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/g4-96-12-r70.bin",
+      "sha256": "d120aeca1bcdfc1eca37fec835cafe7012ef04ab54ac82de8e83b1c2467b6b80"
+    }
+  },
+  "reference_margins": [
+    0,
+    40,
+    145,
+    408,
+    619
+  ],
+  "fitted_margins": [
+    0,
+    43,
+    152,
+    427,
+    666
+  ],
+  "checked_margins": [
+    0,
+    40,
+    152,
+    427,
+    666
+  ],
+  "development": {
+    "opening_groups": 384,
+    "by_depth": {
+      "1": {
+        "windows": 34356,
+        "reference_cuts": 22959,
+        "candidate_inherited_cuts": 21841,
+        "candidate_fitted_cuts": 21841,
+        "candidate_checked_cuts": 21841
+      },
+      "2": {
+        "windows": 12998,
+        "reference_cuts": 6687,
+        "candidate_inherited_cuts": 6852,
+        "candidate_fitted_cuts": 6660,
+        "candidate_checked_cuts": 6852
+      },
+      "3": {
+        "windows": 6212,
+        "reference_cuts": 1804,
+        "candidate_inherited_cuts": 1922,
+        "candidate_fitted_cuts": 1815,
+        "candidate_checked_cuts": 1815
+      },
+      "4": {
+        "windows": 1089,
+        "reference_cuts": 754,
+        "candidate_inherited_cuts": 810,
+        "candidate_fitted_cuts": 752,
+        "candidate_checked_cuts": 752
+      },
+      "5": {
+        "windows": 498,
+        "reference_cuts": 273,
+        "candidate_inherited_cuts": 352,
+        "candidate_fitted_cuts": 272,
+        "candidate_checked_cuts": 272
+      }
+    }
+  },
+  "heldout": {
+    "opening_groups": 124,
+    "by_depth": {
+      "1": {
+        "windows": 11431,
+        "reference_cuts": 7529,
+        "candidate_inherited_cuts": 7154,
+        "candidate_fitted_cuts": 7154,
+        "candidate_checked_cuts": 7154
+      },
+      "2": {
+        "windows": 4401,
+        "reference_cuts": 2202,
+        "candidate_inherited_cuts": 2212,
+        "candidate_fitted_cuts": 2148,
+        "candidate_checked_cuts": 2212
+      },
+      "3": {
+        "windows": 2109,
+        "reference_cuts": 625,
+        "candidate_inherited_cuts": 687,
+        "candidate_fitted_cuts": 658,
+        "candidate_checked_cuts": 658
+      },
+      "4": {
+        "windows": 343,
+        "reference_cuts": 218,
+        "candidate_inherited_cuts": 243,
+        "candidate_fitted_cuts": 214,
+        "candidate_checked_cuts": 214
+      },
+      "5": {
+        "windows": 148,
+        "reference_cuts": 73,
+        "candidate_inherited_cuts": 89,
+        "candidate_fitted_cuts": 71,
+        "candidate_checked_cuts": 71
+      }
+    }
+  }
+}

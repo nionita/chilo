@@ -1,0 +1,174 @@
+# NNUE comparison on common targets
+
+Recorded on 2026-12-07. The two starting exports are `g4t4` and
+`g4-96-12` from the December 6 fastchess matches. Both trained with a game
+result weight of 0.60. The `g4-96-12-r70` follow-up repeats the 12-epoch
+g4-96-12 recipe with weight 0.70 and the same seed. The two training manifests
+record identical data paths, sample counts, scales, and other training
+parameters. For r70, the best and last checkpoints contain identical weights
+from epoch 12. The training loss was 0.163780 and validation loss was 0.164616
+under the 0.70 target. The runtime export matched the quantization-aware
+reference exactly across 2,048 local validation rows.
+
+## Method
+
+Evaluate the exact same FENs with each exported `.bin` through the same
+`eval_fen` executable. Use the evaluated side to move throughout. Convert
+each raw engine score with `tanh(score / 600)`. Report root mean squared
+error (RMSE) against each target separately on the `[-1, +1]` scale. Lower
+RMSE means closer agreement with that target.
+
+- **G4 teacher and result labels.** Use the first 4,096 labelled rows from
+  each of `chilo-alpha-7.csv` and `chilo-alpha-5.csv` in the local
+  `~/Tune/extract/2026/chilo-g4.tar.zst` archive, in archive order. The main
+  teacher target is `tanh(teacher_score / 900)`. Also calculate it at scale
+  600 to check sensitivity. Game results are `-1`, `0`, or `+1` from the
+  evaluated side to move. The near-equal subset uses the same fixed filter
+  for every net, `abs(teacher_score) <= 300`. The training and validation
+  memberships of these 8,192 rows are unverified.
+- **Later game results.** Use the finished pve versus pv0 match in
+  `~/fastchess/matches/pve-vs-pv0-10plus01-1450pairs-20261204/games.pgn`.
+  Sample one eligible position per game uniformly from plies 25 through 64
+  after the opening-book start, using `random.Random(20261207)` in PGN order.
+  There were eligible positions in 2,871 of the 2,900 games. Both players
+  used g4t4, so these labels reflect outcomes under those players. For the
+  uncertainty interval, resample whole color-swapped opening pairs and
+  recalculate the difference in RMSE over 20,000 draws.
+
+These errors use shared targets across exports. Each training run's logged
+loss uses its own target blend and can track progress within that run.
+
+## Results
+
+| Sample | Positions | Target | g4t4 RMSE | g4-96-12 RMSE | g4-96-12-r70 RMSE |
+|---|---:|---|---:|---:|---:|
+| G4, all | 8,192 | Teacher, scale 900 | 0.191291 | 0.157007 | 0.186907 |
+| G4, all | 8,192 | Teacher, scale 600 | 0.109018 | 0.088464 | 0.113370 |
+| G4, all | 8,192 | Game result | 0.611592 | 0.614948 | 0.613001 |
+| G4, near equal | 5,036 | Teacher, scale 900 | 0.154561 | 0.136611 | 0.164357 |
+| G4, near equal | 5,036 | Teacher, scale 600 | 0.109879 | 0.099962 | 0.124851 |
+| G4, near equal | 5,036 | Game result | 0.750628 | 0.749205 | 0.749056 |
+| Later games | 2,871 | Game result | 0.689695 | 0.684367 | 0.685393 |
+
+At teacher scale 900, g4-96-12's RMSE was 18% lower on the G4 sample as a
+whole and 12% lower near equality. The direction also held at scale 600.
+Outcome RMSE was slightly higher on the full G4 sample and lower on the
+later games. On the later games the RMSE difference, g4-96-12 minus g4t4,
+was -0.00533, with a paired 95% bootstrap interval of [-0.00799, -0.00261].
+
+Relative to g4-96-12, r70 had higher teacher error at both scales, including
+near equality. At scale 900 the error rose 19% overall and 20% near equality.
+Outcome error was slightly lower on the G4 sample. On the later games it
+rose by 0.00103, with a paired 95% bootstrap interval of [-0.00158, +0.00369].
+These samples show weaker teacher agreement with the 0.70 weight and an
+uncertain effect on outcome prediction.
+
+## Playing-strength context
+
+Each side used piece values measured from its own net. The two per-net
+margin matches used identical binaries, weights, margins, and source book,
+with independent opening seeds.
+
+| Time control | Futility margins | Games | g4-96-12 score | g4-96-12 Elo |
+|---|---|---:|---:|---:|
+| 10+0.1 | Shared | 1,100 | 53.32% | +23.09 ± 16.29 |
+| 10+0.1 | Per net | 2,900 | 51.53% | +10.67 ± 9.56 |
+| 60+1 | Per net | 390 | 56.41% | +44.79 ± 25.10 |
+
+The 60+1 match finished 135 wins, 170 draws, and 85 losses for g4-96-12.
+Its lead was 34.12 Elo larger than at 10+0.1 with the same binaries. A
+30,000-draw bootstrap over opening pairs, grouping the 10 shared opening
+positions across controls, gave a 95% interval of +7.41 to +60.95 Elo for
+the difference. The long-control match is archived in
+`~/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-60plus1-195pairs-20261207/`.
+
+The static errors and match results measure different properties, and the
+two training recipes differed beyond their teacher scales.
+
+## Proposed 0.70 versus 0.60 match
+
+| Net | Shared piece values P / N / B / R / Q | Futility margins at depths 1–5 |
+|---|---|---|
+| g4-96-12 | 167 / 597 / 597 / 789 / 1286 | 0 / 40 / 145 / 408 / 619 |
+| g4-96-12-r70 | 184 / 649 / 649 / 901 / 1359 | 0 / 40 / 152 / 427 / 666 |
+
+The r70 piece-value run reused the original 20,000 development positions,
+evaluator, and perturbation seed. All 133,800 single removals and 96,297
+balanced trades matched the 0.60 run by position and removed squares. The
+r70 single-removal medians near equality were 184 / 625 / 673 / 901 / 1359.
+Use the midpoint for knight and bishop to keep clean minor-piece exchanges
+at zero in SEE. The proposed table passes the ordering category bounds.
+The queen estimate follows the same removal convention as the 0.60 table
+and is provisional. About 94% of r70 queen removals in the common near-equal
+sample reached within 100 points of its output bound. The balanced
+queen-for-two-rooks trade had a median effect of +25 r70 units.
+
+Fit the futility margins to the 0.60 build's cut rates on 55,153 shared
+near-cutoff windows from 384 roots. The original g4t1 margins gave a
+secondary target. They agreed within two points at depths 3–5. The full
+0.60 fit yielded 0 / 43 / 152 / 427 / 666. At depth 2, the inherited
+margin of 40 matched the control rate more closely on the 128 held-out
+roots, so keep 40 for the match.
+
+At 200,000 nodes per held-out root, the proposed table reduced r70's
+depth-4 and depth-5 cuts by 5.6% relative to inheriting the 0.60 table,
+with the same best move on all 128 roots. Mean completed depth was 8.20
+versus 8.21. The full fit changed 11 moves and averaged 8.16. Deeper
+reference searches graded 46 affected cuts from the full fit. Both nets
+agreed that 42 moves stayed at or below alpha, and four checks were
+inconclusive. These checks support a starting table for a timed test.
+
+Use the same framework and the previous 0.60 binary. Use each net's
+shared piece values for SEE, move ordering, promotion gains, and the
+check-extension gate. Keep the existing g4t4 delta capture gains and
+the +500 delta margin on both sides. The proposed screen is 10+0.1,
+two concurrent single-thread games, 24 MiB hash, a 50 ms time margin,
+tablebases and score adjudication disabled, and 1,450 randomized
+color-swapped pairs. At the previous pace that is about 12.5 hours.
+
+The [match proposal](evidence/nnue-common-target-20261207/match-proposal.json)
+records the conditions and hashes. The committed evidence also includes the
+[piece measurement](evidence/nnue-common-target-20261207/piece-values-vs-r60.json),
+[calibration](evidence/nnue-common-target-20261207/futility-calibration.json), and
+[held-out replay](evidence/nnue-common-target-20261207/futility-replay.json).
+The [futility-margin transfer skill](../skills/chilo-futility-margin-transfer/SKILL.md)
+documents the general procedure. Its fitter reproduced the
+[original r70 cut counts](evidence/nnue-common-target-20261207/r70-fit-verification.json)
+from the archived windows.
+
+The timed match started on 2026-12-07 with opening seed `1926458747`.
+The receipt, PGN, and progress log are in
+`~/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/`.
+
+## Add the next export
+
+The [comparison CSV](evidence/nnue-common-target-20261207/comparison.csv) and
+[summary](evidence/nnue-common-target-20261207/summary.json) record metrics and
+hashes. The r60 and g4t4 weights are frozen in
+`~/fastchess/matches/g4-96-12-vs-g4t4-per-net-futility-10plus01-1450pairs-20261206/`.
+
+The local archive at `~/Tune/futility/nnue-margin-transfer-20261207/` contains
+the frozen common-target positions, search windows, root histories, and the
+matching evaluator. Verify the archive with `sha256sum --check SHA256SUMS`
+from that directory. The r70 training manifest and transfer receipt are in
+`r70-training/`. The receipt records the received hashes. A separate source
+digest was unavailable on FTP. The runtime r70 export is frozen beside the
+PGN in the r70 versus r60 match directory above.
+
+Reproduce the three-net table from the Chilo checkout with the same saved rows.
+
+```bash
+archive="$HOME/Tune/futility/nnue-margin-transfer-20261207"
+r70="$HOME/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/g4-96-12-r70.bin"
+OPENBLAS_NUM_THREADS=1 nice -n 15 .venv/bin/python "$archive/common-targets/compare.py" \
+  --add-net "g4-96-12-r70=$r70"
+```
+
+Pass another `--add-net NAME=FILE` to append its column to `comparison.csv`.
+The runner writes comparison outputs beside the script. Preserve the two
+input CSVs so subsequent exports are scored against identical rows and labels.
+
+| Frozen input | SHA-256 |
+|---|---|
+| `g4-smoke-labels.csv` | `5c7b67bfaba1b3e31de30e18b9bedc3de85860a5feb2b9a3f357c3dc0750bfc6` |
+| `later-game-outcomes.csv` | `8541827930bd968b6648ac51614d4f20ad2aa5ed24d46dd031fba0934b116eb7` |

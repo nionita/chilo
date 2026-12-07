@@ -1,0 +1,222 @@
+{
+  "schema": "chilo.piece_value_net_comparison.v1",
+  "inputs": {
+    "g4-96-12": {
+      "manifest": "/home/nicu/Sources/chilo/.worktrees/nnue-score-scales/build/g4-96-12-received-20261206/piece-values/manifest.json",
+      "manifest_sha256": "96759efbbaa03ded33608ae2dbf9bb3bf22aa8dca5ded4c5ffba239759554b98",
+      "measurement_sha256": "814d7a473b6f630e7ef3027f00d3f75585a2f0bd746210ff33825396060a63df",
+      "weights": {
+        "path": "/home/nicu/Sources/chilo/.worktrees/nnue-score-scales/build/g4-96-12-received-20261206/best.bin",
+        "sha256": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c"
+      },
+      "output_bounds": [
+        -1364,
+        1367
+      ]
+    },
+    "g4-96-12-r70": {
+      "manifest": "/home/nicu/Sources/chilo/build/g4-96-12-r70/piece-values/manifest.json",
+      "manifest_sha256": "33e225ab2f2201136a433e42ae8182588b756257959082f459d4a2442833b47e",
+      "measurement_sha256": "c270f4e23bad6af8f528f170e59b2460faf19bd8fa82d60efb9a1b3e72102409",
+      "weights": {
+        "path": "/home/nicu/Sources/chilo/build/g4-96-12-r70/g4-96-12-r70.bin",
+        "sha256": "d120aeca1bcdfc1eca37fec835cafe7012ef04ab54ac82de8e83b1c2467b6b80"
+      },
+      "output_bounds": [
+        -1363,
+        1383
+      ]
+    }
+  },
+  "input_contract": {
+    "development": "59f90aaad42e1dbed5ef935ca58ae1a46d3ed0480105f0cb1d339e4fa4b7061d",
+    "step3_roots": "12dc803552b46ff23bf7eaee7036f18be6779d4f9eef4083b8a8c735ddbdf203",
+    "eval_fen": "a0912071aa90af5ecd17ac6833f97fc9857af37e59a1633255c86d3f517b506e",
+    "seed": 20261204
+  },
+  "matched": {
+    "single": 133800,
+    "trade": 96297
+  },
+  "reference": "g4-96-12",
+  "common_abs_baseline_max": 300,
+  "tail_distance": 100,
+  "common_near_equal": {
+    "B": {
+      "observations": 19628,
+      "games": 5506,
+      "nets": {
+        "g4-96-12": {
+          "median": 616.0,
+          "median_paired_delta_vs_reference": 0.0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 673.0,
+          "median_paired_delta_vs_reference": 55.0,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "B:N": {
+      "observations": 14624,
+      "games": 4829,
+      "nets": {
+        "g4-96-12": {
+          "median": 52.0,
+          "median_paired_delta_vs_reference": 0.0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 56.0,
+          "median_paired_delta_vs_reference": 4.0,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "N": {
+      "observations": 17389,
+      "games": 5205,
+      "nets": {
+        "g4-96-12": {
+          "median": 578,
+          "median_paired_delta_vs_reference": 0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 625,
+          "median_paired_delta_vs_reference": 46,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "P": {
+      "observations": 28023,
+      "games": 6219,
+      "nets": {
+        "g4-96-12": {
+          "median": 166,
+          "median_paired_delta_vs_reference": 0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 184,
+          "median_paired_delta_vs_reference": 16,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "Q": {
+      "observations": 17167,
+      "games": 4531,
+      "nets": {
+        "g4-96-12": {
+          "median": 1286,
+          "median_paired_delta_vs_reference": 0,
+          "near_output_bound": 10941
+        },
+        "g4-96-12-r70": {
+          "median": 1359,
+          "median_paired_delta_vs_reference": 67,
+          "near_output_bound": 16131
+        }
+      }
+    },
+    "Q:RB": {
+      "observations": 13099,
+      "games": 4102,
+      "nets": {
+        "g4-96-12": {
+          "median": 294,
+          "median_paired_delta_vs_reference": 0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 315,
+          "median_paired_delta_vs_reference": 22,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "Q:RNP": {
+      "observations": 12266,
+      "games": 4009,
+      "nets": {
+        "g4-96-12": {
+          "median": 186.0,
+          "median_paired_delta_vs_reference": 0.0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 203.0,
+          "median_paired_delta_vs_reference": 18.0,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "Q:RR": {
+      "observations": 12796,
+      "games": 3937,
+      "nets": {
+        "g4-96-12": {
+          "median": 14.0,
+          "median_paired_delta_vs_reference": 0.0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 25.0,
+          "median_paired_delta_vs_reference": 12.0,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "R": {
+      "observations": 25473,
+      "games": 5967,
+      "nets": {
+        "g4-96-12": {
+          "median": 789,
+          "median_paired_delta_vs_reference": 0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 901,
+          "median_paired_delta_vs_reference": 109,
+          "near_output_bound": 116
+        }
+      }
+    },
+    "R:BPP": {
+      "observations": 17638,
+      "games": 5226,
+      "nets": {
+        "g4-96-12": {
+          "median": -68.0,
+          "median_paired_delta_vs_reference": 0.0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": -67.0,
+          "median_paired_delta_vs_reference": 1.0,
+          "near_output_bound": 0
+        }
+      }
+    },
+    "R:NP": {
+      "observations": 16185,
+      "games": 5003,
+      "nets": {
+        "g4-96-12": {
+          "median": 152,
+          "median_paired_delta_vs_reference": 0,
+          "near_output_bound": 0
+        },
+        "g4-96-12-r70": {
+          "median": 165,
+          "median_paired_delta_vs_reference": 16,
+          "near_output_bound": 0
+        }
+      }
+    }
+  }
+}
