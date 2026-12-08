@@ -136,8 +136,17 @@ documents the general procedure. Its fitter reproduced the
 [original r70 cut counts](evidence/nnue-common-target-20261207/r70-fit-verification.json)
 from the archived windows.
 
-The timed match started on 2026-12-07 with opening seed `1926458747`.
-The receipt, PGN, and progress log are in
+The timed match finished on 2026-12-08 after 12h 22m 27s with opening seed
+`1926458747`. All 1,450 pairs completed normally. At 10+0.1, r70 scored
+50.43% with 892 wins, 1,141 draws, and 867 losses. Fastchess reported
++3.00 ± 9.82 Elo, or a 95% interval of -6.82 to +12.82 Elo.
+The paired outcomes were `[122, 357, 483, 350, 138]`.
+
+r70 had a small positive point estimate. The interval includes both a small
+loss and a gain at this time control, so the playing-strength result is
+inconclusive.
+
+The receipt, PGN, and final match log are in
 `~/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/`.
 
 ## Add the next export
