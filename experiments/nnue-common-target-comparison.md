@@ -85,6 +85,25 @@ the difference. The long-control match is archived in
 The static errors and match results measure different properties, and the
 two training recipes differed beyond their teacher scales.
 
+### Barbarossa benchmark at 60+1
+
+On 2026-12-08, the same g4-96-12 build scored 41.25% against the frozen
+Barbarossa 0.9.0-r90e binary. All 40 color-swapped pairs completed normally
+in 2h 50m 51s. Chilo scored 20 wins, 26 draws, and 34 losses, or
+−61.43 ± 66.04 Elo. Both engines used 24 MiB hash, one thread per engine,
+and two games in parallel. Tablebases and score adjudication were disabled.
+The [match log](/home/nicu/fastchess/matches/g4-96-12-vs-barbarossa-r90e-60plus1-40pairs-20261208/launcher.log)
+and its accompanying receipt pin the binaries and opening seed `1256787697`.
+
+Against the same Barbarossa binary, the November 22 `5bc25d0` Chilo run
+scored 37.38% over 400 games at 60+1 with 64 MiB hash and Chilo-only Syzygy.
+The Elo point estimate improved by 28.23. A 30,000-draw opening-pair
+bootstrap grouped the one shared opening and gave a 95% interval of
+−44.5 to +99.1 Elo for the difference. The November 30 s35nd/Adjusted run
+with 24 MiB hash and tablebases disabled scored 30.00% over 60 games.
+These are comparisons of complete engine configurations across different
+opening samples.
+
 ## Proposed 0.70 versus 0.60 match
 
 | Net | Shared piece values P / N / B / R / Q | Futility margins at depths 1–5 |
