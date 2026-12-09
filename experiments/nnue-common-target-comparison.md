@@ -40,15 +40,15 @@ loss uses its own target blend and can track progress within that run.
 
 ## Results
 
-| Sample | Positions | Target | g4t4 RMSE | g4-96-12 RMSE | g4-96-12-r70 RMSE |
-|---|---:|---|---:|---:|---:|
-| G4, all | 8,192 | Teacher, scale 900 | 0.191291 | 0.157007 | 0.186907 |
-| G4, all | 8,192 | Teacher, scale 600 | 0.109018 | 0.088464 | 0.113370 |
-| G4, all | 8,192 | Game result | 0.611592 | 0.614948 | 0.613001 |
-| G4, near equal | 5,036 | Teacher, scale 900 | 0.154561 | 0.136611 | 0.164357 |
-| G4, near equal | 5,036 | Teacher, scale 600 | 0.109879 | 0.099962 | 0.124851 |
-| G4, near equal | 5,036 | Game result | 0.750628 | 0.749205 | 0.749056 |
-| Later games | 2,871 | Game result | 0.689695 | 0.684367 | 0.685393 |
+| Sample | Positions | Target | g4t4 RMSE | g4-96-12 RMSE | g4-96-12-r70 RMSE | g4-126-12 RMSE |
+|---|---:|---|---:|---:|---:|---:|
+| G4, all | 8,192 | Teacher, scale 900 | 0.191291 | 0.157007 | 0.186907 | 0.136524 |
+| G4, all | 8,192 | Teacher, scale 600 | 0.109018 | 0.088464 | 0.113370 | 0.086626 |
+| G4, all | 8,192 | Game result | 0.611592 | 0.614948 | 0.613001 | 0.617643 |
+| G4, near equal | 5,036 | Teacher, scale 900 | 0.154561 | 0.136611 | 0.164357 | 0.127703 |
+| G4, near equal | 5,036 | Teacher, scale 600 | 0.109879 | 0.099962 | 0.124851 | 0.098721 |
+| G4, near equal | 5,036 | Game result | 0.750628 | 0.749205 | 0.749056 | 0.748030 |
+| Later games | 2,871 | Game result | 0.689695 | 0.684367 | 0.685393 | 0.681350 |
 
 At teacher scale 900, g4-96-12's RMSE was 18% lower on the G4 sample as a
 whole and 12% lower near equality. The direction also held at scale 600.
@@ -62,6 +62,37 @@ Outcome error was slightly lower on the G4 sample. On the later games it
 rose by 0.00103, with a paired 95% bootstrap interval of [-0.00158, +0.00369].
 These samples show weaker teacher agreement with the 0.70 weight and an
 uncertain effect on outcome prediction.
+
+### g4-126-12 teacher-scale follow-up
+
+The December 9 `g4-126-12` run changed the teacher scale from 900 to 1200.
+The manifests record the same dataset path and counts, seed, 600 prediction
+scale, 0.60 result weight, and 12-epoch cosine schedule. Both checkpoints
+contain the same epoch-12 weights. Its training loss was 0.120529 and its
+validation loss was 0.121121 under the 1200 target. Export parity was exact
+on 2,048 local rows against the quantization-aware reference.
+
+Against the fixed scale-900 teacher target, g4-126-12's RMSE fell 13.0%
+overall and 6.5% near equality relative to g4-96-12. Its game-result RMSE
+rose slightly on the full G4 sample and improved on the later games. On the
+later games the difference was −0.00302, with a paired 95% bootstrap
+interval of −0.00530 to −0.00068. Both players in that sample used g4t4.
+
+The [score-range check](evidence/nnue-common-target-20261207/queen-score-comparison.json)
+used the same 20,000 saved positions. The learned output bounds narrowed
+from −1364/+1367 to −1255/+1254. Exact bound hits fell from 145 to 75 across
+all positions and from 128 to 66 on the 1,064 positions with unequal queens.
+On the 128 unequal-queen positions that reached a g4-96-12 bound,
+g4-126-12 emitted 40 distinct scores, with 66 positions still at an output
+bound. The number of distinct scores on all 20,000 positions fell from 1,881
+to 1,742.
+
+On the existing 96-position queen-imbalance reference set, g4-126-12 broke
+more ties and disagreed more often with the deeper search's mate-category
+ordering. Its comparisons were 366 agreements, 167 reversals, and 43 ties
+against 338, 83, and 155 for g4-96-12. This is a targeted sample selected
+at the older g4t4 bounds. It gives mixed evidence about the accuracy of the
+extra distinctions.
 
 ## Playing-strength context
 
@@ -183,13 +214,19 @@ from that directory. The r70 training manifest and transfer receipt are in
 digest was unavailable on FTP. The runtime r70 export is frozen beside the
 PGN in the r70 versus r60 match directory above.
 
-Reproduce the three-net table from the Chilo checkout with the same saved rows.
+The g4-126-12 export, manifest, and score-range evidence are in the
+archive's `g4-126-12/` directory, with its own `SHA256SUMS`. The FTP server
+provided file sizes. The transfer receipt records local hashes and the
+availability of source digests.
+
+Reproduce the four-net table from the Chilo checkout with the same saved rows.
 
 ```bash
 archive="$HOME/Tune/futility/nnue-margin-transfer-20261207"
 r70="$HOME/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/g4-96-12-r70.bin"
 OPENBLAS_NUM_THREADS=1 nice -n 15 .venv/bin/python "$archive/common-targets/compare.py" \
-  --add-net "g4-96-12-r70=$r70"
+  --add-net "g4-96-12-r70=$r70" \
+  --add-net "g4-126-12=$archive/g4-126-12/g4-126-12.bin"
 ```
 
 Pass another `--add-net NAME=FILE` to append its column to `comparison.csv`.

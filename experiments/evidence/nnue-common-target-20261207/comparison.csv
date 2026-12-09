@@ -1,8 +1,8 @@
-sample,subset,positions,target,g4t4,g4-96-12,g4-96-12-r70
-g4_smoke,all,8192,outcome,0.611592,0.614948,0.613001
-g4_smoke,all,8192,teacher_600,0.109018,0.088464,0.113370
-g4_smoke,all,8192,teacher_900,0.191291,0.157007,0.186907
-g4_smoke,abs_teacher_le_300,5036,outcome,0.750628,0.749205,0.749056
-g4_smoke,abs_teacher_le_300,5036,teacher_600,0.109879,0.099962,0.124851
-g4_smoke,abs_teacher_le_300,5036,teacher_900,0.154561,0.136611,0.164357
-later_game_outcomes,all,2871,outcome,0.689695,0.684367,0.685393
+sample,subset,positions,target,g4t4,g4-96-12,g4-96-12-r70,g4-126-12
+g4_smoke,all,8192,outcome,0.611592,0.614948,0.613001,0.617643
+g4_smoke,all,8192,teacher_600,0.109018,0.088464,0.113370,0.086626
+g4_smoke,all,8192,teacher_900,0.191291,0.157007,0.186907,0.136524
+g4_smoke,abs_teacher_le_300,5036,outcome,0.750628,0.749205,0.749056,0.748030
+g4_smoke,abs_teacher_le_300,5036,teacher_600,0.109879,0.099962,0.124851,0.098721
+g4_smoke,abs_teacher_le_300,5036,teacher_900,0.154561,0.136611,0.164357,0.127703
+later_game_outcomes,all,2871,outcome,0.689695,0.684367,0.685393,0.681350

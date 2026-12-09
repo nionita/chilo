@@ -2,9 +2,9 @@
   "prediction_scale": 600,
   "units": "RMSE in [-1,1] target space",
   "inputs": {
-    "/home/nicu/Sources/chilo/build/g4-nnue-common-targets-20261207/g4-smoke-labels.csv": "5c7b67bfaba1b3e31de30e18b9bedc3de85860a5feb2b9a3f357c3dc0750bfc6",
-    "/home/nicu/Sources/chilo/build/g4-nnue-common-targets-20261207/later-game-outcomes.csv": "8541827930bd968b6648ac51614d4f20ad2aa5ed24d46dd031fba0934b116eb7",
-    "/home/nicu/Sources/chilo/build/chilo-piece-values-evidence-20261205/release/eval_fen": "a0912071aa90af5ecd17ac6833f97fc9857af37e59a1633255c86d3f517b506e",
+    "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/common-targets/g4-smoke-labels.csv": "5c7b67bfaba1b3e31de30e18b9bedc3de85860a5feb2b9a3f357c3dc0750bfc6",
+    "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/common-targets/later-game-outcomes.csv": "8541827930bd968b6648ac51614d4f20ad2aa5ed24d46dd031fba0934b116eb7",
+    "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/eval_fen": "a0912071aa90af5ecd17ac6833f97fc9857af37e59a1633255c86d3f517b506e",
     "/home/nicu/fastchess/matches/pve-vs-pv0-10plus01-1450pairs-20261204/games.pgn": "55c1f9a6b527454747a742ac4c7fd85fd38e17865fdedacca7ef5559fd4e6202"
   },
   "nets": {
@@ -17,8 +17,12 @@
       "sha256": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c"
     },
     "g4-96-12-r70": {
-      "path": "/home/nicu/Sources/chilo/build/g4-96-12-r70/g4-96-12-r70.bin",
+      "path": "/home/nicu/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/g4-96-12-r70.bin",
       "sha256": "d120aeca1bcdfc1eca37fec835cafe7012ef04ab54ac82de8e83b1c2467b6b80"
+    },
+    "g4-126-12": {
+      "path": "/home/nicu/Tune/futility/nnue-margin-transfer-20261207/g4-126-12/g4-126-12.bin",
+      "sha256": "79d71b4826ed570fecc210628cdba1cb88fe16ef7a030220e51808f12e5bc437"
     }
   },
   "counts": {
@@ -47,6 +51,11 @@
           "outcome": 0.6130009866116464,
           "teacher_600": 0.11337004719914065,
           "teacher_900": 0.1869073378606056
+        },
+        "g4-126-12": {
+          "outcome": 0.6176430130425614,
+          "teacher_600": 0.08662585512142329,
+          "teacher_900": 0.13652376335235997
         }
       },
       "abs_teacher_le_300": {
@@ -64,6 +73,11 @@
           "outcome": 0.7490558273429266,
           "teacher_600": 0.1248514441357447,
           "teacher_900": 0.16435713048172368
+        },
+        "g4-126-12": {
+          "outcome": 0.7480302040385247,
+          "teacher_600": 0.0987205331577836,
+          "teacher_900": 0.12770328099230566
         }
       }
     },
@@ -77,6 +91,9 @@
         },
         "g4-96-12-r70": {
           "outcome": 0.6853931736204146
+        },
+        "g4-126-12": {
+          "outcome": 0.6813502885214676
         }
       },
       "new_minus_g4t4_outcome_rmse_ci95": [
@@ -87,6 +104,10 @@
         "g4-96-12-r70": [
           -0.0015797761677159988,
           0.003689152722421639
+        ],
+        "g4-126-12": [
+          -0.00530260732100647,
+          -0.0006848222323830896
         ]
       }
     }

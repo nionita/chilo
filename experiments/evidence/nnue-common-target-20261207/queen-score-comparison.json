@@ -1,0 +1,219 @@
+{
+  "input_sha256": {
+    "roots": "59f90aaad42e1dbed5ef935ca58ae1a46d3ed0480105f0cb1d339e4fa4b7061d",
+    "evaluator": "a0912071aa90af5ecd17ac6833f97fc9857af37e59a1633255c86d3f517b506e",
+    "old_scores": "1cde176c7ed19bfae4f21a9e5703f194d262e16b8abe89811571268d01308cc4",
+    "deeper_reference": "af9010050a34f5b6a25bc03e0959fa1199f45ca88389ec69ac0c6c3a3dc1f8e2",
+    "g4t4": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+    "g4-96-12": "f964197f6762014ae65caeca13b00daf7113942cb34b5344c95c1ce2e4d2d71c",
+    "g4-126-12": "79d71b4826ed570fecc210628cdba1cb88fe16ef7a030220e51808f12e5bc437"
+  },
+  "groups": {
+    "all": {
+      "positions": 20000,
+      "nets": {
+        "g4t4": {
+          "output_bounds": [
+            -1509,
+            1492
+          ],
+          "unique_scores": 2374,
+          "at_either_bound": 250,
+          "within_100_of_bound": 395,
+          "absolute_score_median": 119.0,
+          "median_absolute_change_from_g4_96_12": 33.0,
+          "p90_absolute_change_from_g4_96_12": 137.0
+        },
+        "g4-96-12": {
+          "output_bounds": [
+            -1364,
+            1367
+          ],
+          "unique_scores": 1881,
+          "at_either_bound": 145,
+          "within_100_of_bound": 237,
+          "absolute_score_median": 106.0,
+          "median_absolute_change_from_g4_96_12": 0.0,
+          "p90_absolute_change_from_g4_96_12": 0.0
+        },
+        "g4-126-12": {
+          "output_bounds": [
+            -1255,
+            1254
+          ],
+          "unique_scores": 1742,
+          "at_either_bound": 75,
+          "within_100_of_bound": 134,
+          "absolute_score_median": 100.0,
+          "median_absolute_change_from_g4_96_12": 28.0,
+          "p90_absolute_change_from_g4_96_12": 96.0
+        }
+      }
+    },
+    "unequal_queens": {
+      "positions": 1064,
+      "nets": {
+        "g4t4": {
+          "output_bounds": [
+            -1509,
+            1492
+          ],
+          "unique_scores": 740,
+          "at_either_bound": 192,
+          "within_100_of_bound": 282,
+          "absolute_score_median": 1014.5,
+          "median_absolute_change_from_g4_96_12": 145.0,
+          "p90_absolute_change_from_g4_96_12": 295.0
+        },
+        "g4-96-12": {
+          "output_bounds": [
+            -1364,
+            1367
+          ],
+          "unique_scores": 626,
+          "at_either_bound": 128,
+          "within_100_of_bound": 192,
+          "absolute_score_median": 817.5,
+          "median_absolute_change_from_g4_96_12": 0.0,
+          "p90_absolute_change_from_g4_96_12": 0.0
+        },
+        "g4-126-12": {
+          "output_bounds": [
+            -1255,
+            1254
+          ],
+          "unique_scores": 690,
+          "at_either_bound": 66,
+          "within_100_of_bound": 114,
+          "absolute_score_median": 691.5,
+          "median_absolute_change_from_g4_96_12": 109.0,
+          "p90_absolute_change_from_g4_96_12": 233.0
+        }
+      }
+    },
+    "r60_abs_le_300": {
+      "positions": 15231,
+      "nets": {
+        "g4t4": {
+          "output_bounds": [
+            -1509,
+            1492
+          ],
+          "unique_scores": 826,
+          "at_either_bound": 0,
+          "within_100_of_bound": 0,
+          "absolute_score_median": 78,
+          "median_absolute_change_from_g4_96_12": 26,
+          "p90_absolute_change_from_g4_96_12": 74.0
+        },
+        "g4-96-12": {
+          "output_bounds": [
+            -1364,
+            1367
+          ],
+          "unique_scores": 601,
+          "at_either_bound": 0,
+          "within_100_of_bound": 0,
+          "absolute_score_median": 69,
+          "median_absolute_change_from_g4_96_12": 0,
+          "p90_absolute_change_from_g4_96_12": 0.0
+        },
+        "g4-126-12": {
+          "output_bounds": [
+            -1255,
+            1254
+          ],
+          "unique_scores": 700,
+          "at_either_bound": 0,
+          "within_100_of_bound": 0,
+          "absolute_score_median": 64,
+          "median_absolute_change_from_g4_96_12": 23,
+          "p90_absolute_change_from_g4_96_12": 63.0
+        }
+      }
+    },
+    "unequal_queens_r60_at_bound": {
+      "positions": 128,
+      "nets": {
+        "g4t4": {
+          "output_bounds": [
+            -1509,
+            1492
+          ],
+          "unique_scores": 9,
+          "at_either_bound": 121,
+          "within_100_of_bound": 127,
+          "absolute_score_median": 1509.0,
+          "median_absolute_change_from_g4_96_12": 145.0,
+          "p90_absolute_change_from_g4_96_12": 145.0
+        },
+        "g4-96-12": {
+          "output_bounds": [
+            -1364,
+            1367
+          ],
+          "unique_scores": 2,
+          "at_either_bound": 128,
+          "within_100_of_bound": 128,
+          "absolute_score_median": 1364.0,
+          "median_absolute_change_from_g4_96_12": 0.0,
+          "p90_absolute_change_from_g4_96_12": 0.0
+        },
+        "g4-126-12": {
+          "output_bounds": [
+            -1255,
+            1254
+          ],
+          "unique_scores": 40,
+          "at_either_bound": 66,
+          "within_100_of_bound": 103,
+          "absolute_score_median": 1254.0,
+          "median_absolute_change_from_g4_96_12": 113.0,
+          "p90_absolute_change_from_g4_96_12": 235.0
+        }
+      }
+    }
+  },
+  "deeper_reference": {
+    "positions": 96,
+    "budgets": [
+      240000,
+      960000
+    ],
+    "weights_sha256": "4347925358685eff4dcd3b9901ed57f9e64ed1678b6cf6d675aeb36e31c4c9dd",
+    "agreement": {
+      "g4t4": {
+        "mate_category": {
+          "tied": 576
+        },
+        "nonmate_score": {
+          "tied": 9
+        }
+      },
+      "g4-96-12": {
+        "mate_category": {
+          "agrees": 338,
+          "tied": 155,
+          "disagrees": 83
+        },
+        "nonmate_score": {
+          "disagrees": 5,
+          "agrees": 3,
+          "tied": 1
+        }
+      },
+      "g4-126-12": {
+        "mate_category": {
+          "agrees": 366,
+          "tied": 43,
+          "disagrees": 167
+        },
+        "nonmate_score": {
+          "tied": 1,
+          "agrees": 5,
+          "disagrees": 3
+        }
+      }
+    }
+  }
+}
