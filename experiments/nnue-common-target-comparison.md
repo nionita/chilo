@@ -94,6 +94,41 @@ against 338, 83, and 155 for g4-96-12. This is a targeted sample selected
 at the older g4t4 bounds. It gives mixed evidence about the accuracy of the
 extra distinctions.
 
+#### g4-126-12 search calibration
+
+| Net | Shared piece values P / N / B / R / Q | Futility margins at depths 1–5 |
+|---|---|---|
+| g4-96-12 | 167 / 597 / 597 / 789 / 1286 | 0 / 40 / 145 / 408 / 619 |
+| g4-126-12 | 157 / 529 / 529 / 707 / 1128 | 0 / 40 / 135 / 370 / 548 |
+
+The piece values use the same 20,000 roots, 133,800 single removals, and
+96,297 balanced trades. g4-126-12's raw near-equal single-removal medians
+were 157 / 511 / 547 / 707 / 1128. The proposed table uses their minor-piece
+midpoint of 529 on both sides and passes the ordering category bounds. The
+queen value follows the same provisional removal estimate as g4-96-12.
+On the shared near-equal sample, 38.4% of queen removals came within 100
+points of g4-126-12's bounds. The queen-for-two-rooks trade had a median
+effect of +15 native units.
+
+Matching g4-96-12's cut counts on 55,153 development windows gave
+`0 / 36 / 135 / 370 / 548`. The g4t1 anchor agreed within one point at
+depths 3–5. On 18,432 held-out windows, the fitted depth-5 margin restored
+73 cuts out of 148, matching g4-96-12. The inherited margin gave 45 cuts.
+
+Keep depth 2 at 40. Among 42 newly pruned decisions checked with both
+nets at depths 6 and 8, the one confirmed miss came from lowering depth 2
+to 36. In `8/1R2ppbk/7p/4P3/3p1P1P/8/2q5/5RK1 b - - 1 38`, Black's `Qc3`
+raised the original alpha of 690 in all four reference searches. At depths
+3–5, 29 moves stayed at or below alpha in both references and one check
+was incomplete. Across 128 fixed-node searches at 200,000 nodes, the
+proposed table increased depth-4 and depth-5 cuts by 13.4% relative to
+using the inherited g4-96-12 margins on g4-126-12. Mean completed depth
+moved from 8.125 to 8.133, with three best-move changes.
+
+The [calibration record](evidence/nnue-common-target-20261207/g4-126-12-calibration.json)
+contains the measurements and checks. The raw rows and reference results
+are archived under `~/Tune/futility/nnue-margin-transfer-20261207/g4-126-12/calibration/`.
+
 ## Playing-strength context
 
 Each side used piece values measured from its own net. The two per-net
