@@ -1741,6 +1741,7 @@ int testLogQuietLmr() {
     SearchContext reused;
     SearchLimits probe{};
     probe.nodeLimit = 120000;
+    probe.parameters.lmrDepthScaling = {};
     const auto baseline = searchBestMove(reused, sample, probe);
     probe.parameters.lmrDepthScaling = {0.40, 5.0};
     const auto candidate = searchBestMove(reused, sample, probe);

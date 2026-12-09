@@ -182,7 +182,8 @@ Settings settings(const fs::path& path) {
         require(pawnPolicy=="exclude_all","lmr_passed_pawn_policy must be exclude_all");
         const auto pvPolicy=parameters.value("lmr_pv_policy",json(chilo_search_detail::LMR_PV_POLICY));
         require(pvPolicy==chilo_search_detail::LMR_PV_POLICY,"lmr_pv_policy must be subtract_one_before_clip");
-        auto& scaling = s.players[i].parameters.lmrDepthScaling;
+        // Older match configs omitted this field and selected the unscaled control.
+        LmrDepthScaling scaling{};
         if (parameters.contains("lmr_depth_scaling")) {
             const auto& value = parameters.at("lmr_depth_scaling");
             keys(value, {"coefficient", "anchor"});
@@ -193,6 +194,7 @@ Settings settings(const fs::path& path) {
             require(chilo_search_detail::validLmrDepthScaling(scaling),
                     "lmr_depth_scaling needs a finite nonnegative coefficient and finite positive anchor");
         }
+        s.players[i].parameters.lmrDepthScaling = scaling;
         const auto model=parameters.value("reverse_futility_margin_model",json("linear"));
         require(model.is_string() && (model=="linear" || model=="tt_nonlinear"),
                 "reverse_futility_margin_model must be linear or tt_nonlinear");

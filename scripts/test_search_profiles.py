@@ -55,7 +55,7 @@ class PreparationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'QS promotion policy'):
                 self.load()
 
-    def test_lmr_depth_scaling_cloud_config(self):
+    def test_lmr_depth_scaling_in_both_presets(self):
         control = self.load()
         self.assertEqual(prep.parameters(control)['lmr_depth_scaling'], {'coefficient': 0.0, 'anchor': 8.0})
         setting = {'coefficient': 0.40, 'anchor': 5}
@@ -75,8 +75,15 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(builds[0]['collector'], builds[1]['collector'])
         self.assertEqual(cfg['players'][0]['parameters']['lmr_depth_scaling'], setting)
         args.preset = 'local-timed'
-        with self.assertRaisesRegex(ValueError, 'lmr_depth_scaling requires cloud-fixed-nodes'):
-            prep.configurations(args, [candidate, control], builds)
+        builds = [prep.build_plan(p, 'abc', {'path': '/usr/bin/g++'}, args.output, False)
+                  for p in (candidate, control)]
+        cfg, commands = prep.configurations(args, [candidate, control], builds)
+        self.assertIn(builds[0]['binary'], commands['start'])
+        self.assertEqual(cfg['engine_b']['command'], builds[1]['binary'])
+        self.assertNotEqual(builds[0]['key'], builds[1]['key'])
+        self.assertIn('-DCHILO_LMR_DEPTH_COEFFICIENT=0.4', ' '.join(builds[0]['command']))
+        self.assertIn('-DCHILO_LMR_DEPTH_ANCHOR=5.0', ' '.join(builds[0]['command']))
+        self.assertIn('-DCHILO_LMR_DEPTH_COEFFICIENT=0.0', ' '.join(builds[1]['command']))
 
     def test_current_profiles_and_margin_indexing(self):
         p = self.load()
@@ -381,6 +388,31 @@ class UciTests(unittest.TestCase):
         self.assertEqual(result.stdout.count('bestmove '), 2)
         self.assertRegex(result.stdout, r'lmr_reductions [1-9][0-9]*')
 
+    def test_lmr_depth_scaling_adopted_default(self):
+        binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
+        if not binary.exists():
+            self.skipTest('build AVX2 chilo first')
+        fen = 'r1bq1rk1/pp2ppbp/2n2np1/3P4/3N4/2N1BP2/PPPQ2PP/2KR1B1R b - - 0 1'
+        script = f'position fen {fen}\ngo nodes 120000\nquit\n'
+
+        def search(*args):
+            return subprocess.run([str(binary), '--sync-search', *args], input=script, text=True,
+                                  capture_output=True, timeout=60, check=True).stdout
+
+        default = search()
+        explicit = search('--lmr-depth-coefficient', '0.40', '--lmr-depth-anchor', '5')
+        disabled = search('--lmr-depth-coefficient', '0')
+        for output in (default, explicit):
+            settings = next(line for line in output.splitlines() if line.startswith('info string LMR '))
+            self.assertIn('pv_policy subtract_one_before_clip', settings)
+            coefficient, anchor = settings.split()[-3::2]
+            self.assertEqual((float(coefficient), float(anchor)), (0.40, 5.0))
+            self.assertRegex(output, r'lmr_depth_scaled_scouts [1-9][0-9]*')
+        self.assertNotRegex(disabled, r'lmr_depth_scaled_scouts [1-9][0-9]*')
+        prefixes = ('info string LMR ', 'bestmove ')
+        self.assertEqual([line for line in default.splitlines() if line.startswith(prefixes)],
+                         [line for line in explicit.splitlines() if line.startswith(prefixes)])
+
     def test_partial_root_adopted_default_and_trace(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))
         if not binary.exists():
@@ -394,11 +426,19 @@ class UciTests(unittest.TestCase):
         self.assertIn('option name PartialRootResult type check default true\n', default)
         self.assertIn('option name SearchTrace type check default false\n', default)
         self.assertNotIn('info string search_trace ', default)
-        self.assertIn('bestmove d2d4\n', default)
         traced = search('setoption name SearchTrace value true\n')
-        self.assertIn('partial_mode=true selected_move=d2d4 selected_partial=true\nbestmove d2d4\n', traced)
         control = search('setoption name SearchTrace value true\nsetoption name PartialRootResult value false\n')
-        self.assertIn('partial_mode=false selected_move=f1d3 selected_partial=false\nbestmove f1d3\n', control)
+        for output, partial, move_field in ((traced, 'true', 'partial_move'),
+                                             (control, 'false', 'completed_move')):
+            line = next(line for line in output.splitlines() if line.startswith('info string search_trace '))
+            fields = dict(token.split('=', 1) for token in line.split()[3:])
+            self.assertEqual(fields['partial_mode'], partial)
+            self.assertEqual(fields['selected_partial'], partial)
+            self.assertNotEqual(fields['partial_move'], fields['completed_move'])
+            self.assertEqual(fields['selected_move'], fields[move_field])
+            self.assertIn(f"bestmove {fields[move_field]}\n", output)
+            if partial == 'true':
+                self.assertIn(f"bestmove {fields[move_field]}\n", default)
 
     def test_check_extension_policy_and_frontier_uci_toggle(self):
         binary = Path(os.environ.get('CHILO_UCI_TEST_BINARY', ROOT / 'build/release-avx2/chilo'))

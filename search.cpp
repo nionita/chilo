@@ -125,6 +125,11 @@ struct SearchContext::Impl {
     int lastReal = 0;
     int lastValid = 0;
     bool drawHistoryInitialized = false;
+
+    Impl() {
+        // The cached reduction table is empty until this context's first search.
+        searchParameters.lmrDepthScaling = {};
+    }
 };
 
 namespace {

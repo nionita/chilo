@@ -286,6 +286,13 @@ int genLegalQsMoves(const Position&, Move*, bool inCheck);
 
 inline constexpr const char* CHECK_EXTENSION_POLICY = "nonnegative_see";
 
+#ifndef CHILO_LMR_DEPTH_COEFFICIENT
+#define CHILO_LMR_DEPTH_COEFFICIENT 0.40
+#endif
+#ifndef CHILO_LMR_DEPTH_ANCHOR
+#define CHILO_LMR_DEPTH_ANCHOR 5.0
+#endif
+
 struct LmrDepthScaling {
     double coefficient = 0.0;
     double anchor = 8.0;
@@ -301,7 +308,7 @@ struct SearchParameters {
     ReverseFutilityMarginModel reverseFutilityMarginModel = CHILO_RFP_TT_NONLINEAR
         ? ReverseFutilityMarginModel::TTNonlinear : ReverseFutilityMarginModel::Linear;
     bool qsFrontierChecks = true;
-    LmrDepthScaling lmrDepthScaling{};
+    LmrDepthScaling lmrDepthScaling{CHILO_LMR_DEPTH_COEFFICIENT, CHILO_LMR_DEPTH_ANCHOR};
 };
 
 // Optional root-search trace used only by the empirical futility-margin

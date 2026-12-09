@@ -123,6 +123,10 @@ def build_plan(profile, source, compiler, output, cloud):
                 'defines': {**nmp_compile_defines(profile), 'CHILO_PIECE_VALUE_PROFILE':
                             PIECE_VALUE_TABLES.index(piece_values(profile))}, 'avx2': True,
                 'rfp_enabled': False, 'rfp_tt_nonlinear': False}
+    if not cloud:
+        scaling = lmr_depth_scaling(profile)
+        identity['defines'].update(CHILO_LMR_DEPTH_COEFFICIENT=scaling['coefficient'],
+                                   CHILO_LMR_DEPTH_ANCHOR=scaling['anchor'])
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:24]
     # Reuse the existing depth-one-first compiler helper.
     manifest = {'base_version': 'profile', 'build_root': REPO / 'build' / 'search-profiles' / key}
@@ -265,9 +269,6 @@ def configurations(args, profiles, builds):
         raise ValueError('different piece values require local-timed; selfplay has one compiled table')
     if args.preset == 'cloud-fixed-nodes' and any(partial_root_result(p) for p in profiles):
         raise ValueError('partial_root_result requires local-timed; selfplay uses completed iterations')
-    if args.preset == 'local-timed' and any(lmr_depth_scaling(p)['coefficient'] > 0 for p in profiles):
-        raise ValueError('lmr_depth_scaling requires cloud-fixed-nodes in this preparer; '
-                         'direct UCI runs can set the engine startup arguments')
     sprt = dict(model='normalized', elo0=0, elo1=5 if args.preset == 'cloud-fixed-nodes' else 2,
                 alpha=.05, beta=.05)
     names = ['candidate-' + profiles[0]['id'], 'control-' + profiles[1]['id']]
@@ -300,7 +301,7 @@ def configurations(args, profiles, builds):
     return config, commands
 
 
-def qualify(binary, weights, profile):
+def qualify(binary, weights, profile, *, cloud=False):
     scheme = profile['search']['lmr_scheme']
     partial_mode = str(partial_root_result(profile)).lower()
     script = 'uci\n' + ''.join(f'setoption name {key[7:]} value {value}\n'
@@ -308,7 +309,7 @@ def qualify(binary, weights, profile):
     script += 'setoption name SearchTrace value true\nposition startpos\ngo depth 5\nquit\n'
     command = [binary, '--weights', str(weights), '--sync-search']
     scaling = lmr_depth_scaling(profile)
-    if scaling['coefficient'] > 0:
+    if cloud:
         command += ['--lmr-depth-coefficient', str(scaling['coefficient']),
                     '--lmr-depth-anchor', str(scaling['anchor'])]
     result = subprocess.run(command, input=script, text=True, capture_output=True, check=True, timeout=60)
@@ -396,7 +397,7 @@ def prepare(args):
     read_book(args.output / 'openings.fen', args.pairs)
     for index, (profile, build) in enumerate(zip(profiles, builds)):
         (args.output / f'qualification-{index}.txt').write_text(
-            qualify(build['binary'], args.output / 'weights.bin', profile))
+            qualify(build['binary'], args.output / 'weights.bin', profile, cloud=cloud))
     write_json(args.output / 'match.json', config)
     shutil.copy2(REPO / 'scripts' / 'launch_search_match.py', args.output / 'launch.py')
     if not cloud:
