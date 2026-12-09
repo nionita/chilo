@@ -233,3 +233,36 @@ visit after rounding, PV adjustment, and clipping. The run contract fixes
 120k nodes/move, color-swapped pairs sampled in one random permutation of
 all 23,535 unique book positions, and normalized SPRT [0,5] with alpha and
 beta 0.05. The maximum is 47,070 games with earlier stopping at either boundary.
+
+## Cloud result on December 9, 2026
+
+The 120k-node comparison of **0.40 / 5** versus scaling off reached the full
+**23,535-pair cap (47,070 games)**, with PV-before on both sides. The result
+was **inconclusive at the cap**. The final LLR was **+0.5985** within
+**±2.9444** for the normalized [0,5] SPRT. The frozen collector was built
+from `8d9073f`, and the opening order used seed `814187610`.
+
+| Metric | Candidate versus control |
+| --- | ---: |
+| Score | 50.3155% |
+| Wins / draws / losses | 15,763 / 15,841 / 15,466 |
+| Ordinary Elo, 95% margin | +2.19 ± 2.45 |
+| Normalized Elo, 95% margin | +2.81 ± 3.14 |
+| Pentanomial counts | [2263, 5049, 8722, 5130, 2371] |
+| Summed game time | 197 h 38 min 49 s (15.12 s/game) |
+
+Scaling changed at least one scout depth on 2,390,489 of 2,424,281 candidate
+moves (98.61%). The control recorded zero scaled scouts. Completed-depth
+P10/median/P90 were 7/8/11 on both sides, with means 8.980 for the candidate
+and 8.901 for the control. These aggregates describe the positions visited
+by each side in the match.
+
+The result bundle matched the sender's SHA-256. The returned settings,
+collector/net/book identities, shuffled opening order, terminal record, and
+recomputed paired statistics matched the frozen run. The archive is retained
+under `build/cloud-packages/results/`. Its full game journal remains on the
+cloud host.
+
+[Final result](evidence/lmr-depth040-anchor5-120k-20261209/results.json) ·
+[Search diagnostics](evidence/lmr-depth040-anchor5-120k-20261209/diagnostics-summary.json) ·
+[Verification receipt](evidence/lmr-depth040-anchor5-120k-20261209/verification.json)

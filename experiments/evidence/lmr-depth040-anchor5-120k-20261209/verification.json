@@ -1,0 +1,48 @@
+{
+  "journal": "The light result bundle excludes the full game journal. It remains on the cloud host.",
+  "opening_order_sha256": "cd34db9eede80a44401de2481dac89fd4764dbba374f9e79dd56827201cbc8ff",
+  "package": {
+    "filename": "lmr-depth040-anchor5-vs-pv-before-23535p-120k-linux-20261201.tgz",
+    "sha256": "590639973370011efaddf3b00a2b567c69b60a1a286c4dc9ce4929a1679dc1d1"
+  },
+  "result_archive": {
+    "path_from_workspace_root": "build/cloud-packages/results/lmr-depth040-anchor5-120k-results-20261209T143337Z.tgz",
+    "sha256": "ab1759aa464f682ac4c47df8f406d4a28589eeb34127de9d0aae1cf47d01af8d"
+  },
+  "returned_file_sha256": {
+    "config/match.json": "4793ddbbed102ad417a364f2c9bdda0c6c49a6db8138d580b2d6f30d3208de7f",
+    "diagnostics-summary.json": "84faacfceeac543d72cacc4a495d4c4764af7d3fe42275760483212285cdad69",
+    "manifest.json": "90bd9451f365961ddb304eb3770d9eab0bf336445477180e9165a72455db393d",
+    "profiles/candidate.json": "b56bf604ed80512bbce9a4090929f1bbf7edfe23d3e1d2b075d7b22b14fde217",
+    "profiles/control.json": "8cd2bfd632a270c84a35a917aa5e925434cd7c15eb97168e9bd33eb1f5e98031",
+    "run/manifest.json": "c15e6c88eac2ba752ebb76f84fc70efb21cb290524535e371e9a415fb8046389",
+    "run/results.json": "54302365c6481476d6dbc6bccfa2b2c1cc4c22a287075dfe6c06de8b0bba992c",
+    "run/status.json": "54302365c6481476d6dbc6bccfa2b2c1cc4c22a287075dfe6c06de8b0bba992c",
+    "runner-tail.log": "acdd1631e45bfecd22d3b0917538f7140cac6ed8b2366d88a6a8a868badb89bf",
+    "setup-receipt.json": "0cc97a2f88c9297d3058879bcf09fd95937b68927ca525d26207393e089743d2"
+  },
+  "run_contract_sha256": "ab00ed06daff5665f1e0a4b328d8d52141080a2245e4bc3a193bec65f23eb31d",
+  "run_identity": {
+    "executable": {
+      "sha256": "cbd68f8e950d95d4bec895bb34e8e812bd348753588ab657f9afeb388686915f",
+      "size": 3481640
+    },
+    "openings": {
+      "sha256": "36329bf1479dc3221d6b817684979ad139e28494189098c7ef123b4a22784963",
+      "size": 1552932
+    },
+    "weights": {
+      "sha256": "3ff2e4047e308f714e2f970fdd2146f71d26108a0491744c53b7f0417d7c1d0e",
+      "size": 107868
+    }
+  },
+  "source_commit": "8d9073ffc34be64b69a9d9e3616640ba5ad3282a",
+  "verification": [
+    "Matched the operator-supplied result archive checksum.",
+    "Compared returned configuration, profiles, and package manifest byte for byte with the shipped files.",
+    "Verified collector, g4t4 net, and book identities against the original package.",
+    "Verified the full shuffled schedule against the frozen seed and the match contract against its digest.",
+    "Matched final status and results with the terminal log and recomputed the SPRT from the pentanomial.",
+    "Verified depth histograms and node totals against the returned diagnostic and status summaries."
+  ]
+}

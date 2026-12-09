@@ -1,0 +1,90 @@
+{
+  "completed_games": 47070,
+  "contract_sha256": "ab00ed06daff5665f1e0a4b328d8d52141080a2245e4bc3a193bec65f23eb31d",
+  "dd_pairs": 2831,
+  "decision": "continue",
+  "draw_rate": 0.3365413214361589,
+  "draws": 15841,
+  "elo": 2.1922612777672037,
+  "elo_error95": 2.451482263858586,
+  "game_elapsed_ms": 711528627,
+  "games": 47070,
+  "llr": 0.5984807638297117,
+  "los": 0.9601811420484763,
+  "losses": 15466,
+  "lower_bound": -2.9444389791664403,
+  "normalized_elo": 2.8069364675879704,
+  "normalized_elo_error95": 3.1387034890026357,
+  "outcome": "inconclusive",
+  "pair_score_variance": 0.07624615468357814,
+  "pairs": 23535,
+  "pentanomial": [
+    2263,
+    5049,
+    8722,
+    5130,
+    2371
+  ],
+  "players": [
+    {
+      "name": "candidate-exp-lmr-depth040-anchor5",
+      "parameters": {
+        "check_extension_policy": "nonnegative_see",
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_depth_scaling": {
+          "anchor": 5.0,
+          "coefficient": 0.4
+        },
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "subtract_one_before_clip",
+        "lmr_scheme": "log_quiet",
+        "qs_frontier_checks": true,
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3
+      }
+    },
+    {
+      "name": "control-search-04-see-checks",
+      "parameters": {
+        "check_extension_policy": "nonnegative_see",
+        "futility_margins": [
+          0,
+          40,
+          158,
+          488,
+          754
+        ],
+        "lmr_depth_scaling": {
+          "anchor": 8.0,
+          "coefficient": 0.0
+        },
+        "lmr_passed_pawn_policy": "exclude_all",
+        "lmr_pv_policy": "subtract_one_before_clip",
+        "lmr_scheme": "log_quiet",
+        "qs_frontier_checks": true,
+        "qs_promotion_policy": "all",
+        "reverse_futility_enabled": false,
+        "reverse_futility_margin_model": "linear",
+        "reverse_futility_margin_per_depth": 150,
+        "reverse_futility_max_depth": 3
+      }
+    }
+  ],
+  "schema": "chilo.selfplay_match_results.v1",
+  "score": 0.5031548757170172,
+  "score_mean_variance": 3.2396921471671184e-06,
+  "status": "max_pairs",
+  "total_nodes": 581667511389,
+  "upper_bound": 2.9444389791664403,
+  "wins": 15763,
+  "wl_pairs": 5891
+}
