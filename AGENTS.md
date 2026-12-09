@@ -44,9 +44,13 @@
   before timed acceptance. Code availability, a selected experimental profile,
   and time-control-specific strength evidence are separate things. Perft and
   full-state restoration checks remain required for relevant engine changes.
-- The operator adopted `search-07-pve` on 2026-12-05. Ordinary builds use
-  the shared piece table `185 / 760 / 760 / 1010 / 1497` for pawn, knight,
-  bishop, rook and queen. See the [piece-value closeout](experiments/nnue-piece-values.md#adoption).
+- The operator adopted `search-08-lmr-depth` on 2026-12-09. Ordinary builds use
+  LMR depth scaling with coefficient 0.40 and anchor 5. Named profiles and
+  fixed-node match configs retain scaling off when the field is omitted.
+  See the [LMR adoption record](experiments/lmr-depth-scaling.md#adoption).
+  The profile inherits `search-07-pve`, adopted on 2026-12-05, and its shared
+  piece table `185 / 760 / 760 / 1010 / 1497` for pawn, knight, bishop, rook
+  and queen. See the [piece-value closeout](experiments/nnue-piece-values.md#adoption).
   Named preparations resolve omitted piece values to the classic table.
   The profile inherits `search-06-qs-delta500`, adopted on 2026-12-04. It adds
   calibrated +500 quiescence delta pruning to `search-05-partial-root`,

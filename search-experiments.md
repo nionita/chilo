@@ -6,8 +6,13 @@ conclusions.
 
 ## Working baseline and evidence
 
-Use `search-07-pve` as the working UCI baseline. Its shared piece table
-is `185 / 760 / 760 / 1010 / 1497` for pawn, knight, bishop, rook and queen.
+Use `search-08-lmr-depth` as the working UCI baseline. It adds 0.40 / 5
+remaining-depth scaling to PV-before quiet LMR. The operator adopted
+this setting after a capped 120k-node test on the earlier
+`search-04-see-checks` framework. See the
+[LMR adoption record](experiments/lmr-depth-scaling.md#adoption).
+It inherits the `search-07-pve` shared piece table
+`185 / 760 / 760 / 1010 / 1497` for pawn, knight, bishop, rook and queen.
 See the [piece-value adoption record](experiments/nnue-piece-values.md#adoption).
 It inherits `search-06-qs-delta500` and its calibrated
 +500 quiescence delta pruning with checking captures, promotions and check
@@ -60,7 +65,8 @@ establishes safety or strength across all time controls.
 | `baseline/search-04-see-checks` | Earlier checkpoint with SEE-gated extensions |
 | `baseline/search-05-partial-root` | Earlier UCI baseline with partial-root results |
 | `baseline/search-06-qs-delta500` | Earlier UCI baseline with calibrated +500 quiescence delta pruning |
-| `baseline/search-07-pve` | Working UCI baseline with the equal-minor shared piece table |
+| `baseline/search-07-pve` | Earlier UCI baseline with the equal-minor shared piece table |
+| `baseline/search-08-lmr-depth` | Working UCI baseline with 0.40 / 5 LMR depth scaling |
 | `evidence/lmr-logquiet-cloud-20261114` | Evidence-recording commit `80af48b`, before workflow adoption |
 
 Create `exp/<idea>` from current `develop` when the experiment is specified.
@@ -94,9 +100,12 @@ used omission for PV exclusion.
 `SearchLimits.parameters` and per-player selfplay match JSON support
 futility, RFP, `lmr_depth_scaling`, and the independent `qs_frontier_checks`
 option. Depth scaling accepts a nonnegative `coefficient` and a positive
-`anchor`. Omission leaves scaling off. Cloud profile preparation selects it
-per player and journals the count of scouts whose depth it changed. Direct
-UCI runs can set `--lmr-depth-coefficient` and `--lmr-depth-anchor` at startup.
+`anchor`. Omission in a named profile or fixed-node match JSON selects scaling
+off, preserving the historical meaning of those inputs. Timed preparation
+compiles the specified defaults into each engine. Cloud selfplay selects the
+tuple per player and journals the count of scouts whose depth it changed.
+Ordinary builds default to 0.40 / 5. Direct UCI runs can override the tuple
+with `--lmr-depth-coefficient` and `--lmr-depth-anchor` at startup.
 UCI exposes frontier checks as `QSFrontierChecks`. New named profiles declare
 `"check_extension_policy": "nonnegative_see"`. Direct selfplay configs
 inherit and record this fixed policy. Historical profiles and runs use their

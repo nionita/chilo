@@ -1,7 +1,9 @@
 # Logarithmic quiet-move LMR experiment
 
 The commands and policy selections below record the original experiments.
-Current builds use logarithmic quiet LMR with PV-before and all passed pawn moves protected.
+Current builds use logarithmic quiet LMR with PV-before, 0.40 / 5 remaining-depth
+scaling, and all passed pawn moves protected. See the
+[depth-scaling adoption record](experiments/lmr-depth-scaling.md#adoption).
 Use the frozen binaries for comparisons involving a retired policy.
 
 This record describes the defaults in effect during the experiments below.

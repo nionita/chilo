@@ -266,3 +266,20 @@ cloud host.
 [Final result](evidence/lmr-depth040-anchor5-120k-20261209/results.json) ·
 [Search diagnostics](evidence/lmr-depth040-anchor5-120k-20261209/diagnostics-summary.json) ·
 [Verification receipt](evidence/lmr-depth040-anchor5-120k-20261209/verification.json)
+
+## Adoption
+
+On December 9, 2026, the operator selected coefficient **0.40** and anchor **5**
+as the default on `develop`. The decision uses the positive point estimate
+of +2.19 Elo and the reported 96.02% likelihood of superiority at 120k nodes.
+The frozen SPRT result remains inconclusive at the cap.
+
+[search-08-lmr-depth](profiles/search-08-lmr-depth.json) and
+`baseline/search-08-lmr-depth` pin the adopted configuration. It applies
+the depth scaling to `search-07-pve`, keeping PV-before and the equal-minor
+piece table. The cloud match used the earlier `search-04-see-checks`
+framework. The combined profile's timed strength remains unmeasured.
+
+Use `--lmr-depth-coefficient 0` to select the unscaled control in a direct UCI
+run. Existing named profiles and fixed-node match configurations with no
+depth-scaling field preserve their scaling-off interpretation.
