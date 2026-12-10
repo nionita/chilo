@@ -151,6 +151,20 @@ the difference. The long-control match is archived in
 The static errors and match results measure different properties, and the
 two training recipes differed beyond their teacher scales.
 
+### g4-126-12 versus g4-96-12 at 10+0.1
+
+The December 9 match used each net's calibrated piece values and futility
+margins on the same search framework. With fresh opening seed `1183738043`,
+all 1,450 color-swapped pairs completed normally in 12h 17m 53s. The
+g4-126-12 net scored 50.84% over 2,900 games, with 932 wins, 1,085 draws,
+and 883 losses. Fastchess reported +5.87 ± 9.94 Elo and 87.66% likelihood
+of superiority. The paired outcomes were `[135, 323, 493, 356, 143]`.
+
+The 95% Elo interval spans −4.07 to +15.81. The point estimate favors
+g4-126-12, and the playing-strength result at this time control remains
+inconclusive. The [match log](/home/nicu/fastchess/matches/g4-126-12-vs-g4-96-12-10plus01-1450pairs-20261209/launcher.log)
+sits beside the receipt, autosave, PGN, and frozen binaries.
+
 ### Barbarossa benchmark at 60+1
 
 On 2026-12-08, the same g4-96-12 build scored 41.25% against the frozen
