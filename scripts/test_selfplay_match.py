@@ -105,6 +105,42 @@ class Matches(unittest.TestCase):
         self.save()
         self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
 
+    def test_partial_root_result_contract_and_completed_scores(self):
+        self.config["max_pairs"] = 1
+        first, second = [player["parameters"] for player in self.config["players"]]
+        first["partial_root_result"] = True
+        self.save()
+        self.run_match()
+        for game in self.games():
+            for move in game["moves"]:
+                if move["player"] == 0:
+                    self.assertGreater(move["completed_depth"], 0)
+                    self.assertIsInstance(move["completed_score"], int)
+                    self.assertEqual(move["depth"], move["completed_depth"] + move["score_is_lower_bound"])
+                    if not move["score_is_lower_bound"]:
+                        self.assertEqual(move["score"], move["completed_score"])
+                else:
+                    self.assertNotIn("score_is_lower_bound", move)
+        second["partial_root_result"] = False
+        self.save()
+        self.run_match(resume=True)
+        first["partial_root_result"] = False
+        self.save()
+        self.assertIn("contract mismatch", self.run_match(resume=True, good=False).stderr)
+        first["partial_root_result"] = "true"
+        self.save()
+        self.assertIn("partial_root_result must be boolean", self.run_match("invalid", good=False).stderr)
+
+        first["partial_root_result"] = True
+        self.config["budget"]["nodes"] = 1
+        self.save()
+        self.run_match("no-completed-iteration")
+        for game in self.games("no-completed-iteration"):
+            for move in game["moves"]:
+                if move["player"] == 0:
+                    self.assertEqual(move["completed_depth"], 0)
+                    self.assertIsNone(move["completed_score"])
+
     def test_lmr_depth_scaling_contract(self):
         params = self.config["players"][0]["parameters"]
         setting = {"coefficient": 0.40, "anchor": 5}

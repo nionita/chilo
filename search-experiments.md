@@ -139,8 +139,10 @@ cap; they never repeat a short book to reach a cap.
 
 Cloud preparation defaults to 120,000 nodes/move, 15,000 pairs, normalized
 SPRT [0,5], alpha/beta .05 and the single-worker selfplay runner.
-The cloud runner uses completed iterations. A profile with `partial_root_result`
-enabled requires the `local-timed` preset.
+The cloud runner takes `partial_root_result` from each player's profile and
+defaults to completed iterations when the setting is omitted. When enabled,
+the runner can play a move from an interrupted iteration and still uses the
+last fully completed iteration's score for draw and resignation adjudication.
 For this example, copy `search-04-see-checks.json` to the candidate path,
 give the candidate a distinct `id`, and apply the supported setting under test.
 

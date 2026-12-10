@@ -18,8 +18,18 @@ A partial result reports the selected depth, score lower bound, and PV. `complet
 
 ## Adoption
 
-The operator adopted [search-05-partial-root](profiles/search-05-partial-root.json) as the UCI baseline. It inherits `search-04-see-checks`. `PartialRootResult` defaults to `true`, and `SearchTrace` remains available with default `false`. Historical timed profiles that omit the setting resolve it to `false`. The cloud selfplay runner and training/diagnostic callers retain their existing completed-iteration contracts.
+The operator adopted [search-05-partial-root](profiles/search-05-partial-root.json) as the UCI baseline. It inherits `search-04-see-checks`. `PartialRootResult` defaults to `true`, and `SearchTrace` remains available with default `false`. Historical timed profiles that omit the setting resolve it to `false`. Training and diagnostic callers retain their completed-iteration contracts.
 
 - The direct 10+0.1 match against the pre-change engine finished 68 wins, 64 draws, and 68 losses in 100 pairs, 50.00% and 0.00 ±34.50 Elo. Its evidence is in `~/fastchess/matches/chilo-partial-root-vs-old-10plus01-100pairs-20261129/`.
 - The traced Barbarossa matches on `f10c6e1` scored 2 wins, 2 draws, and 8 losses at 30+1 and 12 wins, 18 draws, and 30 losses at 60+1. They sampled actual decisions against an external opponent. The 60+1 search audit reproduced 330 of 344 partial selections from losses, including all 28 changes of the played move. Every verified selection matched the highest completed root score. All 14 remaining original traces kept the previous best. The reports and raw UCI evidence are under `~/fastchess/matches/chilo-partial-root-trace-vs-barbarossa-30plus1-6pairs-20261129/` and `~/fastchess/matches/chilo-partial-root-trace-vs-barbarossa-60plus1-30pairs-20261129/`.
 - The adoption follows the operator's decision after these audits. The direct match remains inconclusive on strength, and the Barbarossa games compare different engines.
+
+## Fixed-node selfplay
+
+Native match configurations can set `partial_root_result` under each player's
+`parameters`. The default is `false`. The cloud profile preparer passes
+through the setting. The game journal records the selected move's `depth`,
+`score` and `score_is_lower_bound` alongside `completed_depth` and
+`completed_score` for enabled players. The referee uses the completed score.
+When no iteration finished, the completed score is null and the missing
+score breaks the draw streak and that player's resignation streak.

@@ -248,8 +248,9 @@ class PreparationTests(unittest.TestCase):
         self.assertEqual(config['engine_a']['options']['option.PartialRootResult'], 'true')
         self.assertEqual(config['engine_b']['options']['option.PartialRootResult'], 'false')
         args.preset = 'cloud-fixed-nodes'
-        with self.assertRaisesRegex(ValueError, 'partial_root_result requires local-timed'):
-            prep.configurations(args, profiles, builds)
+        config, _ = prep.configurations(args, profiles, builds)
+        self.assertIs(config['players'][0]['parameters']['partial_root_result'], True)
+        self.assertNotIn('partial_root_result', config['players'][1]['parameters'])
         self.profile['search']['partial_root_result'] = 'true'
         with self.assertRaisesRegex(ValueError, 'partial_root_result must be boolean'):
             self.load()

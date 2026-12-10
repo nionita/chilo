@@ -12,6 +12,7 @@
 #include <fstream>
 #include <iostream>
 #include <numeric>
+#include <optional>
 #include <random>
 #include <set>
 #include <sstream>
@@ -140,7 +141,11 @@ uint64_t integer(const json& value, uint64_t low, uint64_t high, const char* nam
     const uint64_t n=value.get<uint64_t>();
     require(n>=low && n<=high,std::string(name)+" out of range"); return n;
 }
-struct Player { std::string name; SearchParameters parameters; };
+struct Player {
+    std::string name;
+    SearchParameters parameters;
+    bool usePartialRootResult = false;
+};
 struct Settings {
     Player players[2];
     fs::path weights, openings;
@@ -165,7 +170,10 @@ Settings settings(const fs::path& path) {
         s.players[i].name=players[i].at("name").get<std::string>();
         require(!s.players[i].name.empty(),"empty player name");
         const auto& parameters=players[i].at("parameters");
-        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","qs_frontier_checks","check_extension_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","lmr_depth_scaling","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model"});
+        keys(parameters,{"rule50_eval_damping","qs_promotion_policy","qs_frontier_checks","check_extension_policy","lmr_scheme","lmr_passed_pawn_policy","lmr_pv_policy","lmr_depth_scaling","futility_margins","reverse_futility_enabled","reverse_futility_max_depth","reverse_futility_margin_per_depth","reverse_futility_margin_model","partial_root_result"});
+        const auto partialRoot = parameters.value("partial_root_result", json(false));
+        require(partialRoot.is_boolean(), "partial_root_result must be boolean");
+        s.players[i].usePartialRootResult = partialRoot.get<bool>();
         const auto damping=parameters.value("rule50_eval_damping",json(false));
         require(damping.is_boolean(),"rule50_eval_damping must be boolean");
         s.players[i].parameters.rule50EvalDamping=damping.get<bool>();
@@ -217,6 +225,8 @@ Settings settings(const fs::path& path) {
         s.players[i].parameters.futilityMargins.fill(0);
         for(size_t j=0;j<margins.size();++j) s.players[i].parameters.futilityMargins[j+1]=int(integer(margins[j],0,1000000,"futility margin"));
         effectivePlayers.push_back(players[i]);
+        if (!s.players[i].usePartialRootResult)
+            effectivePlayers.back()["parameters"].erase("partial_root_result");
         if (parameters.contains("rule50_eval_damping"))
             effectivePlayers.back()["parameters"]["rule50_eval_damping"]=damping;
         effectivePlayers.back()["parameters"]["qs_promotion_policy"]=qs;
@@ -372,8 +382,14 @@ struct Referee {
         if(plies>=size_t(2*settings.maxMoves)) { reason="maxmoves"; return true; }
         return false;
     }
-    void played(Color color, int score, const Position& after) {
+    void played(Color color, std::optional<int> exactScore, const Position& after) {
+        const int score = exactScore.value_or(0);
         lastScore=score; lastColor=color;
+        if (!exactScore) {
+            resign[color] = 0;
+            draw = 0;
+            return;
+        }
         if((!isMateScore(score) && score<=-settings.resignScore) || (isMateScore(score) && score<0)) ++resign[color]; else resign[color]=0;
         if(after.state.halfMove==0) draw=0;
         if(!isMateScore(score) && std::abs(score)<=settings.drawScore) ++draw; else draw=0;
@@ -414,6 +430,9 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
         }
         auto limits=budgets[player].nextLimits(pos,s.players[player].parameters);
         limits.useSyzygy=syzygyAvailable();
+        SearchTrace trace;
+        limits.usePartialRootResult = s.players[player].usePartialRootResult;
+        if (limits.usePartialRootResult) limits.trace = &trace;
         const auto result=searchBestMove(contexts[player],pos,limits);
         require(result.hasMove,"search returned no move in a nonterminal position");
         Move chosen;
@@ -432,9 +451,17 @@ json playGame(const Settings& s, const std::string& fen, uint64_t gameIndex, uin
             {"lmr_passed_pawn_reductions",result.stats.lmrPassedPawnReductions},
             {"lmr_passed_pawn_researches",result.stats.lmrPassedPawnResearches},
             {"lmr_pv_clip_limited",result.stats.lmrPvClipLimitedMoves}});
+        // The chosen move can come from an incomplete iteration with a score bound.
+        const std::optional<int> exactScore = !limits.usePartialRootResult ? std::optional<int>(result.score)
+            : trace.completedDepth > 0 ? std::optional<int>(trace.completedScore) : std::nullopt;
+        if (limits.usePartialRootResult) {
+            moves.back()["completed_depth"] = trace.completedDepth;
+            moves.back()["completed_score"] = exactScore ? json(*exactScore) : json(nullptr);
+            moves.back()["score_is_lower_bound"] = result.scoreIsLowerBound;
+        }
         Position before=pos; UndoState undo; doMove(pos,chosen,undo);
         for(auto& context:contexts) recordRealMoveForDrawHistory(context,before,chosen,pos);
-        referee.played(before.state.sideToMove,result.score,pos);
+        referee.played(before.state.sideToMove,exactScore,pos);
     }
     const int aScore=1+(whitePlayer==0?referee.whiteResult:-referee.whiteResult);
     return {{"index",gameIndex},{"pair",gameIndex/2},{"opening_index",openingIndex},{"fen",fen},

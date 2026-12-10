@@ -258,6 +258,7 @@ def parameters(profile):
                if 'rule50_eval_damping' in profile['search'] else {}), **{key: profile['search'][key] for key in
             ('lmr_scheme', 'futility_margins', 'reverse_futility_enabled')},
             **policy_values(profile), **checking_values(profile),
+            **({'partial_root_result': True} if partial_root_result(profile) else {}),
             'lmr_depth_scaling': lmr_depth_scaling(profile)}
 
 
@@ -267,8 +268,6 @@ def configurations(args, profiles, builds):
         raise ValueError('gated_dynamic NMP requires local-timed; selfplay has no per-player NMP selection')
     if args.preset == 'cloud-fixed-nodes' and len({piece_values(p) for p in profiles}) > 1:
         raise ValueError('different piece values require local-timed; selfplay has one compiled table')
-    if args.preset == 'cloud-fixed-nodes' and any(partial_root_result(p) for p in profiles):
-        raise ValueError('partial_root_result requires local-timed; selfplay uses completed iterations')
     sprt = dict(model='normalized', elo0=0, elo1=5 if args.preset == 'cloud-fixed-nodes' else 2,
                 alpha=.05, beta=.05)
     names = ['candidate-' + profiles[0]['id'], 'control-' + profiles[1]['id']]

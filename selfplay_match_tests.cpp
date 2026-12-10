@@ -101,6 +101,12 @@ void testReferee() {
     Referee reset(s); for(int i=0;i<15;++i) reset.played(Color(i%2),0,p);
     p.state.halfMove=0; reset.played(BLACK,0,p); require(reset.draw==1,"irreversible draw counter reset");
     p.state.halfMove=1; reset.played(WHITE,SEARCH_MATE_SCORE-3,p); require(reset.draw==0,"mate must not count as draw score");
+    reset.played(WHITE,-600,p);
+    reset.played(WHITE,std::nullopt,p);
+    require(reset.resign[WHITE]==0 && reset.lastScore==0,"missing exact score must break resignation streak");
+    reset.played(BLACK,0,p);
+    reset.played(WHITE,std::nullopt,p);
+    require(reset.draw==0,"missing exact score must break draw streak");
     Referee cap(s); require(finished(cap,p,400) && cap.reason=="maxmoves","maxmoves count");
     const auto ep1=parseFEN("7k/8/8/4p3/8/8/8/K7 w - e6 0 1");
     const auto ep2=parseFEN("7k/8/8/4p3/8/8/8/K7 w - - 0 1");
