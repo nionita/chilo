@@ -861,7 +861,22 @@ Train the current tiny NNUE on the sharded dataset:
   --min-learning-rate 0.0001
 ```
 
-The default hidden sizes come from `scripts/nnue_contract.json` and are currently `64` and `32`. Prepared datasets are feature caches and are not tied to hidden sizes; checkpoints and exported weights are. The `random` initializer is fan-in-aware for the sparse accumulator, second hidden layer, and output layer; its scales depend on each layer's effective input count, not the total network parameter count. Use `--lr-schedule constant`, `step`, or `cosine` to control learning-rate decay over a run; schedules restart when `--resume-checkpoint` is used as a warm start.
+The default hidden sizes come from `scripts/nnue_contract.json` and are currently `64` and `32`. Prepared datasets are feature caches and are not tied to hidden sizes; checkpoints and exported weights are. The `random` initializer is fan-in-aware for the sparse accumulator, second hidden layer, and output layer; its scales depend on each layer's effective input count, not the total network parameter count. Use `--lr-schedule constant`, `step`, or `cosine` to control learning-rate decay over a run.
+
+`--resume-checkpoint` loads model weights, initializes a fresh AdamW optimizer,
+and starts the requested learning-rate schedule from its first step. When
+testing extra epochs on the same data and objective, use the prior ending
+rate as a control. Treat a higher restart rate as a separate variable and
+compare each run with the starting checkpoint on identical validation data.
+See the [G4 continuation results](experiments/nnue-common-target-comparison.md#g4-126-18-training-continuation).
+
+**Future improvement.** Add a stateful training resume path to
+`scripts/train_nnue.py` and expose it through `scripts/run_nnue_workflow.py`.
+Save model and AdamW state, the completed epoch or step, the original
+learning-rate schedule and its position, and the random and data-order state
+needed to resume an interrupted run. Preserve weights-only warm starts for
+existing checkpoints. Verify a resumed run against an uninterrupted run with
+the same training configuration.
 
 Export the best checkpoint back into generated C++ fallback weights and/or a runtime-loadable `.bin`:
 

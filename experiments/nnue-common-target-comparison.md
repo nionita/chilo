@@ -129,6 +129,28 @@ The [calibration record](evidence/nnue-common-target-20261207/g4-126-12-calibrat
 contains the measurements and checks. The raw rows and reference results
 are archived under `~/Tune/futility/nnue-margin-transfer-20261207/g4-126-12/calibration/`.
 
+### g4-126-18 training continuation
+
+The December 13 run loaded the epoch-12 `g4-126-12` weights and trained six
+more epochs on the same G4 dataset, with target and prediction scales
+1200/600 and result weight 0.60. It started with fresh AdamW state. The new
+cosine schedule raised the learning rate from the previous ending value of
+`0.0001` to `0.003`, then tapered back to `0.0001`.
+
+| Epoch | Learning rate | Training loss | Validation loss |
+|---|---:|---:|---:|
+| 12 (original) | 0.0001 | 0.120529 | 0.121121 |
+| 13 | 0.003 | 0.120305 | 0.121737 |
+| 18 (best of the continuation) | 0.0001 | 0.120473 | 0.121130 |
+
+Validation loss fell every epoch after the initial jump. Epoch 18 finished
+`0.0000087` above the original checkpoint. The run measured the combined
+effect of the learning-rate jump and the fresh optimizer. To test whether
+more epochs help on the same data and objective,
+start with a control at the original ending rate and compare against the
+original checkpoint on the same validation split. A higher restart rate is
+a separate experiment. Epoch 12 remains the baseline.
+
 ## Playing-strength context
 
 Each side used piece values measured from its own net. The two per-net
