@@ -40,15 +40,15 @@ loss uses its own target blend and can track progress within that run.
 
 ## Results
 
-| Sample | Positions | Target | g4t4 RMSE | g4-96-12 RMSE | g4-96-12-r70 RMSE | g4-126-12 RMSE |
-|---|---:|---|---:|---:|---:|---:|
-| G4, all | 8,192 | Teacher, scale 900 | 0.191291 | 0.157007 | 0.186907 | 0.136524 |
-| G4, all | 8,192 | Teacher, scale 600 | 0.109018 | 0.088464 | 0.113370 | 0.086626 |
-| G4, all | 8,192 | Game result | 0.611592 | 0.614948 | 0.613001 | 0.617643 |
-| G4, near equal | 5,036 | Teacher, scale 900 | 0.154561 | 0.136611 | 0.164357 | 0.127703 |
-| G4, near equal | 5,036 | Teacher, scale 600 | 0.109879 | 0.099962 | 0.124851 | 0.098721 |
-| G4, near equal | 5,036 | Game result | 0.750628 | 0.749205 | 0.749056 | 0.748030 |
-| Later games | 2,871 | Game result | 0.689695 | 0.684367 | 0.685393 | 0.681350 |
+| Sample | Positions | Target | g4t4 RMSE | g4-96-12 RMSE | g4-96-12-r70 RMSE | g4-126-12 RMSE | g4-156-12 RMSE | g4-186-12 RMSE | g4-d14-12 RMSE |
+|---|---:|---|---:|---:|---:|---:| ---: | ---: | ---: |
+| G4, all | 8,192 | Teacher, scale 900 | 0.191291 | 0.157007 | 0.186907 | 0.136524 | 0.124224 | 0.114718 | 0.240254 |
+| G4, all | 8,192 | Teacher, scale 600 | 0.109018 | 0.088464 | 0.113370 | 0.086626 | 0.089662 | 0.098361 | 0.162175 |
+| G4, all | 8,192 | Game result | 0.611592 | 0.614948 | 0.613001 | 0.617643 | 0.619652 | 0.626340 | 0.609290 |
+| G4, near equal | 5,036 | Teacher, scale 900 | 0.154561 | 0.136611 | 0.164357 | 0.127703 | 0.121536 | 0.115911 | 0.208713 |
+| G4, near equal | 5,036 | Teacher, scale 600 | 0.109879 | 0.099962 | 0.124851 | 0.098721 | 0.097240 | 0.098261 | 0.166798 |
+| G4, near equal | 5,036 | Game result | 0.750628 | 0.749205 | 0.749056 | 0.748030 | 0.746188 | 0.749351 | 0.748602 |
+| Later games | 2,871 | Game result | 0.689695 | 0.684367 | 0.685393 | 0.681350 | 0.680593 | 0.680394 | 0.683581 |
 
 At teacher scale 900, g4-96-12's RMSE was 18% lower on the G4 sample as a
 whole and 12% lower near equality. The direction also held at scale 600.
@@ -269,6 +269,110 @@ inconclusive.
 
 The receipt, PGN, and final match log are in
 `~/fastchess/matches/g4-96-12-r70-vs-r60-10plus01-1450pairs-20261207/`.
+
+## December 14–16 teacher-scale and architecture follow-ups
+
+The 1,500 and 1,800 teacher-scale runs used a 64×8 network, prediction
+scale 600, and result weight 0.60, with the same seed and 12-epoch cosine
+schedule as the 1,200 run. The proposed 64×16 test did not take place in
+the 1,500 run. The manifest confirms hidden layer 2 was 8. The later
+g4-d14-12 run used 64×16 at 1200/600 and also raised result weight to 0.95,
+so its result combines two changes.
+
+| Net | Epoch-12 training loss | Epoch-12 validation loss | Shared P / N / B / R / Q | Futility margins, depths 1–5 |
+|---|---:|---:|---|---|
+| g4-156-12 | 0.120427 | 0.120986 | 148 / 480 / 480 / 609 / 964 | 0 / 40 / 133 / 346 / 500 |
+| g4-186-12 | 0.120443 | 0.120987 | 141 / 449 / 449 / 558 / 874 | 0 / 40 / 133 / 330 / 500 |
+| g4-d14-12 | 0.300779 | 0.302084 | 209 / 807 / 807 / 1135 / 1419 | 0 / 53 / 175 / 499 / 841 |
+
+Training losses use each run's own targets. In the fixed-target table,
+teacher agreement at scale 900 improved with the 1,500 and 1,800 runs,
+while agreement at scale 600 on the full sample worsened. Outcome RMSE
+improved slightly on the later games and worsened on the full G4 sample.
+g4-d14-12 improved outcome RMSE on the full G4 sample and had substantially
+higher teacher RMSE. The timed results below show why these metrics are
+diagnostics and playing strength requires games.
+
+On the same 20,000 saved positions, the score bounds for the 1200, 1500,
+and 1800 teacher-scale runs were respectively −1255/+1254, −1141/+1145,
+and −1059/+1163. The counts at either exact bound were 75, 57, and 21.
+On the 128 unequal-queen positions that reached the g4-96-12 bounds,
+the three nets emitted 40, 49, and 78 distinct scores. Higher teacher
+scales compressed the observed range and reduced exact saturation on
+this sample. Piece estimates also fell, with unequal changes by piece,
+so the change cannot be represented by one common multiplier.
+
+### Deeper-reference check
+
+A 24-root pilot preceded 240 held-out roots, balanced across three game
+phases and excluding pilot opening groups. Chilo depth 2 plus quiescence
+picked moves. Stockfish graded the forced moves at 200k and 1M nodes.
+Mean regret is the loss in Stockfish score at 1M relative to the best
+tested forced move on that root. Mate-scored roots are excluded from the
+cp mean. A clear pair required the same winner by at least 25 cp at both
+budgets. There were 224 clear comparisons out of 584, and 238 roots
+contributed cp regret.
+
+g4-156-12 averaged 44.76 cp regret versus 42.86 for g4-126-12.
+The paired difference was +1.90 cp with a 95% interval of
+[−5.75, +9.53]. They chose the same move on 144 of 240 roots. Clear
+disagreements split 16 versus 17. Swapping the two piece tables changed
+node counts and left all picks and pair ordering unchanged on this
+sample. Use the per-net tables in timed games, where deeper search can
+expose effects this shallow replay misses.
+
+The retained diagnostics are in
+`build/nnue-deeper-reference-240-20261214/` and
+`build/nnue-piece-table-factorial-20261214/`. The manifests, fixed-target
+CSV files, range checks, and calibration data are under
+`build/g4-156-12/`, `build/g4-186-12/`, and `build/g4-d14-12/`.
+
+### Comparable timed matches and teacher-scale estimate
+
+The control was the frozen g4-96-12 build. Every candidate used its own
+measured shared piece table and estimated futility margins. The matches
+used 10+0.1, 24 MiB hash, 1,450 color-swapped opening pairs, and two
+concurrent single-thread games. They reused the full opening book and
+seed `1183738043` for paired comparisons.
+
+| Candidate | Teacher / prediction scale | Score | Elo and 95% error | Match log |
+|---|---|---:|---:|---|
+| g4-96-12 | 900 / 600 | 50% by definition | 0 reference | |
+| g4-126-12 | 1200 / 600 | 50.84% | +5.87 ± 9.94 | [log](/home/nicu/fastchess/matches/g4-126-12-vs-g4-96-12-10plus01-1450pairs-20261209/launcher.log) |
+| g4-156-12 | 1500 / 600 | 51.74% | +12.11 ± 9.71 | [log](/home/nicu/fastchess/matches/g4-156-12-vs-g4-96-12-10plus01-1450pairs-20261214/launcher.log) |
+| g4-186-12 | 1800 / 600 | 50.02% | +0.12 ± 9.96 | [log](/home/nicu/fastchess/matches/g4-186-12-vs-g4-96-12-10plus01-1450pairs-20261215/launcher.log) |
+| g4-d14-12 | 1200 / 600 | 48.67% | −9.23 ± 9.88 | [log](/home/nicu/fastchess/matches/g4-d14-12-vs-g4-96-12-10plus01-1450pairs-20261214/launcher.log) |
+
+g4-156-12 has the highest point estimate. The common-opening bootstrap
+for g4-186-12 minus g4-156-12 gave −11.99 Elo with a 95% interval of
+[−25.78, +1.80]. A quadratic through 1200, 1500, and 1800 puts the
+peak near 1453. A least-squares quadratic including the 900 reference
+puts it near 1372. These are exploratory fits to sparse, noisy results.
+Use 1450 as the next teacher scale. Exclude g4-d14-12 from the fit
+because it changed architecture and result weight.
+
+### Next training run
+
+Train `g4-1450-900-12` from scratch with 64×8, result weight 0.60, and
+prediction scale 900. Teacher scale controls the softening of teacher
+labels. Prediction scale sets how raw scores map through the prediction
+tanh in the loss. For a fixed blended target of 0.95, its ideal raw
+prediction is about 1,099 at scale 600 and 1,649 at scale 900. The actual
+range and useful distinctions depend on the trained and exported network.
+Check bounds, ties and ordering on queen-imbalance positions, common-target
+errors, and timed strength with per-net piece values and futility margins.
+Use the fixed 600-unit reporting transform for historical comparability
+and label any additional 900-unit loss-space diagnostics separately.
+
+This run changes both scales relative to g4-156-12 (1500/600). A 1450/600
+run with the same recipe would isolate the prediction-scale effect.
+
+Single-line Windows Miniconda CMD command from the checkout with the
+split-scale trainer. Paths follow the latest training manifests.
+
+```cmd
+python scripts\train_nnue.py --dataset "C:\data\extract\2026\chilo\dataset-g4\manifest.json" --output-dir "C:\data\extract\2026\chilo\g4-1450-900-12" --epochs 12 --batch-size 4096 --learning-rate 0.03 --lr-schedule cosine --min-learning-rate 0.0001 --weight-decay 0 --target-score-scale 1450 --prediction-score-scale 900 --result-weight 0.60 --seed 1590230214 --device cuda --init random --quantization-mode fake-byte-shift --input-scale 32 --hidden-scale 8 --output-scale 8 --hidden-size 64 --hidden2-size 8 --num-workers 5 --shuffle-buffer-size 262144 --tensorboard-dir "C:\data\extract\2026\chilo\g4-1450-900-12\tb" --no-tb-hist
+```
 
 ## Add the next export
 
