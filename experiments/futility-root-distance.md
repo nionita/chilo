@@ -597,3 +597,66 @@ risk. The evidence is too sparse to rank damage or adopt new margins.
 Local evidence is in build/futility-risk-budget-100-20261217/ including
 distance.csv, sensitivity.csv, models.csv, direct.csv, grades.json, raw
 results, receipt, scripts and SHA256SUMS. Code 6 in grades means all FP.
+
+## Marginal changes around the g4-1450-900-12 table
+
+Replay the same 100 histories at depth 10 with a 10M ceiling and 24 MiB
+hash. Use the frozen probe, net and search parameters of the single-depth
+comparisons. Verify each control against its FP-on receipt including both
+node counts and the five cut counts. Keep four margins fixed and change
+one entry throughout iterative deepening. The margin function floors at
+zero. Use two positive steps at depth 1, a 25-unit minimum step at depth 2
+and roughly quarter-margin steps at depths 3–5.
+
+| Remaining depth | Control | Trial A | Trial B |
+|---|---:|---:|---:|
+| 1 | 0 | 25 | 50 |
+| 2 | 51 | 26 | 76 |
+| 3 | 174 | 129 | 219 |
+| 4 | 501 | 376 | 626 |
+| 5 | 752 | 562 | 942 |
+
+Compare total nodes saved relative to control across roots completing all
+11 settings, then check every available completed pair. Use 5,000 paired
+root bootstrap draws (seed 20261217207) for pointwise percentile intervals.
+Report the median per-root saving too. For each changed move, grade trial
+minus control with the same full history, Stockfish 16, 200k and 1M nodes
+per move and 25 cp criterion at both budgets. Reuse verified grades from the
+previous comparison for identical roots and moves. Report direction from
+the trial's perspective. The FP-off local-risk curve is context only.
+This calibration reuses roots and cannot establish playing strength.
+
+### Margin sweep results
+
+All 1,100 searches ran and all 100 controls reproduced. The same 97 roots
+completed every setting. Middlegame-07, middlegame-18 and middlegame-28
+fell short throughout. Control work was 57,805,873 nodes. Positive values
+below mean the trial searched fewer nodes.
+
+| Depth | Trial | Saved % | Pointwise 95% interval in % | Median % | Move changes | Gains | Losses |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 25 | -1.95 | -7.68 to 4.08 | -1.88 | 17 | 5 | 1 |
+| 1 | 50 | -3.54 | -9.28 to 2.13 | -2.45 | 17 | 2 | 4 |
+| 2 | 26 | 3.26 | -1.95 to 8.36 | 2.13 | 7 | 0 | 1 |
+| 2 | 76 | -2.71 | -9.50 to 3.53 | -2.14 | 14 | 2 | 0 |
+| 3 | 129 | 0.45 | -5.16 to 5.83 | 0.34 | 9 | 0 | 1 |
+| 3 | 219 | -1.10 | -8.21 to 4.60 | -0.56 | 6 | 1 | 1 |
+| 4 | 376 | 2.12 | 0.30 to 4.60 | 0.61 | 4 | 1 | 0 |
+| 4 | 626 | -0.55 | -1.91 to 0.91 | -0.53 | 5 | 0 | 0 |
+| 5 | 562 | 0.54 | -1.37 to 2.26 | 0.29 | 2 | 0 | 1 |
+| 5 | 942 | -1.19 | -2.74 to -0.04 | -0.36 | 3 | 0 | 0 |
+
+Stockfish graded 84 changes on 26 roots using 47 cached and 14 new
+root-move evaluations at both budgets. The 11 gains arose on six roots
+and nine losses on four. Five trials share the middlegame-24 gain and
+five share the opening-24 loss. Two changes were borderline and 62 below
+threshold. Margin 376 at depth 4 saved nodes on 80/97 roots and 2.60%
+in aggregate on the prior 94-root intersection. All ten savings estimates
+retained their signs on that subset. Depth 1 at 25 deserves separate
+consideration for move quality. No combined policy was tested. The
+intervals are unadjusted for multiple comparisons and the positions have
+been reused extensively. No adoption or strength claim follows.
+
+Local evidence in build/futility-margin-sweep-100-20261217/ includes the
+receipt, raw searches, move journal, grades.json, summary.csv, sensitivity.csv,
+scripts and SHA256SUMS.
