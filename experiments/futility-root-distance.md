@@ -277,3 +277,67 @@ The evidence is in `build/futility-propagation-pilot-20261217/` under
 the main checkout. To measure propagation conditional on a local error,
 a future sampler can retain visits that actually raised alpha in the
 unmodified search and sample that group separately from failed-low moves.
+
+## Random single-cut propagation with FP on and off
+
+Reuse the 100 phase-balanced full-history roots and frozen g4-1450-900-12
+framework. Compare each unmodified depth-10 search with a replay from a
+cleared context that skips exactly one randomly chosen quiet move. Run
+separate baselines and replays with the adopted FP table and with FP off.
+The FP-off probe uses shadow eligibility at remaining depths 1–5, without
+executing the normal gate. Both modes sample non-PV eligible quiet
+non-checking moves beyond the first ordered move with finite non-mate
+bounds. FP-on samples moves that survive the normal gate. FP-off samples
+moves the search actually searches, including those a shadow gate would
+cut. Other search parameters are shared.
+
+Sample at iteration 10 with two independent reservoir draws: one per
+available actual ply and root, and one per available remaining depth and
+root. Every draw is uniform over eligible visits in its own bin. Replay
+coincident draws once, then use them in their respective tables. Select
+sites before observing their local search result. Verify the replay reaches
+the same gate visit, move, window, remaining depth and ply. The 10-million
+node ceiling applies independently to each search. Report short baselines
+and injections explicitly. Record alpha raises, changes in root score or
+selected move, and root effects conditional on the original move raising
+alpha. The 1–160 native-unit margin-gap subset is secondary.
+
+Use pointwise 95% Wilson intervals per mode, axis and stratum. Each row
+contains at most one draw per opening root. Rows across strata, sampling
+axes and modes reuse roots and are dependent. Report the two axes separately.
+These percentages describe the phase-balanced root and site sampling
+procedure. The conditional denominator is the count of sampled local
+errors. Zero events give an upper bound rather than zero uncertainty.
+
+### Random propagation results
+
+FP on reached depth 10 on 97 roots, with three mate-shortened searches.
+FP off reached it on 94 roots, with five mate-shortened searches and one
+node-capped search. All qualifying injection replays reached depth 10.
+There were 1,668 FP-on and 1,694 FP-off replays. Across both modes, no
+injection changed the root move.
+
+| Remaining depth | FP on, root move changes / draws | 95% upper endpoint | FP off, root move changes / draws | 95% upper endpoint |
+|---|---:|---:|---:|---:|
+| 1 | 0 / 96 | 3.85% | 0 / 94 | 3.93% |
+| 2 | 0 / 96 | 3.85% | 0 / 94 | 3.93% |
+| 3 | 0 / 96 | 3.85% | 0 / 94 | 3.93% |
+| 4 | 0 / 95 | 3.89% | 0 / 93 | 3.97% |
+| 5 | 0 / 95 | 3.89% | 0 / 93 | 3.97% |
+
+The actual-ply samples covered plies 2–19. At ply 4 with FP on, one
+injection changed the root score by seven native units while retaining the
+same move. This is 1/91 or 1.10% (pointwise Wilson 95% interval 0.19–5.96%).
+The skipped move had failed low. The remaining-depth reservoirs chose
+different visits and produced no root score changes.
+
+The actual-ply reservoirs sampled 113 alpha raises with FP on and 44 with
+FP off. None changed the root score or move when skipped. Those counts
+are spread across ply bins and reuse roots. The upper endpoints for
+conditional propagation are much wider than those for all injections.
+For example, ply 9 with FP on had 0/12 propagations after an alpha raise
+(upper endpoint 24.25%). The observations are too sparse to fit an
+exponential decay or compare the decay rate between modes.
+
+The probe, receipts, per-root samples and complete pointwise intervals
+for both axes are in `build/futility-random-propagation-100-20261217/`.
