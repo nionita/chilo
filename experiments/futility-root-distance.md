@@ -443,3 +443,74 @@ Local evidence lives in build/futility-bound-flip-100-20261217/ including
 receipt.json, results.jsonl, review.json, percentages.csv, hops.csv,
 grades.json, the instrumented source and analysis scripts. No change to
 playing settings or margin recommendation follows from this pilot.
+
+## Local missed-alpha risk across margins
+
+Before fitting a root risk budget, measure how frequently each hypothetical
+gate would hide a useful quiet move. Reuse the frozen g4-1450-900-12
+framework, 24 MiB hash, cleared context and all 100 phase-balanced histories.
+Disable forward futility. Search depth 10 with a 10M node ceiling. Check move,
+score, depth and both node counts against the prior FP-off run. List short
+roots and exclude them from estimates. Use only the final iteration.
+
+Collect every non-PV quiet non-checking move after the first ordered move at
+remaining depths 1–5. Keep actual ply, x = alpha minus static evaluation,
+whether the final move search raised alpha after normal reductions and
+re-searches, and child nodes including re-searches. Check coverage against
+the earlier finite-window samples. Count eligible visits, including repeats.
+For every nonnegative integer margin M with support, a hypothetical cut is
+x >= M. Report by remaining depth and by depth with actual ply.
+
+* Coverage is hypothetical cuts divided by eligible visits.
+* Local risk is alpha raises among hypothetical cuts divided by those cuts.
+  A raise can have a substitute move. It need not change the node return.
+* Gross work is the sum of child nodes behind the gate. Nested cuts can
+  overlap and search decisions would change. Do not add across depths or
+  treat this as measured search savings.
+
+Compare [0,51,174,501,752] with the smallest nonnegative margins meeting
+empirical local risk targets 0.1%, 0.25%, 0.5%, 1%, 2% and 5%. Report support,
+avoid interpreting empty samples as zero risk and check for nonmonotone
+curves. Use 2,000 whole-root bootstrap resamples for pointwise 95% intervals
+(seed 20261217204), keeping visits together and weighting by visits in
+each replicate. Intervals at selected margins are descriptive and zero-event
+bootstrap intervals cannot establish safety.
+
+For later optimization, model expected damaging errors as the sum over
+depth and ply of cut count times local error probability times conditional
+move-change probability times conditional probability of a confirmed 25 cp
+loss. Test the mapping to per-root risk with real policies before using it.
+Maximize measured work saved under a root risk budget, then compare the
+benefit from extra depth against damage as the budget varies. The earlier
+forced bound flips alone cannot supply those conditional probabilities.
+
+### Local risk results
+
+All 100 baseline comparisons matched. The 94 depth-10 roots contributed
+16,932,188 eligible visits. Finite-window visit counts matched the random
+sampler at all five depths per completed root. Short roots were endgame-19,
+endgame-22, middlegame-07, middlegame-13, middlegame-18 and middlegame-28.
+
+| Depth | Margin | Coverage | Raises / cuts | Risk % | Bootstrap 95% in % | Gross nodes |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0 | 84.82% | 18,041 / 8,727,684 | 0.2067 | 0.1678–0.2566 | 8,645,646 |
+| 2 | 51 | 80.23% | 3,650 / 3,058,737 | 0.1193 | 0.1013–0.1389 | 16,120,656 |
+| 3 | 174 | 65.25% | 287 / 1,168,005 | 0.0246 | 0.0191–0.0304 | 4,416,048 |
+| 4 | 501 | 45.26% | 17 / 328,860 | 0.0052 | 0.0019–0.0096 | 1,573,795 |
+| 5 | 752 | 29.81% | 4 / 93,506 | 0.0043 | 0–0.0095 | 619,353 |
+
+The smallest margins meeting 0.1% were [26,67,42,74,81]. At 0.25% they
+were [0,3,0,0,0]. At 0.5%, 1%, 2% and 5% all were zero. Curves have local
+increases so first crossings do not guarantee every larger margin qualifies.
+Excluding 256,725 mate-window visits gives [27,68,43,75,81] at 0.1%.
+Only three roots contributed the four depth-5 raises at margin 752.
+At margin 81 the corresponding count was 207 in 212,054 hypothetical cuts.
+Equal per-cut probabilities do not equalize the cost at the root.
+
+The local directory build/futility-local-risk-100-20261217/ contains run.py,
+probe sources, receipt.json, per-root binary observations (little-endian
+int32 x and node count, then uint8 depth, ply, raised and finite), results.jsonl,
+analyze.py, check.py, curves.csv, targets.csv, by-ply.csv, finite.csv and
+SHA256SUMS. The ply file stores each observed nonnegative x as the inclusive
+upper endpoint of a constant interval plus zero and the current margin.
+No playing settings changed.
