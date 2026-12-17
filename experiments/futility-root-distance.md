@@ -167,3 +167,49 @@ node cost within half a percent of baseline.
 
 Source, receipts, per-root coverage and Stockfish grades are in
 `build/futility-root-distance-depth-pilot-20261217/` under the main checkout.
+
+## 100-root depth-10 calibration
+
+Draw 100 positions with seed 20261217100 from the 4,000 held-out
+full-history roots of the piece-value study. The pool contains 1,334 opening,
+1,333 middlegame and 1,333 endgame roots from prior match PGNs. Draw 34, 33
+and 33 roots, respectively, with one per opening group and game. Exclude
+the shallow pilot's positions and starting positions. Replay each selected
+move history and exclude terminal or forced positions. These are calibration
+roots for this experiment, with phase proportions fixed by design.
+The sampler labels phases by remaining non-pawn material. It weights minors,
+rooks and queens 1, 2 and 4 across both colors, with opening at 18 or higher,
+middlegame from 7 to 17, and endgame below 7.
+
+Compare flat, tilt 25 and tilt 50 at completed depth 10 on the frozen
+g4-1450-900-12 configuration from the earlier pilot. Keep the 10-million-node
+ceiling and report failures and mate-shortened searches. On completed pairs,
+measure cumulative nodes, report final-iteration gate counts, and grade
+every changed root move at both Stockfish budgets. Report each phase alongside
+the overall result. No strength match follows from the calibration itself.
+
+### Calibration results
+
+The three settings reached completed depth 10 on the same 97 roots.
+On the other three roots, all found the same mate and selected the same move
+before depth 10. No search hit the node ceiling before reaching its target
+or finding mate.
+
+| Policy | Total nodes vs flat | Median per-root change | Changed moves | Confirmed gains | Confirmed losses |
+|---|---:|---:|---:|---:|---:|
+| Tilt 25 | −0.76% | −0.51% | 11 | 0 | 0 |
+| Tilt 50 | −3.92% | −0.60% | 14 | 4 | 0 |
+
+Stockfish graded 19 distinct roots with changed moves. Two changes per tilt
+were unstable or borderline across budgets. The other unconfirmed changes
+were below 25 cp at both budgets. Phase totals for tilt 25 and tilt 50,
+respectively, were +8.68% and +8.45% in the opening, −4.09% and −3.04% in
+the middlegame, and −7.03% and −17.84% in the endgame. The larger total
+saving for tilt 50 is concentrated in the endgame and exceeds its median
+per-root saving. The 100-root draw uses fixed phase quotas, so its aggregate
+does not estimate the phase-weighted cost of a practical game. Neither
+observing zero losses here nor having observed losses on the smaller pilot
+settles the underlying risk.
+
+The sampled roots, frozen schedules, search coverage, and Stockfish grades
+are saved under `build/futility-root-distance-calibration-100-20261217/`.
