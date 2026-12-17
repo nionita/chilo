@@ -660,3 +660,83 @@ been reused extensively. No adoption or strength claim follows.
 Local evidence in build/futility-margin-sweep-100-20261217/ includes the
 receipt, raw searches, move journal, grades.json, summary.csv, sensitivity.csv,
 scripts and SHA256SUMS.
+
+## Fresh confirmation of the joint candidate
+
+The reusable skill `chilo-futility-calibration` and its paired runner were
+committed as 3299b9c before drawing the confirmation sample. Build the
+standalone probe with the original g4-1450-900-12 objects, including search,
+and the frozen build flags. On two previous pilot histories, all 22
+overlapping control and single-margin searches reproduced their moves,
+scores, depths, node counts and cut counts. The four overlapping Stockfish
+scores matched. A second invocation reused the completed records.
+
+Primary comparison is [25,26,174,376,752] vs [0,51,174,501,752]. Repeat the
+ten individual trials as secondary diagnostics. No joint tuning on this set.
+Use the same 10M ceiling, depth 10, 24 MiB and Stockfish protocol as above.
+Use completed pairs for the primary comparison and show the intersection
+across all 12 settings as a sensitivity check. Resample pairs by root 5,000
+times (seed 20261217301). Report total and median work, confirmed losses and
+gains, unstable changes and phase breakdown. Keep any revised tuple exploratory.
+
+Sample 300 histories with seed 20261217300 from the same 4,000-root
+piece-value held-out pool. Exclude start and root EPDs from the earlier
+24-root pilots and the 100-root sample, plus the 100-root opening and game
+IDs. All 300 have distinct game IDs, opening IDs, start EPDs and root EPDs.
+Select 100 per corpus phase. Median piece counts were 27, 17 and 8 for
+opening, middlegame and endgame. The phase tags are inherited and can
+overlap in material. This is fresh for the margin sweep within the same
+source population. It is not independent of every historical Chilo study.
+
+### Confirmation results
+
+All 3,600 searches ran. Endgame-confirm-020 and middlegame-confirm-032
+hit the cap below depth 10 in all settings. Endgame-confirm-089 also fell
+short for the candidate and depth-2 margin 26. It retained the same mating
+move. The primary comparison and the all-lane intersection both have 297
+roots. The baseline used 184,632,705 nodes and the candidate 179,526,693.
+Savings were 2.77% (95% paired bootstrap -1.32% to 6.58%) with median
+3.43%. The candidate saved nodes on 179 roots. Removing any one root
+gave aggregate savings between 2.15% and 3.48%.
+
+| Phase | Pairs | Saved % | Move changes | Gains | Losses |
+|---|---:|---:|---:|---:|---:|
+| Opening | 100 | 3.45 | 13 | 2 | 1 |
+| Middlegame | 99 | 4.60 | 16 | 3 | 3 |
+| Endgame | 98 | -3.00 | 22 | 1 | 2 |
+| Overall | 297 | 2.77 | 51 | 6 | 6 |
+
+The confirmed-loss rate was 2.02% of completed pairs (Wilson 95% interval
+0.93–4.34%). Of the other changed moves, 25 were below threshold at both
+budgets, 12 unstable and two had mate scores. On endgame-confirm-067 both
+moves won by mate (5 vs 6). On endgame-confirm-063 Stockfish at 1M rated
+the control b4c3 at -614 cp and found mate against the candidate b4a4 in
+26. This is a material warning even though it falls outside the cp rule.
+The control move's game-theoretic outcome is unknown.
+
+| Depth | Trial | Saved % on common roots | Move changes | Gains | Losses |
+|---|---:|---:|---:|---:|---:|
+| 1 | 25 | -0.96 | 42 | 3 | 4 |
+| 1 | 50 | -3.63 | 41 | 6 | 4 |
+| 2 | 26 | -0.44 | 38 | 6 | 4 |
+| 2 | 76 | -3.91 | 44 | 6 | 4 |
+| 3 | 129 | 0.32 | 24 | 4 | 4 |
+| 3 | 219 | -2.56 | 20 | 3 | 2 |
+| 4 | 376 | 0.52 | 8 | 2 | 0 |
+| 4 | 626 | -0.81 | 8 | 0 | 1 |
+| 5 | 562 | 0.76 | 5 | 0 | 1 |
+| 5 | 942 | 0.25 | 10 | 2 | 3 |
+
+The pilot gain count for depth 1 at 25 and total work saving for depth 2
+at 26 did not repeat. The latter saved a median 2.41% per root. Depth 4 at
+376 saved nodes on 215/297 roots but its aggregate interval spans -1.07%
+to 1.95%. The conservative refinement [0,51,174,376,752] preserves the
+other margins and was measured directly above. It is an exploratory choice.
+Neither tuple has established a strength advantage. Retain the control.
+Across 11 comparisons the 291 move changes occurred on just 93 roots.
+
+The run directory build/futility-margin-confirm-300-20261217/ contains
+roots.json, receipt.json, build inputs, records/, summary.csv, changes.csv,
+short.json, audit.py and SHA256SUMS. The first smoke attempt stalled during
+Stockfish setup. The corrected timed UCI reader passed smoke2 and resume
+before the primary run. The installed skill matches the committed copy.
