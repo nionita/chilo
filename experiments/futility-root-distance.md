@@ -514,3 +514,86 @@ analyze.py, check.py, curves.csv, targets.csv, by-ply.csv, finite.csv and
 SHA256SUMS. The ply file stores each observed nonnegative x as the inclusive
 upper endpoint of a constant interval plus zero and the current margin.
 No playing settings changed.
+
+## Distance-weighted risk and single-depth comparisons
+
+Use the 94 histories completing both FP modes to join the final-iteration
+local observations to the bound-flip pilot. Restrict both to finite windows.
+The exposure at remaining depth d and actual ply p is the number of moves
+raising alpha behind the current gate on the FP-off tree. Weight each such
+count by how often an injected wrong bound at p changed the root move.
+Sum by d and normalize over all depths. Use the independent ply reservoir
+only. A second calculation smooths propagation as exp(a + b p) fitted by
+Poisson regression with log draws as offset. Estimate the two FP modes
+and score and move outcomes separately. For sensitivity, resample paired
+whole roots 2,000 times (seed 20261217205). Omit undefined shares and
+report replicate counts. Sparse outcomes limit bootstrap inference.
+
+This assumes that at the same ply a missed quiet move behaves like a
+forced wrong return, irrespective of remaining depth, margin gap or search
+state. It also ignores overlap among hypothetical cuts. These normalized
+weights are diagnostic. They do not measure probabilities of a weaker
+root move. In particular, FP-on flips sample quiet cutoffs that survived
+the gate, whereas the local counts come from moves it would hide.
+
+For a direct check, replay all 100 histories at depth 10 under the frozen
+[0,51,174,501,752] profile. Disable the gate at each remaining depth in
+turn throughout iterative deepening by setting just its margin to 1,000,000
+and verify zero cuts at that depth. Reproduce the original FP-on search
+including node and cut counts. Use the existing FP-off run for the joint
+comparison. Keep the 10M ceiling and grade each changed move from the
+original history using Stockfish 16 at 200k and 1M nodes per move. A gain
+or loss means enabling the gate improves or worsens the move by >=25 cp
+at both budgets. Calculate 1 minus total enabled nodes divided by total
+disabled nodes on completed pairs, with whole-root percentile intervals
+(2,000 draws, seed 20261217206). Also compare the common complete set.
+Effects interact through search order, history, TT and multiple iterations.
+They cannot be summed or used as derivatives of small margin changes.
+
+### Distance weighting and direct results
+
+In the FP-on ply draws, 2/203 changed the root move at plies 2–4, 3/277
+at 5–7 and 0/591 at 8–19. The far group still produced five score changes.
+These descriptive bands reuse roots. The corresponding FP-off counts were
+0/205, 1/279 and 0/594. Of 21,995 hypothetical finite-window local raises,
+16,249 occurred at ply 8 or farther. The fitted FP-on move rate multiplied
+by 0.71 per additional ply. Only five events informed this estimate and
+16/2,000 bootstrap samples contained none. The FP-off fit has just one
+event with 737 empty resamples. Neither establishes a decay law.
+
+| Depth | Local raises | Mean ply of raises | FP-on move weight share by ply | Exponential share |
+|---|---:|---:|---:|---:|
+| 1 | 18,041 | 8.87 | 69.26% | 76.76% |
+| 2 | 3,646 | 7.88 | 26.18% | 21.25% |
+| 3 | 287 | 7.37 | 4.20% | 1.82% |
+| 4 | 17 | 6.53 | 0.31% | 0.14% |
+| 5 | 4 | 7.00 | 0.05% | 0.03% |
+
+All 600 new searches completed their attempts and reproduced every original
+control. The following comparison uses the 94 roots reaching depth 10 in
+every lane, including FP off. Stockfish graded 72 comparisons on 30 roots.
+
+| FP enabled | Nodes saved (95% interval) | Nodes saved per move change | Move changes | Gains | Losses |
+|---|---:|---:|---:|---:|---:|
+| 1 | 27.29% (19.32–33.73) | 913,137 | 18 | 2 | 2 |
+| 2 | 38.64% (31.48–45.36) | 1,622,332 | 17 | 3 | 1 |
+| 3 | 20.22% (13.79–25.74) | 1,233,614 | 9 | 2 | 0 |
+| 4 | 2.98% (-2.38–7.83) | 192,161 | 7 | 2 | 2 |
+| 5 | 2.19% (-0.43–4.90) | 245,135 | 4 | 1 | 0 |
+| All | 55.71% (50.81–59.75) | 3,240,737 | 17 | 1 | 2 |
+
+Depths 4 and 5 are sensitive to population. Including all 97 completed
+pairs for each gives 9.37% and 5.13% savings. All FP used 43,794,227
+nodes versus 98,886,755 with FP off. The two confirmed losses were
+middlegame-24 (-155/-145 cp) and endgame-33 (-25/-30 cp). The gain was
+opening-23 (+27/+29 cp). Two other changes were borderline. Disabling
+either depth 1 or 4 recovered the same middlegame-24 move. Counting
+those effects twice would overstate the number of affected roots.
+
+Distance alone underrepresents the observed influence of depths 3–5 in
+the direct comparison. The weighting and whole-policy comparisons have
+different interventions. Use direct policy measurements before allocating
+risk. The evidence is too sparse to rank damage or adopt new margins.
+Local evidence is in build/futility-risk-budget-100-20261217/ including
+distance.csv, sensitivity.csv, models.csv, direct.csv, grades.json, raw
+results, receipt, scripts and SHA256SUMS. Code 6 in grades means all FP.
