@@ -88,5 +88,23 @@ cut decisions sampled from both sides of the pivot.
 Use paired fixed-node games to screen the two strengths, then retest a
 promising setting at another budget before judging timed strength. Freeze
 the net, piece values, opening book and other search settings throughout.
-The checker is an offline diagnostic. The selectable engine policy and live
-data collection are subsequent experiment steps.
+## First live probe, 2026-12-17
+
+An isolated instrumented probe ran the documented tilt at strengths 0, 50 and
+150 with pivot 5, width 3, and 200,000 nodes per root on 24 saved full-history
+roots with distinct opening IDs. It used the frozen g4-1450-900-12 match
+framework, weights, piece values and futility table. The zero-strength lane
+reproduced the previous instrumented probe's results and trace rows on all
+24 roots.
+
+On the 1,152 sampled baseline visits, strength 50 removed 21 cuts below
+the pivot and added 21 beyond it. Strength 150 removed 49 and added 52.
+In the live trees, total cuts increased by 2.3% and 4.0%, respectively.
+The selected move changed on 5 and 6 roots. These move changes are
+ungraded. The pilot measures activation and search behavior. A larger
+risk-calibration run needs a frozen definition of a materially weaker move,
+a common deeper reference, and a declared scale for the risk sweep.
+
+The probe source, runner, input hashes, full histories and logs are in
+`build/futility-root-distance-pilot-20261217/` under the main Chilo checkout.
+This probe is separate from the UCI and self-play builds for matches.
