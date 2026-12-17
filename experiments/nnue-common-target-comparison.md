@@ -374,6 +374,26 @@ split-scale trainer. Paths follow the latest training manifests.
 python scripts\train_nnue.py --dataset "C:\data\extract\2026\chilo\dataset-g4\manifest.json" --output-dir "C:\data\extract\2026\chilo\g4-1450-900-12" --epochs 12 --batch-size 4096 --learning-rate 0.03 --lr-schedule cosine --min-learning-rate 0.0001 --weight-decay 0 --target-score-scale 1450 --prediction-score-scale 900 --result-weight 0.60 --seed 1590230214 --device cuda --init random --quantization-mode fake-byte-shift --input-scale 32 --hidden-scale 8 --output-scale 8 --hidden-size 64 --hidden2-size 8 --num-workers 5 --shuffle-buffer-size 262144 --tensorboard-dir "C:\data\extract\2026\chilo\g4-1450-900-12\tb" --no-tb-hist
 ```
 
+### g4-1450-900-12 versus g4-156-12
+
+The fixed match finished on 2026-12-17 with 1,450 color-swapped pairs
+at 10+0.1. The 1450/900 configuration scored **51.02%** and **+7.07 ± 9.90 Elo**
+against the 1500/600 configuration. From the candidate's perspective the
+record was 921 wins, 1,117 draws and 862 losses. Fastchess reported 91.93%
+LOS and pentanomial counts [134, 316, 498, 361, 141]. The PGN contained all
+2,900 completed games and the match lock was free. The result is promising
+and remains compatible with a small strength loss or a useful gain.
+
+The comparison used each net's own calibration. The candidate used
+piece values [222, 742, 742, 939, 1433] and futility margins
+[0, 51, 174, 501, 752]. The control used [148, 480, 480, 609, 964] and
+[0, 40, 133, 346, 500]. The two training scales and the search calibration
+changed together. This result measures the complete configurations at
+this time control.
+
+[Match log](/home/nicu/fastchess/matches/g4-1450-900-12-vs-g4-156-12-10plus01-1450pairs-20261217/launcher.log)
+and [frozen receipt](/home/nicu/fastchess/matches/g4-1450-900-12-vs-g4-156-12-10plus01-1450pairs-20261217/receipt.json).
+
 ## Add the next export
 
 The [comparison CSV](evidence/nnue-common-target-20261207/comparison.csv) and
