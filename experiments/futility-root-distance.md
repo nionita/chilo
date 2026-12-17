@@ -123,3 +123,47 @@ below threshold at both budgets. Strength 50 had two confirmed losses over
 24 roots and strength 150 had three. Neither strength had a confirmed gain
 at both budgets. The grades and per-move search records are in
 `build/futility-root-distance-pilot-20261217/stockfish-grades.json`.
+
+## Completed-depth pilot conditions
+
+Reuse the 24 full-history roots and frozen g4-1450-900-12 configuration from
+the 200k-node pilot. Run separate searches to completed root depths 8 and
+10, with a 10-million-node ceiling per search. Report a capped or mate-shortened
+search explicitly and restrict same-depth comparisons to completed pairs.
+Retain the flat baseline and ply tilts at strengths 50 and 150. Add two
+depth-5-only controls at 602 and 902 around the baseline margin of 752.
+
+Count every eligible forward-futility visit and cut by root iteration,
+remaining depth, and actual ply. Report the last target iteration separately
+from cumulative counts so earlier iterations cannot hide differences in the
+depth-5 sample. Preserve per-root counts, selected moves and cumulative nodes.
+Use the same Stockfish 16 reference, 25 cp threshold and 200k/1M budgets for
+changed root moves from completed pairs. These are calibration roots. Add
+a depth-12 lane only if depth 10 still has too little depth-5 coverage.
+
+### Completed-depth pilot results
+
+All 240 Chilo searches reached their target. At depth 8, the flat baseline
+used 4,072,760 cumulative nodes. At depth 10 it used 21,530,330. In the
+final target iteration, the flat baseline's depth-5 cuts at ply 5 or farther
+were 69 of 2,377 across five opening groups at depth 8, and 24,427 of 30,286
+across all 24 opening groups at depth 10. Depth 10 supplied substantial
+farther-ply coverage in this pilot.
+
+| Policy | Depth 8 node change | Depth 8 confirmed losses | Depth 10 node change | Depth 10 confirmed losses |
+|---|---:|---:|---:|---:|
+| Tilt 50 | −6.26% | 2 | −15.54% | 2 |
+| Tilt 150 | −7.62% | 3 | −17.92% | 3 |
+| Depth-5 margin 602 | −0.27% | 0 | +0.48% | 0 |
+| Depth-5 margin 902 | +0.17% | 0 | +0.05% | 0 |
+
+Node changes are ratios of cumulative node sums over the same 24 roots.
+The tilts produced no confirmed Stockfish gains at either depth. At depth
+10, lowering or raising the depth-5 margin changed final-iteration depth-5
+cuts from 30,286 to 40,022 or 22,237. Both controls retained every baseline
+root move at both completed depths. Zero observed move changes on 24 roots
+leaves rare risk unresolved. The isolated depth-5 controls also left total
+node cost within half a percent of baseline.
+
+Source, receipts, per-root coverage and Stockfish grades are in
+`build/futility-root-distance-depth-pilot-20261217/` under the main checkout.
