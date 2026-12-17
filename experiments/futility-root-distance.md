@@ -213,3 +213,67 @@ settles the underlying risk.
 
 The sampled roots, frozen schedules, search coverage, and Stockfish grades
 are saved under `build/futility-root-distance-calibration-100-20261217/`.
+
+## Single-cut propagation and depth-value pilot
+
+Reuse the 100 frozen calibration roots and the flat g4-1450-900-12 profile.
+At iteration 10, sample eligible quiet moves that the baseline would search,
+with `static_eval + margin - alpha` between 1 and 160 native units. Exclude
+in-check nodes, null subtrees and mate windows. Reservoir-sample one visit
+per remaining depth (3, 4 and 5) and near/far band (ply below 5 or at least
+5). For each root with both bands represented at the same remaining depth,
+choose one such depth at random and run two independent replays. In each
+replay force exactly one sampled cut, verifying its ordinal, move, ply,
+depth and original window before interpreting the result. Compare completed
+depth-10 results with the unmodified tree. Record whether the original move
+raised local alpha or cut at beta, and whether the injection changed the
+root score or move. Report results conditional on local alpha raises as a
+diagnostic because the probability of sampling a useful move can vary by band.
+
+On the same roots, run the flat profile to completed depths 8, 9, 10 and 11,
+with a 10-million-node ceiling. Compare adjacent depths on completed pairs.
+For an equal-work check, run flat and tilt 50 at 480k nodes with a depth-12
+ceiling. Grade changed root moves in all lanes using the same full-history,
+25 cp Stockfish criterion at 200k and 1M nodes. Distinct test lanes can share
+the same position and move pair, so their observations are dependent. Report
+capped, mate-shortened and unmatched cases separately.
+
+This is a pilot for propagation and the value of additional search. A single
+injected cut does not measure a joint risk budget, and the 100 roots were
+used for earlier calibration. Choosing an allocation or estimating its
+held-out root risk requires new roots after fixing the candidate policies.
+
+### Propagation and depth-value results
+
+Sixty-six roots had a completed, same-remaining-depth near/far pair:
+34 at depth 3, 13 at depth 4 and 19 at depth 5. All 132 injections preserved
+the depth-10 root move and score. Only one sampled quiet move raised local
+alpha and reached beta. It was at ply 4, remaining depth 3. Its injected cut
+also left the root unchanged. The other 131 visits failed low when searched.
+This samples how often arbitrary near-threshold cuts affect the root under
+this selection rule. It leaves the propagation probability conditional on
+an actual local error unresolved, especially in the far band.
+
+| Flat depth increase | Completed pairs | Changed moves | Confirmed gains | Confirmed losses | Median cumulative node ratio |
+|---|---:|---:|---:|---:|---:|
+| 8 to 9 | 97 | 12 | 2 | 3 | 1.98 |
+| 9 to 10 | 97 | 12 | 3 | 1 | 2.00 |
+| 10 to 11 | 95 | 9 | 2 | 1 | 2.04 |
+
+The omitted pairs ended early on mate except one depth-11 search that
+reached the safety cap. Confirmed changes require the 25 cp difference at
+both Stockfish budgets. The gains and losses are sparse and do not locate
+an optimum depth or root-risk budget.
+
+At a nominal 480k-node budget, tilt 50 finished deeper on 14 roots, equally
+deep on 76, and shallower on 10. Both settings hit the node budget on 84
+roots. Other searches ended on mate or completed depth 12. Tilt 50 changed
+15 moves, with four confirmed gains and one confirmed loss. Three gains
+came with a higher completed depth and one with a lower depth. The loss
+came at the same completed depth. This uses the same calibration roots as
+the 100-root fixed-depth comparison.
+
+The evidence is in `build/futility-propagation-pilot-20261217/` under
+the main checkout. To measure propagation conditional on a local error,
+a future sampler can retain visits that actually raised alpha in the
+unmodified search and sample that group separately from failed-low moves.
