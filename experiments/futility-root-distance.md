@@ -341,3 +341,105 @@ exponential decay or compare the decay rate between modes.
 
 The probe, receipts, per-root samples and complete pointwise intervals
 for both axes are in `build/futility-random-propagation-100-20261217/`.
+
+## Random beta-to-alpha return errors
+
+The move-skip pilot rarely disturbed a local decision. To measure propagation
+conditional on a wrong bound, sample actual fail-high returns during iteration
+10 of the same 100 full-history roots. Use the same frozen g4-1450-900-12
+engine, 24 MiB hash, 10M node ceiling and forward futility settings (on with
+[0,51,174,501,752] or off). Verify each original result against the move-skip
+pilot, including both node counts. Exclude short searches from propagation.
+
+At a non-PV node with a non-mate null window and remaining depth 1–5, require
+a later quiet move that gives no check and actually causes a beta cutoff.
+The move must have been searched. In the FP-on lane this excludes moves the
+margin already prunes. In each lane draw one such event uniformly per root
+and represented ply, and separately per root and represented remaining depth
+(seed 20261217203 plus zero-based root index). Reuse identical events across
+the two draws. A root has equal weight within a row regardless of its tree
+size. The two axes and the two lanes reuse roots.
+
+Replay one event at a time, verify its ordinal, move, window, depth, ply and
+margin gap, then return alpha instead of beta from the selected invocation.
+The difference of one native unit reverses the null-window decision. The
+ordinary table and history updates inside that node have already occurred.
+This isolates the effect of a wrong return. A real pruning mistake can also
+alter those updates, the work budget and which siblings get searched.
+
+Compare returns up the original call stack through ply 1. Count both changed
+returns at each step and uninterrupted chains where every intervening return
+differs. Compare final root score and move separately, since re-search and
+shared state can affect the final result even after equal returns. Report
+pointwise 95% Wilson intervals per row. For a common denominator over four
+successive ancestors, restrict the remaining-depth draws to ply >= 5.
+Grade changed moves from the original history at 200k and 1M Stockfish
+nodes per move, requiring 25 cp in the same direction at both budgets.
+
+### Bound-flip pilot results
+
+All 200 unperturbed searches reproduced the earlier results. At depth 10
+there were 97 qualifying roots with FP on and 94 with FP off. One FP-off
+replay (opening-21, remaining depth 4, ply 7) stopped at depth 9 at the
+10M ceiling and is excluded. Of 1,546 completed FP-on injections, 296
+changed the parent return, 29 the root score and 10 the move. Of 1,531
+completed FP-off injections, 222 changed the parent return, 11 the root
+score and one the move. These are descriptive totals over repeated roots.
+
+Each table gives completed draws and counts of changes at the parent,
+final root score and final root move. The two tables sample separately.
+
+| Remaining depth | On n | Parent | Score | Move | Off n | Parent | Score | Move |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 96 | 13 | 0 | 0 | 94 | 8 | 1 | 0 |
+| 2 | 96 | 20 | 1 | 0 | 94 | 14 | 0 | 0 |
+| 3 | 95 | 20 | 3 | 1 | 93 | 16 | 2 | 0 |
+| 4 | 93 | 22 | 3 | 1 | 92 | 21 | 1 | 0 |
+| 5 | 92 | 22 | 11 | 3 | 91 | 13 | 3 | 0 |
+
+| Ply from root | On n | Parent | Score | Move | Off n | Parent | Score | Move |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 38 | 1 | 2 | 1 | 37 | 0 | 0 | 0 |
+| 3 | 80 | 11 | 1 | 1 | 81 | 16 | 3 | 0 |
+| 4 | 87 | 11 | 0 | 0 | 87 | 13 | 0 | 0 |
+| 5 | 93 | 18 | 2 | 1 | 93 | 11 | 2 | 1 |
+| 6 | 94 | 15 | 0 | 0 | 93 | 16 | 0 | 0 |
+| 7 | 95 | 24 | 1 | 2 | 93 | 20 | 0 | 0 |
+| 8 | 95 | 16 | 0 | 0 | 93 | 14 | 0 | 0 |
+| 9 | 95 | 22 | 3 | 0 | 93 | 10 | 0 | 0 |
+| 10 | 94 | 18 | 1 | 0 | 92 | 12 | 0 | 0 |
+| 11 | 86 | 23 | 1 | 0 | 85 | 12 | 0 | 0 |
+| 12 | 70 | 18 | 0 | 0 | 70 | 8 | 0 | 0 |
+| 13 | 57 | 9 | 0 | 0 | 58 | 9 | 0 | 0 |
+| 14 | 43 | 6 | 0 | 0 | 44 | 5 | 0 | 0 |
+| 15 | 26 | 5 | 0 | 0 | 28 | 1 | 0 | 0 |
+| 16 | 23 | 3 | 0 | 0 | 18 | 0 | 0 | 0 |
+| 17 | 13 | 1 | 0 | 0 | 10 | 1 | 0 | 0 |
+| 18 | 2 | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| 19 | 2 | 0 | 0 | 0 | 2 | 1 | 0 | 0 |
+
+With FP on at remaining depth 5, 11/92 changed the root score (11.96%,
+95% Wilson 6.81–20.15%) and 3/92 changed the move (3.26%, 1.12–9.15%).
+The corresponding FP-off move count was 0/91 (0–4.05%). The lanes
+draw from different trees and different eligible events.
+
+At remaining depth 5 and ply >= 5, the uninterrupted chain reached the
+first through fourth ancestors in 20, 10, 7 and 6 of 65 FP-on draws
+and 11, 5, 2 and 1 of 70 FP-off draws. Only four of the eleven move
+changes across both axes and lanes had changed returns all the way to
+ply 1. Four had an unchanged immediate parent. The results show early
+attenuation but do not establish an exponential law for root move risk.
+
+Stockfish graded 11 changes on nine roots. Eight stayed within 25 cp
+at both budgets. With FP on, middlegame-21 was borderline (-25/-21 cp),
+middlegame-24 improved (+155/+145 cp) and opening-29 lost (-35/-25 cp).
+The loss changed e7e8 to f7f8 after a flip at ply 2, remaining depth 5.
+Its static evaluation exceeded alpha by 53 native units (gap 805 less
+margin 752). Even a zero margin would have searched this move. The
+forced error measures sensitivity and cannot estimate losses from a
+specific margin change without measuring which cutoffs that change hides.
+
+Local evidence lives in build/futility-bound-flip-100-20261217/ including
+receipt.json, results.jsonl, review.json, percentages.csv, hops.csv,
+grades.json, the instrumented source and analysis scripts. No change to
+playing settings or margin recommendation follows from this pilot.
