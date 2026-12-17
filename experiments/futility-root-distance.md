@@ -108,3 +108,18 @@ a common deeper reference, and a declared scale for the risk sweep.
 The probe source, runner, input hashes, full histories and logs are in
 `build/futility-root-distance-pilot-20261217/` under the main Chilo checkout.
 This probe is separate from the UCI and self-play builds for matches.
+
+### Stockfish grading of changed moves
+
+Stockfish 16 searched both moves from the original history at 200,000 and
+1,000,000 nodes per forced move, with one thread and 64 MiB hash reset between
+searches. Six roots changed, yielding eight distinct baseline–candidate move
+pairs and eleven comparisons across the two strengths.
+
+At the 25 cp threshold, 200k flagged four of the five distinct losses seen at
+1M. All four were confirmed. The missed loss moved from +8 cp at 200k to
+−39 at 1M. The only distinct 1M gain moved from +21 to +27. Two pairs stayed
+below threshold at both budgets. Strength 50 had two confirmed losses over
+24 roots and strength 150 had three. Neither strength had a confirmed gain
+at both budgets. The grades and per-move search records are in
+`build/futility-root-distance-pilot-20261217/stockfish-grades.json`.
