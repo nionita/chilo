@@ -740,3 +740,45 @@ roots.json, receipt.json, build inputs, records/, summary.csv, changes.csv,
 short.json, audit.py and SHA256SUMS. The first smoke attempt stalled during
 Stockfish setup. The corrected timed UCI reader passed smoke2 and resume
 before the primary run. The installed skill matches the committed copy.
+
+## Risk uncertainty and timed results, 2026-12-18
+
+The 400 histories support different comparisons. Only 94 pilot roots have
+complete FP-off local counts and both propagation lanes. For each tuple
+count finite-window alpha raises behind the hypothetical gate by actual ply,
+multiply by the FP-on probability of a root move change after a forced
+wrong bound at that ply and sum. Normalize by the original weighted sum.
+Resample whole roots jointly 10,000 times, refitting the log-linear Poisson
+curve and recomputing the original denominator each time (seed 2026121801).
+Only five of 1,071 ply draws changed the move. Report pointwise percentiles
+conditional on a defined ratio (9,944 exponential and 9,836 raw draws).
+
+| Tuple | Missed raises by remaining depth | Relative index (95%) | Raw ply rates (95%) |
+|---|---|---|---|
+| Original | 18041,3646,287,17,4 | 1 by definition | 1 by definition |
+| Joint | 8485,5496,287,40,4 | 0.715 (0.651–0.884) | 0.776 (0.705–0.950) |
+| D4-376 | 18041,3646,287,40,4 | 1.0022 (1.0003–1.0088) | 1.0033 (1.0000–1.0074) |
+
+These intervals measure sampling uncertainty within a shared-tree model.
+They omit policy interactions, transfer from artificial flips and the
+conditional severity of a changed move. Absolute damaging root risk remains
+unidentified. The previous direct comparisons showed more deep influence
+than predicted by this model.
+
+Fresh paired Wilson 95% intervals for Joint vs original are 13.31–21.87%
+for 51/297 move changes and 0.93–4.34% for 6/297 confirmed losses. D4-376
+gave 8/298 changes (1.37–5.21%) and 0/298 losses (0–1.27%). Mate cases
+remain separate. Pilot D4 had 0/97 losses (0–3.81%). Pooling descriptively
+gives 0/395 (0–0.96%), subject to selection on the pilot. Joint was not
+tested as a combined tuple on the original 100. At 1% event prevalence,
+roughly 1,522 independent roots give a nominal 0.5 percentage point 95%
+half-width by normal approximation. This ignores model uncertainty.
+
+Both 10+0.1 matches used the same 600 opening pairs, 24 MiB, concurrency
+two and no tablebases. Each PGN has 1,200 normal results. Joint scored
+331/358/511 W/L/D (-7.82 ± 13.96 Elo), D4-376 342/336/522 (+1.74 ± 13.98).
+Resampling the same opening indices for both matches yields D4 minus
+Joint +9.56 Elo (95% -9.86 to +29.55). Both results are inconclusive.
+No adoption or increased risk budget follows. Evidence is under
+~/fastchess/matches/g4-{joint,d4-376}-vs-original-20261217 and
+build/futility-risk-intervals-20261218/{analyze.py,report.txt}.
