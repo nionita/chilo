@@ -1056,3 +1056,33 @@ sensitivity.log. Relative to zero, margin 200 gave up 5.98 percentage
 points of node savings (paired bootstrap 95% 4.43–7.57), reducing confirmed
 loss incidence by 3.04 points (2.28–3.85). Consider 100 and 200 on held-out
 roots. No validation, match or adoption yet.
+
+## Depth-1 extension and frozen validation procedure
+
+Use python-chess's sf16 WDL model at the root board ply with mover scores.
+Expected points are win probability plus half draw probability. Map mate
+to 1 or 0 by sign. At each budget compute the mean squared negative part
+of 100 times the change in expected points (trial minus FP-off depth 10).
+Same moves and improvements contribute zero. This is a bounded proxy
+in squared percentage points, sensitive to the WDL calibration. Keep
+original cp grades and native score MSE. The two winning moves at
+endgame-0198 now give identical expected points at 1M. On the original
+1,975 common roots, 1M damage was 16.96 at zero, 0.65 at 200, and 15.81
+for FP off at depth 9. These figures are distinct from squared cp.
+
+Extend the same depth-1-only development sweep to 250,300,400,500.
+Reuse checksummed measurements and grade missing distinct moves. Freeze
+the following heuristic before validation. On common complete development
+roots maximize the fraction of off9 node savings minus the mean of the
+200k and 1M damage ratios to off9 (normalize separately per budget).
+Break ties in ascending margin order. Off9 is a scale, not a measured
+exchange rate between depth and damage. Show half and double weights
+and resample whole roots 5,000 times for selection sensitivity.
+
+Persist the primary choice before opening the 1,200 validation histories.
+Compare it, zero and 200 (deduplicated) against FP off at depth 10.
+No retuning on validation or automatic match. Scripts and run evidence
+in build/futility-depth1-extended-20261218/. Follow run.log. Check lock,
+STOP and SHA256SUMS before restarting launch.sh. Per-root records are
+atomic. Outputs are rescored.csv, development.csv, selection.json and
+validation.csv. Preview files exercise analysis on partial data only.
