@@ -998,3 +998,31 @@ No follow-up launched.
 
 Evidence in ~/fastchess/sprt-runs/g4-fp30-vs-original-20261218/ and
 build/futility-curves-20261218/closeout.py.
+
+## Stage 1 — depth 1 only, 2026-12-18
+
+Use all 2,000 development histories, leaving the frozen 1,200 validation
+roots untouched. Reuse the checksummed FP-off depth-10 baseline records
+and probe with g4-1450-900-12, 24 MiB and a 10M ceiling. Reproduce control
+results on the first six and every hundredth root. Set maximum FP depth
+to 1, sweep 0,10,20,30,40,50,75,100,150,200, and reject any cuts at
+depths 2–5. Add FP off at depth 9 as a separate depth-value comparator.
+All differences are trial minus FP-off depth 10 from the mover's view.
+
+Report completed pairs and common roots, aggregate and median work saved,
+native score MSE and MAE excluding mate scores, and changed moves. Grade
+distinct moves from the original history with Stockfish 16 at 200k and 1M
+nodes each. Damage at each budget is mean squared negative cp difference
+over all comparable roots including zero for unchanged moves and gains.
+Exclude mate-valued pairs from the corresponding cp mean. Record gains,
+mates, unstable comparisons and confirmed losses at 25/50/100/200 cp
+(requiring both grades). Use paired whole-root bootstrap intervals with
+5,000 draws and monotone piecewise cubic interpolation between observed
+points without enforcing global monotonicity. Zero observed events give
+degenerate bootstrap intervals and require a separate upper bound.
+
+Local run build/futility-depth1-2000-20261218/ checkpoints each root under
+records/. Follow run.log and analysis.log. Verify SHA256SUMS before recovery.
+Check locks, respect STOP, and start launch.sh before finish.sh on resume.
+The analysis uses the isolated scipy/matplotlib environment in the adjacent
+futility-curves-20261218/lib. No validation, match or adoption scheduled.
