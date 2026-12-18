@@ -952,3 +952,24 @@ Local evidence in build/futility-curves-20261218/ includes census.py,
 fit.py, uncertainty.py, check.py, plot.py, efficiency.png, errors.csv,
 curves.csv, intervals.csv, sweep.py, summary.csv, audit.log, offcheck.py,
 off.log, per-root records and SHA256SUMS.
+
+## Proposed fallback — calibrate one remaining depth at a time
+
+If a joint model cannot reliably distribute risk across futility depths,
+start with forward futility disabled at every depth. Enable it only at
+remaining depth 1, fit the margin response against the disabled control,
+and verify the selected setting in a match against that control. Freeze
+the accepted setting for the next step.
+
+For each remaining depth d from 2 through 5, use the accepted policy through
+d−1 as the control. Keep those margins fixed in both engines. Enable only
+the new depth d in the trial, leaving deeper levels disabled. Fit a new
+model for this increment since earlier pruning changes the tree and the
+value of the new cuts. Verify each increment in a match before carrying
+it forward. Disabling a depth requires bypassing its gate. A zero margin
+still prunes.
+
+Open questions for discussion after the FP30 match include the objective
+for each step, using root score MSE against FP off at equal completed depth,
+and allowing the new margin to vary continuously with actual ply from root.
+This is a proposal only. No follow-up searches or matches are scheduled.
