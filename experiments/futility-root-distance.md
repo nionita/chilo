@@ -815,3 +815,33 @@ selected combinations omit selection uncertainty. Gross nodes can double
 count nested cuts. These are exploratory candidates requiring direct policy
 replay and damage grading before any strength test. Ignore the separate
 smoke directory, which tests analysis code with synthetic events if needed.
+
+### Expanded calibration results
+
+All 2,000 records and outputs passed checksum verification. Both baselines
+reached depth 10 on 1,978 roots. All 64,444 distinct injection replays
+completed depth 10. The FP-on remaining-depth reservoirs changed the move
+1/1977, 6/1970, 6/1963, 11/1954 and 17/1906 times respectively.
+Original finite-window missed-alpha rates in percent were 0.19555, 0.09810,
+0.01976, 0.00510 and 0.00307.
+
+On common roots the ply samples had 63 FP-on and 53 FP-off move changes.
+The exponential per-ply factors were 0.813 (95% 0.722–0.887) and 0.673
+(0.560–0.769). Dropping ply 2 gives 0.899 (0.812–0.973) with FP on.
+See sensitivity.py and sensitivity.log in the run directory. The distance
+association is sensitive to near-root observations.
+
+Relative to original, the FP-on exponential index for Joint was 0.640
+(0.623–0.658) and D4-376 1.00107 (1.00084–1.00140). Raw ply weighting
+gave 0.620 and 1.00089. These are move-change indices only.
+
+| Ceiling | Gross-work maximizing margins | Index (pointwise 95%) |
+|---|---|---|
+| 0.75 | 40,0,74,251,372 | 0.720 (0.691–0.757) |
+| 1.00 | 25,0,74,251,372 | 0.856 (0.829–0.891) |
+| 1.10 and 1.25 | 10,0,74,251,372 | 1.082 (1.058–1.112) |
+| 1.50 and 2.00 | 0,0,74,251,372 | 1.307 (1.286–1.334) |
+
+All selected margins at depths 2–5 hit the grid floor. Refine the grid
+near the original budget and check actual policy changes before adopting
+any tuple. Gross work overlaps, and no new playing evidence was collected.
