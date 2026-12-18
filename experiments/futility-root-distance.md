@@ -782,3 +782,36 @@ Joint +9.56 Elo (95% -9.86 to +29.55). Both results are inconclusive.
 No adoption or increased risk budget follows. Evidence is under
 ~/fastchess/matches/g4-{joint,d4-376}-vs-original-20261217 and
 build/futility-risk-intervals-20261218/{analyze.py,report.txt}.
+
+## Expanded risk calibration, 2026-12-18
+
+The earlier 4,000 held-out histories had only 495 distinct openings. Draw
+2,000 fresh histories from the 20,000 development rows of the same piece
+value corpus (seed 2026121802). Exclude prior pilot and 400-sample start
+and root EPDs, plus the 400 opening and game IDs. Prioritize groups with
+fewer phase choices, randomizing ties and balancing quotas. Require distinct
+starts, roots, games and opening IDs. Replay histories and exclude forced
+and terminal positions. The resulting 667 opening, 667 middlegame and 666
+endgame roots are a stratified calibration set. They do not form a new
+held-out strength test.
+
+Reuse the frozen g4-1450-900-12 probes and original [0,51,174,501,752] FP
+table. Repeat the depth-10, 10M-ceiling local census and both bound-flip
+lanes, one draw per represented actual ply and per remaining depth
+(seed 2026121803 plus shuffled index). Compare the two independent FP-off
+baseline measurements. Preserve short searches and exclude them from
+matched risk estimates. Six low-priority workers checkpoint per root.
+The run directory is build/futility-risk-2000-20261218/. Follow run.log
+and analysis.log. After interruption verify SHA256SUMS, check locks and
+restart launch.sh then finish.sh in the background. Respect STOP.
+
+The queued analysis computes finite-window local curves on 25 margin
+points, Wilson intervals by propagation stratum, and relative move-change
+weights with paired whole-root bootstrap (5,000 draws, seed 2026121804).
+For each budget 0.75, 1, 1.1, 1.25, 1.5 and 2 times original, screen all
+3,125 combinations on the FP-on exponential model. Maximize gross work
+behind hypothetical cuts under each point-estimate ceiling. Intervals for
+selected combinations omit selection uncertainty. Gross nodes can double
+count nested cuts. These are exploratory candidates requiring direct policy
+replay and damage grading before any strength test. Ignore the separate
+smoke directory, which tests analysis code with synthetic events if needed.
