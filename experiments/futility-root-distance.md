@@ -1026,3 +1026,33 @@ records/. Follow run.log and analysis.log. Verify SHA256SUMS before recovery.
 Check locks, respect STOP, and start launch.sh before finish.sh on resume.
 The analysis uses the isolated scipy/matplotlib environment in the adjacent
 futility-curves-20261218/lib. No validation, match or adoption scheduled.
+
+### Depth-1 development closeout
+
+All 2,000 records and analysis checksums verified. The 1,975 roots with
+complete searches across all settings supplied 1,930 non-mate score pairs.
+Gains and losses compare the trial against FP-off depth 10 at both Stockfish
+budgets. The off9 trial measures one less ply with FP off.
+
+| Trial | Saved % | Score MSE | Move changes | Gains | Losses | 1M damage (cp²) |
+|---|---:|---:|---:|---:|---:|---:|
+| off9 | 54.59 | 1267 | 300 | 34 | 75 | 975 |
+| 0 | 16.87 | 543 | 359 | 42 | 64 | 4544 |
+| 10 | 15.70 | 455 | 370 | 40 | 64 | 4761 |
+| 20 | 14.98 | 436 | 328 | 37 | 54 | 4700 |
+| 30 | 14.91 | 430 | 297 | 44 | 53 | 4698 |
+| 40 | 15.04 | 374 | 283 | 36 | 49 | 4625 |
+| 50 | 14.06 | 362 | 244 | 30 | 44 | 4506 |
+| 75 | 13.22 | 260 | 193 | 25 | 38 | 4480 |
+| 100 | 12.82 | 196 | 138 | 21 | 26 | 246 |
+| 150 | 11.52 | 127 | 61 | 9 | 13 | 78 |
+| 200 | 10.88 | 64 | 27 | 5 | 4 | 13 |
+
+Endgame-0198 contributed 93.34% of margin zero's 1M squared damage.
+Stockfish valued c2d3 and b5c6 at +671/+618 cp at 200k and +3542/+653
+at 1M. Both moves scored highly. Report raw metric alongside damage in
+outcome space or a capped sensitivity analysis. See sensitivity.py and
+sensitivity.log. Relative to zero, margin 200 gave up 5.98 percentage
+points of node savings (paired bootstrap 95% 4.43–7.57), reducing confirmed
+loss incidence by 3.04 points (2.28–3.85). Consider 100 and 200 on held-out
+roots. No validation, match or adoption yet.
