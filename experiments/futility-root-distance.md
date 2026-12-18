@@ -1086,3 +1086,29 @@ in build/futility-depth1-extended-20261218/. Follow run.log. Check lock,
 STOP and SHA256SUMS before restarting launch.sh. Per-root records are
 atomic. Outputs are rescored.csv, development.csv, selection.json and
 validation.csv. Preview files exercise analysis on partial data only.
+
+### Depth-1 extension and validation closeout
+
+All 2,000 development and 1,200 validation records passed the contract,
+cut-counter and grade checks. On 1,974 common development roots, the
+frozen heuristic selected 250 under half, standard and double damage
+weights. It won 84.88% of standard-weight bootstrap draws. Margins
+200/250/300/400/500 saved 11.02/10.58/10.28/9.47/8.82% respectively.
+At 250 there were three confirmed gains and one confirmed loss.
+
+| Margin | Validation node savings (95%) | Native score MSE | Changed moves | Gains | Losses | 1M squared damage |
+|---|---|---:|---:|---:|---:|---:|
+| 0 | 18.02% (16.31–19.69) | 337.79 | 177 | 27 | 19 | 4.9303 |
+| 200 | 11.66% (11.08–12.26) | 32.66 | 12 | 1 | 1 | 1.8432 |
+| 250 | 10.95% (10.56–11.34) | 19.20 | 6 | 0 | 0 | 0.000020 |
+
+There were 1,151 common depth-10 pairs including 400 opening, 397
+middlegame and 354 endgame roots. The score MSE used 1,112 finite pairs.
+At 250 three changes stayed within 25 cp, one was unstable, and both
+mate comparisons retained winning mates. Zero confirmed losses gives
+a two-sided Wilson 95% upper endpoint of 0.33%. The additional saving
+from 200 was 0.71 percentage points (paired bootstrap 0.27–1.21).
+The damage difference relies on sparse events. Margin 250 is the
+selected depth-1-only candidate for timed testing against FP off.
+No match started and no default changed. See validation.csv, selection.json,
+audit.py and audit.log in the extension directory.
