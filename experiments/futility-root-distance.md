@@ -973,3 +973,28 @@ Open questions for discussion after the FP30 match include the objective
 for each step, using root score MSE against FP off at equal completed depth,
 and allowing the new margin to vary continuously with actual ply from root.
 This is a proposal only. No follow-up searches or matches are scheduled.
+
+## FP30 timed rejection and equal-depth score error
+
+On 2026-12-18, [30,0,0,0,0] vs [0,51,174,501,752] with g4-1450-900-12
+at 10+0.1, two concurrent games, 24 MiB, TB off, seed 1552345153,
+finished after 5:57:29. Normalized SPRT [0,2], alpha=beta=.05, accepted
+H0 at LLR -2.95. FP30 scored 220 wins, 633 losses and 577 draws in 715
+pairs, 35.56%, -103.28 +/- 13.07 Elo. All PGN terminations were normal.
+Autosave and PGN agree. Reject FP30 and retain original settings.
+
+On each opening's first search, FP30 averaged 9.313 reported plies versus
+8.717. It reached deeper on 396 openings, equal on 302 and shallower on 17.
+The additional depth did not compensate for pruning at this time control.
+
+Retrospective check on the 296 complete reserved histories, excluding seven
+with a mate score in any lane. Against FP off at depth 10, original,
+FP42, FP30 and FP18 had MSE 791, 1737, 1721 and 1733 squared native units.
+FP30/original MSE ratio 2.18 (paired whole-root bootstrap 95% 1.13–4.12).
+Absolute error medians were 6, 9, 9 and 10. Similar error across the three
+trials motivates isolating depths 2–5. It does not identify a causal depth.
+Use score MSE as a candidate diagnostic alongside independent damage grades.
+No follow-up launched.
+
+Evidence in ~/fastchess/sprt-runs/g4-fp30-vs-original-20261218/ and
+build/futility-curves-20261218/closeout.py.
