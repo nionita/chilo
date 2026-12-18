@@ -845,3 +845,110 @@ gave 0.620 and 1.00089. These are move-change indices only.
 All selected margins at depths 2–5 hit the grid floor. Refine the grid
 near the original budget and check actual policy changes before adopting
 any tuple. Gross work overlaps, and no new playing evidence was collected.
+
+## Fitted risk redistribution and direct verification
+
+Use the 2,000-root census. Reserve 100 randomly drawn roots per phase
+before fitting (seed 2026121805). Earlier aggregate diagnostics included
+these roots, so this is an internal split. Use remaining common complete
+roots to fit propagation and curves. Freeze replay tuples before scoring
+reserved roots. Keep original depth, ceiling, history and reference grades.
+
+For each depth and margin sum hypothetical missed raises weighted by
+exp(b times ply) on finite windows. Estimate b by Poisson regression on
+the FP-on ply draws. Normalize by the original total risk index. Use
+gross child work behind cuts for the savings curve. Both curves decrease
+with margin. Fit exponential, shifted power and monotone cubic Hermite
+curves. Compare prediction error at intermediate margins omitted from
+the fit. Use monotone interpolation for the primary search to preserve
+observed shape. Bootstrap whole roots for uncertainty, refitting decay.
+
+At a smooth interior solution the derivative ratios S'/R' must agree.
+That condition alone can also identify a minimum. An exponential pair
+gives diminishing savings per unit of risk only if k/b < 1 (positive
+decay constants). Zero slopes, bounds, integer margins and nonconvexity
+require separate handling. Replace the exact equality with a ceiling and
+report unused risk. Search all combinations on a finite grid including the
+original table. Optimize at 75, 100, 110, 125, 150 and 200 percent. Verify
+the distinct 100, 110 and 125 percent choices by direct paired searches
+with Stockfish grades. Compare predicted gross and measured net work,
+and distinguish forced move-change sensitivity from 25 cp damage.
+No match or adoption follows automatically.
+
+### Fitted curves
+
+1,682 of 1,700 fitting histories completed both baseline searches. The
+FP-on per-ply factor was 0.784 (95% 0.686–0.866). Normalize each depth's
+risk and gross work to the respective original sum across five depths.
+Fit 11 evenly spaced integer knots per depth plus the original margin,
+using exponential A exp(-b m), shifted power A (1 + m/c)^(-b) and
+monotone piecewise cubic Hermite interpolation (PCHIP). At remaining
+integer margins PCHIP had lowest RMSE on 9 of 10 curves. For depth-5 risk
+the power law had 0.66% versus 1.21% PCHIP error relative to the zero-margin
+value. These errors check interpolation within fitting roots.
+
+| Depth | Original risk share % | Share at 100% budget, % of original total | Original marginal efficiency (95%) |
+|---|---:|---:|---:|
+| 1 | 81.14 | 21.19 | 0.0375 (0.0355–0.0398) |
+| 2 | 17.13 | 44.97 | 0.577 (0.518–0.636) |
+| 3 | 1.56 | 17.05 | 1.99 (1.68–2.34) |
+| 4 | 0.15 | 11.04 | 11.63 (7.67–21.17) |
+| 5 | 0.027 | 5.44 | 47.53 (27.91–163.80) |
+
+The units are percentage points of original gross work per percentage
+point of original risk index. These are local derivatives, not average
+efficiency over a finite move. Search margins up to [50,100,200,510,800]
+in steps [1,2,5,10,10] plus original values. Splitting depths 1–3 from
+4–5 and indexing best feasible suffixes covers 484,074,864 combinations.
+Depth 1's maximum fitted efficiency (0.102) is below the depth 2 minimum
+(0.193). At the original ceiling all other margins reach their lower bound.
+This explains the boundary solution in the model.
+
+| Ceiling % | Margins | Census index % (95%) | Gross work % of original |
+|---|---|---:|---:|
+| 75 | 50,26,5,0,0 | 74.9 (68.0–85.3) | 137.0 |
+| 100 | 42,0,0,0,0 | 99.7 (91.6–112.1) | 142.7 |
+| 110 | 30,0,0,0,0 | 109.3 (101.2–121.4) | 143.4 |
+| 125 | 18,0,0,0,0 | 123.6 (115.7–135.5) | 144.3 |
+| 150 | 4,0,0,0,0 | 149.8 (142.1–161.3) | 145.4 |
+| 200 | 0,0,0,0,0 | 159.6 (152.2–170.9) | 145.8 |
+
+Pointwise intervals resample complete fitting roots 2,000 times (seed
+2026121807), refit the decay and hold selected margins fixed. The 296
+reserved roots with complete original and FP-off searches gave indices
+100.3%, 109.9% and 124.4% for the three replay candidates using frozen
+decay. This checks transport of the index only. Gross work can count a
+node multiple times. Its percentage change cannot predict net savings
+directly.
+
+### Direct checks of fitted choices
+
+All 1,200 searches completed their attempts. Middlegame-0111 fell short of
+depth 10 in all four lanes. All original results reproduced the prior
+FP-on baselines. On the other 299 roots the original used 184,045,545 nodes.
+Changes are relative to original at equal depth. Grades use Stockfish
+200k and 1M with 25 cp confirmation at both budgets. Each trial had six
+mate comparisons outside the cp rule. Node intervals use 5,000 paired
+root resamples. Gains and losses can recur on the same histories.
+
+| Ceiling | Saved nodes % (95%) | Changed | Gains | Losses | Below threshold | Unstable |
+|---|---|---:|---:|---:|---:|---:|
+| 100% | 24.80 (18.53–30.69) | 89 | 11 | 16 | 36 | 20 |
+| 110% | 27.57 (21.87–32.86) | 83 | 12 | 14 | 32 | 19 |
+| 125% | 27.11 (21.29–32.40) | 85 | 11 | 16 | 37 | 15 |
+
+Use a common FP-off move as an additional reference on 296 complete
+histories. Original differed 63 times (13 losses), the 100% policy 94
+(21 losses), 110% 88 (19 losses), 125% 90 (19 losses). At nominal equal
+risk the move-change rate increased 10.47 percentage points (paired 95%
+5.07–16.22) and the loss rate increased 2.70 points (-0.34 to 6.08).
+The empirical index transported but did not equalize actual move changes.
+FP-off is a comparator, not ground truth. The model omits interacting
+changes to the tree, substitute moves and earlier iterations. Measure
+policy-level effects at intermediate depth 2–5 margins before trusting
+this allocation. No playing-strength claim or adoption.
+
+Local evidence in build/futility-curves-20261218/ includes census.py,
+fit.py, uncertainty.py, check.py, plot.py, efficiency.png, errors.csv,
+curves.csv, intervals.csv, sweep.py, summary.csv, audit.log, offcheck.py,
+off.log, per-root records and SHA256SUMS.
