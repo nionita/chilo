@@ -1440,3 +1440,74 @@ plus a final x >= 1000 bin. Intervals use 5,000 whole-root bootstrap
 draws with seed 20261220. Empty intervals mark degenerate counts, including
 zero events. counts.npz stores finite counts separately per root, depth
 and integer gap, pooling x >= 1000. Split by root before any later fit.
+
+### Fitting the local conditional risk curves
+
+In the frozen search, a cut undoes the tentative quiet move and
+continues the move loop without scoring its child. A searched eligible
+D1 move cannot give check, so its child depth is zero and enters QS.
+See build/futility-local-risk-100-20261217/instrumented_search.inc lines
+1203–1211, 1397–1424 and 1466–1469. An error here means that a skipped
+move would have raised the current alpha in the FP-off traversal. This
+is a binary threshold observation. It measures neither the magnitude of
+the score miss nor agreement with a deeper search.
+
+At margin 250, 51 of 6,036,600 finite-window D1 cuts would have raised
+alpha (0.000845%, 95% root bootstrap 0.000498–0.001288%, 24 roots with
+events). This includes gaps >=1000. The narrow band 250–274 alone has
+14 raises in 151,241 visits (0.00926%). Cumulative risk is lower because
+most cuts are much farther from alpha.
+
+Fit p(x,d) on integer gaps 0–999 (10,349,862 visits, 31,646 raises).
+The pooled overflow bin has no exact x and is omitted from fitting and
+scoring. Fit rare-event Poisson counts with exposure equal to visits,
+then compare Bernoulli log loss on held-out visits. Use five folds split
+by whole root within phase. Each root is predicted once. Grouping by
+depth restricts only the power, with separate amplitudes and scales.
+The intervals below resample the 94 held-out root contributions 5,000
+times with predictions fixed. They omit variation from refitting and
+fold choice. The sample has already informed the choice of families.
+
+| Family | Shape | Total log loss saved vs exponential (nats) |
+|---|---|---:|
+| Gaussian tail | fixed | −1787.0 |
+| Exponential | fixed | 0 |
+| Student t tail, 2 degrees of freedom | fixed | +139.7 |
+| Stretched exponential | independent | +362.2 |
+| Lomax | shared | +374.1 |
+| Lomax | D1 separate, D2–5 shared | +400.9 |
+| Lomax | independent | +409.2 |
+
+The independent Lomax fit beats exponential by 409 nats (212–633).
+Its lead over stretched exponential is 47 (−8 to 106) and over split
+Lomax is 8 (−11 to 27). Evidence for extra shape parameters is weak.
+Most of the gain comes from D1 and D2. Retain the split Lomax curve
+as a compact working hypothesis. For p = A (1 + x/b)^(-k), the full
+sample refit gives the following parameters.
+
+| Remaining depth | A (%) | b | k |
+|---|---:|---:|---:|
+| 1 | 2.912 | 293.3 | 8.142 |
+| 2 | 2.203 | 182.4 | 3.144 |
+| 3 | 1.384 | 200.6 | 3.144 |
+| 4 | 1.629 | 210.3 | 3.144 |
+| 5 | 1.222 | 254.4 | 3.144 |
+
+D1 falls steeply, but retains rare distant raises. Across held-out
+D1 gaps 250–499 the split curve predicts 74.8 raises vs 44 observed,
+while at 500–999 it predicts 4.94 vs 7 (exponential predicts 0.10).
+Use measured counts for local calibration where possible. These fits
+do not establish a distribution of latent evaluation errors or an
+optimal margin. To investigate horizon instability, select D1 visits
+independently of the observed raise, then compare the move against the
+same parent threshold with QS and extra full plies. Count reversals in
+both directions with fresh state. Such a replay has not been run.
+
+From the main checkout, after generating counts.npz, run
+
+```sh
+OPENBLAS_NUM_THREADS=1 .venv/bin/python .worktrees/futility-root-distance/experiments/fit_local_risk.py build/futility-conditional-20261219
+```
+
+The output directory contains folds.csv, parameters.csv, scores.csv,
+comparisons.csv and oof.csv (held-out counts by gap band).
