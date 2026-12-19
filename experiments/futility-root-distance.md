@@ -1175,3 +1175,135 @@ Follow run.log. To pause, create STOP and allow active roots to finish.
 After checking the lock, hashes and cause of any interruption, clear
 STOP and relaunch launch.sh from the same directory. Completed root files
 are atomic and checked against receipt.json on resume.
+
+### Comparing model families across D1 and D2 (2026-12-19 runs)
+
+Use a common functional form as a hypothesis. Refit its coefficients
+for the net, active shallower margins, remaining depth and search regime.
+D1 compares enabling only D1 against FP off. D2 compares adding D2 to
+D1=250 against D1=250 alone. Neither comparison estimates the effect
+of changing one margin in the full five-depth table.
+
+Both runs completed 2,000 development and 1,200 validation roots, with
+identical root sets across experiments. Fit development means only.
+Validation has already informed these comparisons. It is not a fresh
+test of a family chosen here. Each root has equal weight and each of
+200k, 500k and 1M Chilo nodes has weight 1/3 within a root. Report
+Stockfish 1M below and repeat at 200k as a sensitivity check. All quality
+numbers are mover expected-score percentage points, never Elo.
+For each cost require the reference at the candidate depth at all three
+budgets. Direct comparisons retain every root. Fit depth value on
+available adjacent pairs, which decline from 1,993 to 1,625 D1 and
+1,994 to 1,683 D2 development roots across 8→9 through 11→12.
+
+#### Observed effects
+
+Each cell gives development / validation. Delta is additional completed
+plies. Downside is mean max(D,0), using the signed equal-depth cost D
+defined above. It is linear in loss magnitude. The previous squared
+downside remains a tail diagnostic. Net is direct equal-budget G.
+
+| Experiment | Margin | Delta | Downside | Net |
+|---|---:|---:|---:|---:|
+| D1 | 0 | .256 / .237 | .500 / .286 | −.102 / +.125 |
+| D1 | 100 | .193 / .186 | .091 / .105 | +.059 / +.065 |
+| D1 | 150 | .162 / .157 | .061 / .040 | +.052 / +.033 |
+| D1 | 200 | .158 / .150 | .025 / .014 | +.048 / +.053 |
+| D1 | 250 | .145 / .146 | .012 / .002 | +.052 / +.061 |
+| D1 | 300 | .136 / .140 | .012 / .000 | +.038 / +.039 |
+| D1 | 500 | .110 / .115 | .000 / .000 | +.032 / +.039 |
+| D2 | 51 | .396 / .392 | .437 / .325 | +.020 / +.099 |
+| D2 | 250 | .219 / .252 | .310 / .139 | +.057 / +.139 |
+| D2 | 400 | .190 / .212 | .228 / .095 | +.092 / +.093 |
+
+#### Same formulas, separate calibrations
+
+For each adjacent depth d from 8 to 11, fit the observed improvement
+to V(d+1) − V(d). The linear model has constant slope v. The log model
+has V(d) = k ln(d) plus an arbitrary constant. Fit margin curves by
+least squares on the measured means with nonnegative amplitudes and
+400 logarithmically spaced decay scales from 5 to 3,000.
+
+| Quantity | D1 vs off | D2 vs D1=250 |
+|---|---:|---:|
+| Linear v | 0.23583 | 0.23190 |
+| Log k | 2.34464 | 2.32614 |
+| Additional depth H(m) | 0.25167 / (1 + m/338.99) | 0.47948 / (1 + m/234.44) |
+| Mean downside L(m) | 0.49865 exp(−m/63.98) | 0.48129 exp(−m/548.36) |
+
+Validation RMSE on the measured means, lower is better within each
+quantity. A first-principles check uses the earlier depth-10 sweep.
+Let S(m) be the fraction of total reference nodes saved and b the
+reference ratio of total nodes at depth 10 to depth 9. Both come from
+the common development sample of that sweep. Then H = −ln(1−S)/ln(b)
+predicts average additional depth without fitting to depth gains.
+
+| Quantity | Family | D1 RMSE | D2 RMSE |
+|---|---|---:|---:|
+| Additional plies | Node ratio | .00555 | .02189 |
+| Additional plies | Hyperbolic | .01124 | .02302 |
+| Additional plies | Exponential | .01431 | .02517 |
+| Value of a ply | Linear | .10971 | .08946 |
+| Value of a ply | Logarithmic | .09552 | .07806 |
+| Mean downside | Hyperbolic | .08402 | .14020 |
+| Mean downside | Exponential | .08044 | .14035 |
+
+The node ratio works well in both experiments. Compare it again at
+later depths before relying on it. The logarithmic value and hyperbolic
+depth curves beat their fitted alternatives by point estimate at 1M.
+Paired bootstrap intervals for the RMSE differences between the fitted
+families include zero in both experiments. At 200k the D2 linear value
+slightly beats log. D2 has only three margins for two-parameter curves.
+The shape of the damage curve remains unresolved. D2 downside is
+overestimated on validation at all three margins by the exponential fit.
+
+#### Optimization and interpretation
+
+To reproduce the first D1 analysis, maximize U = v H(m) − L(m) on
+integer margins inside measured support and include disabled at zero.
+This is a conservative preference, since it discards favorable
+equal-depth changes while retaining the unfavorable ones.
+
+- D1 peaks at 330 with U=.02720, compared with .02414 at 250.
+  The central 95% of 3,000 root bootstrap optima spans 233–465.
+  Exponential depth gives 312. The 200k judge gives 362 and 340.
+  The signed exponential cost fit hits its minimum scale of 5 and
+  suggests 27 inside the unmeasured gap between 0 and 100. Do not
+  interpret 27 as an identified optimum. Retain 250 as the D2 control.
+- D2 gives U=−.347, −.251 and −.191 at 51, 250 and 400. Disabling D2
+  wins every bootstrap refit of this conservative model on [51,400].
+  This says nothing about unmeasured margins outside that range.
+  Using signed exponential cost instead gives a maximum at the upper
+  boundary 400 (+.014). About 36% of those refits prefer D2 disabled.
+  The signed argmax spans the full tested range among enabled refits.
+
+The distinction matters in practice. For D2=250 on validation, average
+equal-depth losses of .139 and improvements of .188 give signed cost
+−.048. The observed depth contribution is +.091 and direct net is
++.139 (95% root bootstrap +.030 to +.267). Subtracting downside alone
+from the same depth contribution gives −.048. Thus a reversal is possible
+even with perfect depth measurement. The direct validation advantage
+of 250 over 400 is only +.046 (earlier paired interval −.044 to +.144).
+Development preferred 400. No optimal margin or timed gain follows.
+
+For subsequent depths keep the node-ratio and fitted depth checks,
+report gains and losses separately, and test signed net predictions
+against direct equal-budget changes. Treat the downside penalty as a
+risk preference. Test sensitivity to it separately from predictive
+accuracy. The next useful evidence would include more D2 margins
+between 51 and 250 and above 400, then an independent check before
+adoption. No extra searches, games or settings changes in this analysis.
+
+Reproduce from the main checkout with the script on this topic branch.
+The script checks receipt digests and root IDs, resamples entire roots
+jointly across margins and budgets, and independently resamples the two
+samples for the RMSE comparison. The validation bootstrap uses seed
+20261220, so interval endpoints vary slightly from the earlier reports.
+
+```sh
+OPENBLAS_NUM_THREADS=1 .venv/bin/python .worktrees/futility-root-distance/experiments/compare_futility_models.py build
+```
+
+Inputs under build/ are futility-d1-depth-benefit-20261219 and
+futility-depth-benefit-20261219 plus the development CSVs from
+futility-depth1-extended-20261218 and futility-depth2-20261219.
