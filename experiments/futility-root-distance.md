@@ -1511,3 +1511,46 @@ OPENBLAS_NUM_THREADS=1 .venv/bin/python .worktrees/futility-root-distance/experi
 
 The output directory contains folds.csv, parameters.csv, scores.csv,
 comparisons.csv and oof.csv (held-out counts by gap band).
+
+### D1 horizon reliability replay, 2026-12-20
+
+Started 00:00 CET, in build/futility-qs-reliability-20261219/ (directory
+named during preparation). Use all 8,573,701 finite D1 visits with x >= 0
+on the same 94 completed FP-off trees. Exclude no visits by observed
+outcome. For every visit preserve the original alpha-raise decision and
+compare with fresh QS and 1, 2 and 3 extra nominal full plies before QS.
+A nonchecking quiet move at D1 reaches depth zero. The original child
+may have used a horizon TT cutoff. An original/fresh disagreement is a
+search-state sensitivity check. Compare fresh QS against deeper fresh
+calls to isolate the effect of added depth more closely.
+
+The diagnostic re-enters alphaBeta on a copy of the child at the same
+ply and original null window. Keep the child NNUE frame, draw history,
+null depth, search parameters and FP-off policy. Clear killers/history,
+isolate each TT generation, use separate PV buffers and disable collection
+during replay. Each root must reproduce the archived baseline and the
+entire ordered observation stream byte for byte. The original decision
+bit must also agree with the corresponding finite eligible observation.
+No rescaling or fresh root iteration is involved. Deeper searches can
+still make mistakes, and alpha is held fixed even when a deeper parent
+might choose a different threshold.
+
+Record raw visit arrays x, actual ply and mask. Bits 0 to 4 indicate
+original, fresh QS, then 1–3 extra plies respectively. transitions.csv
+contains counts by band and cumulative margin. intervals.csv includes
+disappearances per initial raise, emergences per initial failure,
+overall disagreement and later raise rate. Use 5,000 paired whole-root
+bootstrap resamples, leaving intervals blank at degenerate boundaries.
+Report margin 250 separately. A newly emerging raise is a potential
+opportunity at greater depth, not an error against the original D1
+search or evidence that the game move would change.
+
+The two lower-priority workers share CPUs 4 and 5 with D2. Verify
+run.log and results.sha256 on completion. To pause, create STOP. To
+resume after the current workers have drained and locks released, check
+SHA256SUMS, resolve failures, clear STOP and run
+`nohup setsid ./launch.sh </dev/null >>run.log 2>&1 &` in the same folder.
+The scripts in experiments/qs-reliability/ are copies for reproducibility.
+For a new replay, copy them to a new sibling of the frozen local-risk
+run directory and execute setup.py there before launching. The original
+frozen objects, weights and full-history records are required.
