@@ -1112,3 +1112,66 @@ The damage difference relies on sparse events. Margin 250 is the
 selected depth-1-only candidate for timed testing against FP off.
 No match started and no default changed. See validation.csv, selection.json,
 audit.py and audit.log in the extension directory.
+
+### D1 match and D2 screening, 2026-12-19
+
+At 10+0.1, D1=250 alone scored 556 wins, 455 losses and 669 draws
+against FP off (+20.91 ±12.24 Elo). Normalized [0,2] SPRT reached the
+840-pair cap at LLR +0.76, short of either decision. Evidence lives in
+~/fastchess/sprt-runs/g4-fp1-250-vs-off-20261219/. Retain D1=250 as an
+experimental control. The match does not establish an optimum.
+
+In build/futility-depth2-20261219/ the fixed-depth heuristic selected
+D2=400 on 1,980 common development roots. On 1,156 common validation
+roots D2=250 saved 20.70% versus 17.79% for 400. Paired difference
++2.91 percentage points (95% interval +1.61 to +4.24). The utility
+difference +0.196 (−0.151 to +0.654) leaves the ranking uncertain.
+The validation preference for 250 is exploratory.
+
+### Does cheaper search buy useful depth?
+
+The old rule divided savings by the cost saved dropping from depth 10
+to 9 and compared this fraction to normalized squared downside. It
+assumes a linear exchange rate. A saved node only helps the completed
+move here if the engine finishes a useful iteration. An extra ply can
+also make a move worse. Estimate these effects directly before a match.
+
+Run directory in the main checkout is build/futility-depth-benefit-20261219/.
+Keep g4-1450-900-12 and the frozen D1 match objects. Use D1=250 alone
+as reference R and add D2=51, 250 or 400 for candidate C. D3–5 stay off.
+On each full-history root use fresh searches at 200k, 500k and 1M nodes.
+The previous development medians at depths 9 and 10 were 392k and 850k.
+Count only completed iterations, including interrupted work in the budget.
+This omits partial-root choices used in timed play.
+
+Trace R from depth 8 through 12 to measure successive node growth,
+move changes and signed quality gains. Extend to the deepest observed
+candidate depth when necessary, capped at 10M nodes. Keep short cases
+in direct comparisons and report coverage for each paired estimate.
+Measure actual frequencies of deeper, equal and shallower searches.
+
+For each root and budget let r and c be the completed reference and
+candidate depths. Q is Stockfish 16 expected score for the mover in
+percentage points, using sf16 WDL at the game ply. Grade distinct moves
+at 200k and 1M restricted nodes separately, reusing verified scores.
+
+- Depth contribution B = Q(R at c) − Q(R at r).
+- Equal-depth pruning cost D = Q(R at c) − Q(C at c).
+- Direct net gain G = Q(C at c) − Q(R at r) = B − D.
+
+Use the actual depth change on each root. A population-average ply value
+can mislead if extra depth concentrates on easy positions. Signed cost
+allows incidental improvements. Report downside squared separately,
+giving improvements zero damage. Never subtract squared damage from
+linear gains. The identity checks accounting, and cannot independently
+validate the model. Compare a prediction from development depth curves
+with direct gains on the second sample. Both sets were previously used
+for D2 screening (2,000 and 1,200 roots). They provide a replication
+check with limited independence. Use paired root bootstrap intervals,
+inspect phase effects and retain both judge budgets. A timed match
+remains the strength test. No match or default change is implied.
+
+Follow run.log. To pause, create STOP and allow active roots to finish.
+After checking the lock, hashes and cause of any interruption, clear
+STOP and relaunch launch.sh from the same directory. Completed root files
+are atomic and checked against receipt.json on resume.
