@@ -1307,3 +1307,94 @@ OPENBLAS_NUM_THREADS=1 .venv/bin/python .worktrees/futility-root-distance/experi
 Inputs under build/ are futility-d1-depth-benefit-20261219 and
 futility-depth-benefit-20261219 plus the development CSVs from
 futility-depth1-extended-20261218 and futility-depth2-20261219.
+
+### Systematic cost and variation across roots — 2026-12-19
+
+A fixed-depth move change can help or hurt. Different ordering,
+reductions and TT entries can change the searched tree even with the
+same completed depth. The searches are deterministic. Randomness in
+this analysis comes primarily from which roots we sample. Neither the
+sign of an individual observation nor the variance across roots tells
+us which changes were accidental. The Stockfish score is an estimate.
+
+For each margin m and root, at the candidate's completed depth c, use
+X = Q(reference at c) − Q(candidate at c). Positive X means the
+candidate lost expected score. Write X = μ(m) + ε, where μ is the
+population mean and E[ε] = 0 by definition. Include unchanged moves at
+zero. Average the three budgets equally within each root. Keep the two
+judge budgets separate. Use the same complete pairs for both directions.
+
+| D2 margin | Mean X, development | Mean X, validation | Mean X abs(X), development | Mean X abs(X), validation |
+|---|---:|---:|---:|---:|
+| 51 | +0.151 | +0.067 | +5.573 | +3.554 |
+| 250 | +0.072 | −0.048 | +3.958 | −1.857 |
+| 400 | +0.007 | −0.063 | +2.487 | −2.099 |
+
+These are the three prior D2 lanes against D1=250, judged at 1M.
+Both samples order their mean costs the same way, but the sign reverses
+at 250 and 400. Approximate 95% normal half-widths for the validation
+means are 0.168, 0.097 and 0.093 respectively, using root averages.
+The signed quadratic half-widths are 6.60, 3.67 and 3.37. The estimates
+are too noisy to infer a systematic improvement from negative costs.
+
+#### Proposed analysis for the expanded sweep
+
+1. **Predict mean strength with signed cost.** Keep negative observations
+   when fitting. Test μ(m) = a exp(−m/b), a ≥ 0 and b > 0, against
+   the same family allowing either sign for a, the hyperbolic alternative
+   and a zero-cost benchmark. A free amplitude alone cannot cross zero.
+   Check residuals against observed signed means and a flexible curve
+   that allows a crossing. Nonnegative mean cost is a hypothesis.
+   Squared residuals (X − fitted μ)² are valid for estimating a signed
+   mean. Squaring X before fitting would estimate something different.
+2. **Track dispersion separately.** E[X²] = μ² + Var(X). A large second
+   moment can reflect offsetting gains and losses. Report mean positive
+   loss, mean improvement, standard deviation, and frequency of losses
+   of at least 25 cp confirmed at both judge budgets. Compute dispersion
+   separately by budget. For uncertainty of the combined mean resample
+   whole roots with all budgets and margins attached.
+3. **Check sensitivity to large errors.** Mean X abs(X) retains the sign
+   and weights large swings more strongly. Symmetry around zero makes
+   it vanish, but zero mean alone does not. Its units are squared score
+   points. Keep it as a diagnostic alongside squared downside. Adding
+   either directly to a linear depth benefit would mix units.
+4. **Optimize and check predictions.** Retain the common families for
+   D1 and D2 with separately fitted coefficients. Test the node-ratio
+   depth estimate and the hyperbolic depth curve. Compare constant
+   marginal ply value with log value. Predict expected gain from depth
+   minus signed mean cost and include D2 disabled at zero. Compare with
+   measured direct equal-budget gain, including a separate check by
+   budget and phase. A measured same-root decomposition is an accounting
+   identity. Evaluate predictive performance with development-fitted
+   parameters. Rank models by prediction error and stability across
+   depths, not by whether they pick a preferred margin.
+5. Freeze the development choice before inspecting expanded validation.
+   Repeat fitting and maximization inside paired root bootstrap draws.
+   Report the share preferring disabled, boundary solutions and the
+   near-optimal range. These same roots have already informed the model
+   proposals, so use fresh evidence for independent confirmation.
+
+#### Overnight D2 measurements
+
+Started at 23:28:49 CET on December 19 in the main checkout under
+build/futility-d2-17-20261219/. Receipt SHA-256
+`c2a6b55e66c189f7e9edf62651874ad0ca225bcd90787537a2b020a4df41fff2`.
+Keep g4-1450-900-12, D1=250 and D3–5 disabled. D2 disabled is the
+control. D2=0 is an active pruning setting. Reuse 51, 250 and 400
+from the earlier depth-benefit run and measure 0, 25, 75, 100, 125,
+150, 175, 200, 300, 350, 500, 650, 800 and 1000. This adds 134,400
+candidate searches over 2,000 development and 1,200 validation roots
+at 200k, 500k and 1M nodes. Extend the reference trace when needed
+within its 10M cap. Reuse compatible scores and grade missing distinct
+moves with Stockfish 16 at 200k and 1M. The smoke replay reproduced
+control and margin 250 at all three budgets on endgame-0215.
+
+Six workers share CPUs 0–5. The detached launcher proceeds through
+both stages and then generates both reports. It checkpoints per root,
+checks input hashes and receipts, and retries up to twice after errors.
+Monitor run.log. Create STOP to pause after active roots finish. Check
+launcher.lock, lock, logs and SHA256SUMS before recovery. After resolving
+any failure and clearing an intentional STOP, run from that directory
+with `nohup setsid ./launch.sh </dev/null >>run.log 2>&1 &`. A successful
+run ends with results.sha256 and a completion line. Model selection and
+timed matches are separate from this measurement run.
