@@ -1584,3 +1584,96 @@ depth sensitivity and cannot assign the extra raises to the marginal cost
 of FP. An unpruned D1 would also miss the 3,909. Use original D1 raises
 for the local omission model. For horizon effects, also search competing
 moves at matched deeper depth and check whether the parent choice changes.
+
+### D1 parent comparison — 2026-12-20
+
+The original non-PV search tests whether any move clears alpha. A move
+can rank first among siblings yet fail this test. Conversely several
+moves may clear alpha. To distinguish these cases replay all legal moves
+from the same parent with the same nominal depth, scoring each independently
+in a fresh full window. This estimates local opportunity cost. It does
+not reconstruct the actual first cutoff of a warm null-window search.
+
+Use the 94 FP-off roots and the archived D1 masks. First map every
+finite visit with x >= 0 to a parent invocation and move index. Include
+only parents where the baseline actually reached an eligible move.
+Repeated visits count. Draw a reproducible 1/300 Bernoulli sample of
+parent invocations independently of outcomes. For D1=250 condition on
+x >= 250. Separately target all 51 original raises and a Bernoulli 10%
+sample of 3,909 original failures that raised at +3. These diagnostic
+samples count moves, may overlap the random sample and are never added
+to its denominator. They represent different conditional populations.
+
+Replay selected parents on a second pass. Require the exact archived
+observation bytes and baseline both times, plus identical parent/move
+mapping. Use the recorded move order, parent ply, draw history and
+NNUE weights. Isolate TT generations and clear heuristics for each move
+and horizon. Use FP off, full PV windows and normal safe check extensions
+at nominal parent depths 1 through 4. Thus a nonchecking D1 child enters
+QS. The prior null-window replay and this new full-window search can
+disagree because of search context. Verify the legal sets independently
+with python-chess. Simulate the cut by removing every non-first quiet
+nonchecking move when the recorded gap reaches the tested margin.
+Keep the original alpha fixed only for the threshold comparison.
+
+- Rank change counts a shallow winner as inferior only if its deeper
+  score is strictly below the best. Tie breaking uses original order.
+- Best removed means every deeper maximizer is excluded.
+- Cost direction compares the best allowed shallow choice and unrestricted
+  shallow choice using their scores at the same deeper horizon.
+- Cutoff lost means the best deeper score exceeds original alpha and
+  every allowed alternative fails to exceed it. This is a separate
+  question from which move ranks first.
+- Percentile intervals resample 94 whole roots 5,000 times. These measure
+  sample uncertainty, not the reliability of the deeper judge.
+
+Evidence is under build/futility-d1-parent-20261220/. Run analyze.py after
+launch.sh finishes. Source copies are in experiments/d1-parent/. For
+reproduction use a new sibling of the frozen local-risk and QS replay
+directories, run setup.py, then launch.sh, then analyze.py with project
+Python. The frozen launcher initially reports zero saved roots because
+its pre-count checks an old NPZ suffix. It still verifies and reuses
+completed JSON files when their tasks are reached. The topic script
+corrects this display issue for new runs. Use the original frozen script
+to resume the measured run with the same receipt.
+
+#### Parent comparison results
+
+Verified all 94 roots and 8,573,701 visits. There were 759,472 eligible
+parent invocations, including 579,753 at x >= 250. Across the random and
+targeted groups, 2,959 selected parents had 46,269 legal moves. All four
+horizons completed with matching legal sets. See records/, results.sha256
+and summary.csv. The population estimates below use only the 1,946 random
+parents at x >= 250 (90 roots) out of 2,540 random parents overall.
+
+| Extra plies | Shallow choice inferior | All best removed | Worse / better shallow choice after filtering | Lost alpha test |
+|---:|---:|---:|---:|---:|
+| 1 | 381 | 719 | 548 / 79 | 1 |
+| 2 | 479 | 686 | 481 / 127 | 3 |
+| 3 | 545 | 735 | 479 / 135 | 5 |
+
+At +3 the unfiltered shallow winner was inferior in 28.01% (25.43–30.70%).
+The mask made the shallow choice worse in 24.61%, better in 6.94% and
+equal in 68.45%. It corrected 77 inferior choices to best and displaced
+347 best choices with inferior ones. Of 735 losses of all best moves,
+730 had no alpha raise even without the mask. Only 40 parents cleared
+the threshold, and 35 still did with the mask. The remaining five are
+0.257% of sampled parents (95% interval 0.049–0.529%). At the original
+shallow horizon there were zero lost tests in this random sample, which
+has insufficient power for the rare original events.
+
+Among the 51 original raises, 39 target moves cleared alpha at +3 in
+full-window replay and 37 ranked uniquely first. In 12 of the 39 a
+retained alternative also cleared alpha. The target cleared alpha
+without a retained substitute in 27, of which 26 ranked first. In two
+additional parents a different omitted move cleared alpha while the
+target failed. The earlier narrow replay's 37 surviving raises and the
+37 full-window winners overlap in 31 cases. Among the 387 sampled
+emerging raises, 204 tied or won outright and 205 cleared alpha without
+a retained substitute.
+
+Do not apply these parent rates as a multiplier on the per-move
+curve. The denominators differ and visits cluster. Model the loss of
+the last available cutoff at the parent, conditional on gap, then
+measure root propagation separately. Full-window rankings at +3
+cannot establish actual search damage from a D1 cut.
