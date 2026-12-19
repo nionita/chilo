@@ -1554,3 +1554,33 @@ The scripts in experiments/qs-reliability/ are copies for reproducibility.
 For a new replay, copy them to a new sibling of the frozen local-risk
 run directory and execute setup.py there before launching. The original
 frozen objects, weights and full-history records are required.
+
+#### D1 replay results, 2026-12-20 00:12:55 CET
+
+All 94 baseline and stream checks passed. Both SHA256SUMS and
+results.sha256 verified. Over all 8,573,701 nonnegative finite D1 gaps,
+8,285 of 18,041 original raises disappeared at +3 (45.92%, root
+bootstrap 43.31–48.47%). Another 61,530 failures became raises.
+
+Restricting to x >= 250 gives 6,036,600 visits. The original had 51
+raises. Every comparison below uses that same original as its reference.
+
+| Child search | Raises | Retained | Lost | New |
+|---|---:|---:|---:|---:|
+| Fresh QS | 32 | 29 | 22 | 3 |
+| +1 | 1,877 | 34 | 17 | 1,843 |
+| +2 | 2,462 | 36 | 15 | 2,426 |
+| +3 | 3,946 | 37 | 14 | 3,909 |
+
+At +3 the raise rate is 0.06537% (0.05186–0.07984%). Of the original
+raises 27.45% disappear (12.12–43.75%). Of 32 fresh QS raises 25 survive.
+Of the 3,909 newly emerging raises, 1,708 visits across 79 roots fail
+both QS tests and raise at all three deeper horizons (mask 28).
+Conversely, 1,539 fail both QS tests and the first two deeper searches
+before raising at +3 (mask 16). Thus +3 is still a moving horizon.
+
+Holding alpha fixed while deepening one child is asymmetric. It identifies
+depth sensitivity and cannot assign the extra raises to the marginal cost
+of FP. An unpruned D1 would also miss the 3,909. Use original D1 raises
+for the local omission model. For horizon effects, also search competing
+moves at matched deeper depth and check whether the parent choice changes.
