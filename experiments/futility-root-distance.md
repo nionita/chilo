@@ -1398,3 +1398,45 @@ any failure and clearing an intentional STOP, run from that directory
 with `nohup setsid ./launch.sh </dev/null >>run.log 2>&1 &`. A successful
 run ends with results.sha256 and a completion line. Model selection and
 timed matches are separate from this measurement run.
+
+### Conditional local alpha raises by gap, 2026-12-19
+
+Use the earlier FP-off final iteration at search depth 10. For each
+remaining depth d, measure the fraction of visits with final score
+above alpha among visits in a band of x = alpha − static evaluation.
+The denominator covers the stated band only. Repeated visits count.
+Of 16,932,188 visits across 94 completed roots, exclude 256,725
+mate-window visits and 2,384,826 remaining visits with x < 0, leaving
+14,290,637 visits eligible for some nonnegative margin.
+
+| Gap, inclusive | D1 % | D2 % | D3 % | D4 % | D5 % |
+|---|---:|---:|---:|---:|---:|
+| 0–24 | 2.1793 | 1.9025 | 1.1222 | 1.3365 | 1.0650 |
+| 25–49 | 1.1124 | 1.2359 | 0.8478 | 0.9202 | 0.7726 |
+| 50–74 | 0.6000 | 0.8062 | 0.6108 | 0.7564 | 0.6261 |
+| 75–99 | 0.3554 | 0.6172 | 0.4694 | 0.6668 | 0.5320 |
+| 100–124 | 0.2319 | 0.4674 | 0.4335 | 0.6308 | 0.4046 |
+| 200–299 | 0.0156 | 0.1608 | 0.1100 | 0.1139 | 0.1288 |
+| 300–399 | 0.0035 | 0.0847 | 0.0541 | 0.0874 | 0.1354 |
+| 400–499 | 0.0015 | 0.0462 | 0.0419 | 0.0558 | 0.0731 |
+
+D1 drops fastest. For x in 200–299, D1 has 94 raises from 35 roots
+and D2 has 397 from 71. Pointwise 95% root bootstrap intervals are
+0.0092–0.0234% and 0.1294–0.1937% respectively. D5 has just 19
+raises from 13 roots at 300–399 and 7 from 7 at 400–499. The apparent
+increase at 300–399 could be sampling variation. These are local
+outcomes on the FP-off tree. They do not measure root loss, the full
+evaluation-error distribution or the incremental D2 effect with D1 on.
+
+From the main checkout, with OPENBLAS_NUM_THREADS=1, run
+
+```sh
+.venv/bin/python .worktrees/futility-root-distance/experiments/conditional_futility.py build/futility-local-risk-100-20261217 build/futility-conditional-20261219
+```
+
+The script verifies the raw hashes and cumulative counts through 1000.
+conditional.csv gives 25- and 100-unit bands for finite and all windows,
+plus a final x >= 1000 bin. Intervals use 5,000 whole-root bootstrap
+draws with seed 20261220. Empty intervals mark degenerate counts, including
+zero events. counts.npz stores finite counts separately per root, depth
+and integer gap, pooling x >= 1000. Split by root before any later fit.
