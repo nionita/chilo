@@ -717,3 +717,26 @@ in 4,000 whole-root bootstrap draws. Report incomplete counts and
 absolute swings including ties. Seed symmetry alone cannot establish
 that randomization is neutral relative to normal ordering. Do not
 subtract the estimated noise from FP costs without a transfer check.
+
+#### Noise baseline results
+
+Verified SHA256SUMS and results.sha256 after 3,200 roots, 57m55s.
+Run report_noise.py and pooled.py from build/futility-noise-20261220
+with the project Python. Complete three-way comparisons cover 3,198
+roots at depth 9 and 3,187 at depth 10. Normal minus randomized
+expected score is positive for damage. At 1M judge nodes, pooling
+available depth and seed comparisons with whole-root resampling gave
+
+| Sample | Changed at 9 / 10 | Signed pp per comparison (95%) | Absolute pp per changed move (95%) | Loss / gain ≥25 pp |
+|---|---:|---:|---:|---:|
+| Development | 13.00% / 14.19% | −0.042 (−0.154, +0.076) | 3.80 (3.03, 4.65) | 24 / 28 |
+| Validation | 9.97% / 12.11% | −0.043 (−0.180, +0.083) | 3.37 (2.29, 4.62) | 15 / 12 |
+
+All separate depth and judge signed intervals include zero for both
+normal versus random and seed A versus B. Swings ≥10 pp account for
+76.8% and 73.4% of absolute movement. Thus large swings can arise with
+unchanged FP settings. This does not prove equivalence or justify
+subtracting a universal noise constant. Compare cloud D2 policies
+against the same D1 control at matching root and depth, clustering
+both seeds, depths and margins by root. The prior 4.4 pp estimate used
+different budgets and depths.
