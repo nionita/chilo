@@ -435,3 +435,29 @@ Keep the interactions for further checks. Ordering provides modest extra
 information and leaves the D1 slope reversal intact. Before testing games,
 compare the extra exemption against a margin-only change at matched
 whole-root work, using actual candidate thresholds and independent roots.
+
+### Whole-root extra quiet test, 2026-12-20
+
+Run directory build/futility-extra-quiet-20261220 in the primary checkout.
+Use extra-quiet scripts there with engine.py, probe.cpp, weights.bin,
+stockfish-16 and the original probe (named original) from
+futility-d2-17-20261219. The frozen g4-1450-900-12 search gets one
+exemption per node at the target depth on the first otherwise pruned
+move. Retain normal ordering, LMR and checks. The unmodified mode
+matched the original in both smoke comparisons on one root.
+
+Using seed 2026122021, draw 600 distinct openings from the D1 vs off
+match after exclusions, one full history per opening. Within each phase
+use 50 roots for cost calibration and 150 for confirmation. Test D1
+250 alone and D2 300 with ordinary D1 250. Deeper FP remains off.
+For each target compare with ordinary margins increased by 0, 25, 50,
+75, 100, 150, 225, 350 or 550. Select closest aggregate depth-10
+node count, preferring the smaller margin for exact ties. Keep the
+unchanged margin too. Report actual cost mismatch on confirmation.
+
+Primary comparison is paired move quality at 500k Chilo nodes using
+Stockfish 16 at 1M nodes per distinct move. Use 200k judge as sensitivity,
+depth 10 as a fixed-depth check, and paired whole-root bootstrap intervals
+including ties. Inspect completed depth, signed expected score and
+downside separately. Cost matching refers to nodes, not elapsed time.
+A proxy improvement would require further match evidence.
