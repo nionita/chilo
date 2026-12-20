@@ -142,3 +142,63 @@ weights. Compare h=0,1,2. Preserve normal check extensions, ply and draw
 history. Verify original observation bytes on both passes. Run timing
 checks across phases before the full sweep and keep the CPU allocation
 shared with the ongoing D2 measurements.
+
+### Reproduction of the five-depth replay
+
+In the main checkout, the frozen run lives in
+`build/futility-parent-five-20261220/`. Scripts are under
+`experiments/parent-five/` on the topic branch. To repeat the diagnostic
+copy the five files to a new directory beside the frozen local-risk run.
+The generator verifies the original instrumented search, engine objects,
+weights and histories and uses the original compiler arguments. Use the
+original run directory for recovery. Never regenerate its binary in place.
+
+From a new run directory with the original project environment:
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+python3 setup.py
+../../.venv/bin/python -u run.py --pilot
+nohup setsid ./launch.sh </dev/null >>run.log 2>&1 &
+tail -f run.log
+```
+
+The launcher uses CPUs 4 and 5, nice 13 and the absolute project venv
+on this host. Adapt these for other hosts. The pilot takes one root per
+phase. The launcher checks prior records against receipt.json, processes
+the largest remaining trees first, and writes results.sha256 when complete.
+Use STOP to pause between roots. Before resuming, check the lock, inputs
+and log, resolve any failure, then clear STOP and repeat the launch line.
+For an early diagnostic use analyze.py --preview. After completion run
+
+```sh
+sha256sum --quiet -c results.sha256
+OPENBLAS_NUM_THREADS=1 ../../.venv/bin/python analyze.py
+```
+
+Pass one constructs parent ordinals, verifies the baseline and checks
+the number of visits and eligible raises by depth against the archived
+observations. Within each root use the first 16 hex digits of its
+observation SHA-256 XOR 20261220 as the NumPy seed. Pass two repeats the
+checks, including exact equality of the parent arrays. Branch replay
+uses an isolated TT generation, cleared heuristics and the original draw
+history, NNUE weights, search ply and alpha window. The move under test
+gets its nominal child depth plus normal safe check extension. Descendants
+use the usual selective search with FP off. All eligible alternatives
+share the original gap. Order within the retained and omitted groups
+is unchanged. An observation can identify a retained cutoff without
+searching the omitted group. No claim is made about its best move.
+
+In records/*.json, warm is the original decision (0 no cutoff, 1
+retained cutoff, 2 eligible cutoff). The three outcomes for h=0,1,2
+encode 0 no cutoff, 1 retained cutoff exists, 2 only omitted moves cut.
+Warm 2 does not by itself imply an irreplaceable cutoff. In summary.csv
+the groups above and below use the diagnostic gap of that depth, original
+selects warm 2 and loss means outcome 2 at h=0. The denominators of
+persist, substitute and vanish include only h=0 losses. Emerge counts
+new losses per sampled parent, not per initial non-loss. Both means
+a loss persists at both extra depths. Gap bands start at their lower
+endpoint, width 100, with gaps >=1000 pooled. Counts are raw; rates use
+cell population divided by sampled count, with whole-root percentile
+intervals. Empty intervals denote degenerate samples. A sparse cell
+with no events provides no evidence of a zero population probability.
