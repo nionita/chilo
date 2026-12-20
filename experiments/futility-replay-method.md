@@ -202,3 +202,41 @@ endpoint, width 100, with gaps >=1000 pooled. Counts are raw; rates use
 cell population divided by sampled count, with whole-root percentile
 intervals. Empty intervals denote degenerate samples. A sparse cell
 with no events provides no evidence of a zero population probability.
+
+### Sensitivity of the two-ply comparison
+
+Run parent-five/sensitivity.py in the completed replay directory for
+influence.csv and paired.csv. This exploratory check uses 10,000 paired
+root bootstrap draws, seed 20261221. Intervals are pointwise, conditional
+on the sampled parents. They omit uncertainty from model choice and the
+six excluded short roots. The denominator is sampled fresh h=0 cutoff
+losses, weighted back to parent visits. Equal-root rates average each
+contributing root's conditional percentage. They answer a different
+question. No roots were excluded from the primary analysis.
+
+| Depth | Persistent / substitute / vanished (%) | Equal root (%) | Original eligible cutoff subset (%) |
+|---|---|---|---|
+| 1 | 48.2 / 21.2 / 30.6 | 49.5 / 20.9 / 29.7 | 48.8 / 21.4 / 29.8 |
+| 2 | 59.9 / 29.0 / 11.1 | 59.7 / 28.3 / 12.0 | 60.8 / 28.9 / 10.3 |
+| 3 | 73.4 / 17.5 / 9.0 | 73.9 / 17.7 / 8.4 | 73.8 / 19.7 / 6.5 |
+| 4 | 74.2 / 12.4 / 13.4 | 67.6 / 18.2 / 14.2 | 75.2 / 14.9 / 9.9 |
+| 5 | 77.7 / 10.2 / 12.2 | 70.1 / 14.6 / 15.3 | 83.1 / 13.6 / 3.3 |
+
+Deleting one root at a time changes any percentage by at most 1.88
+points. D1 minus D2 disappearance is +19.5 points (95% +14.4 to +24.1).
+D2 minus D3 substitution is +11.4 (+7.0 to +16.2). D3–5 persistence
+differences all include zero. After removing the five largest contributors
+per depth D1 disappearance remains 31.3% and D2 substitution 29.5%.
+
+D5 has only 28 sampled disappearances from 20 roots. Endgames contribute
+14 events and 65.3% of weighted disappearances. Of 76.5 weighted
+disappearances, 63.5 had no original cutoff. Fresh replay changes search
+state and the treatment of reductions. Do not equate replay-only losses
+with opportunities to lose a real cutoff. The original eligible subset
+still requires a fresh loss, so it is a sensitivity check only. Separate
+the two populations and repeat with original search context before
+attributing their difference to a particular heuristic.
+
+Model persistence first and substitution conditional on resolution
+second. The three outcomes sum to one. The second stage needs its own
+support checks, especially at D4–5. Validate any phase effect on new roots.
