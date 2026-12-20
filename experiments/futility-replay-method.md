@@ -240,3 +240,98 @@ attributing their difference to a particular heuristic.
 Model persistence first and substitution conditional on resolution
 second. The three outcomes sum to one. The second stage needs its own
 support checks, especially at D4–5. Validate any phase effect on new roots.
+
+### Matched warm-context replay — 2026-12-20
+
+Purpose: separate the effect of replacing original search state from the
+effect of deeper verification. The bridge cohort repeats exactly the 94
+completed trees and the same sampled parent ordinals, move orders and gaps.
+The expansion draws 100 additional completed roots per phase from the
+previous 2,000-root development set with seed 2026122001. Reject overlapping
+opening groups, games, start EPDs and root EPDs. Five sampled roots fell
+short of depth 10 and were logged and replaced. These 300 are new to this
+parent replay but have been used in earlier development experiments.
+
+Fork just before the original ordered move loop, after the parent's TT,
+draw and null-move handling. Run that loop twice for h=0,1,2, with no
+mask and with a mask on this parent's later quiet nonchecking moves only.
+Keep all descendant FP off. Each fork starts from the same warm TT,
+killers, history, order, draw path, search ply, alpha window and NNUE state.
+Use actual LMR and re-search logic at each nominal depth, including quiet
+move indexing for skipped moves. Isolate score/PV buffers, roll back each
+TT store in reverse order and restore histories and counters. Checks
+require baseline root score, move and nodes, exact observation bytes across
+passes, identical parent arrays, and the same h=0 unmasked cutoff class
+as originally observed. For the bridge also require the original archive
+digest and exact parent identity and sampling weights. Compare warm versus
+cold as a combined intervention. It does not isolate a particular heuristic.
+
+Let (F,R) denote unmasked and masked cutoff indicators. Because pruning
+alters sibling search state, R can now be true even when F is false.
+Use stored codes 0=(0,0), 1=(1,1), 2=(1,0), 3=(0,1). Condition on
+code 2 at h=0. At h=2 interpret these respectively as vanished,
+substitute, persistent and reversed. Report code 3 separately. Compare
+the conditional proportions on all x≥0 and keep the high-gap subset
+separate. These are parent decisions and do not measure root loss.
+
+Frozen directory is build/futility-warm-20261220. For reproduction copy
+the files in experiments/parent-warm/ to a new sibling of that directory.
+Requires the original frozen D1 extension, local-risk, propagation and
+five-depth runs. Use the same host's project Python environment.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+python3 setup.py
+../../.venv/bin/python select_roots.py
+../../.venv/bin/python -u run.py --pilot
+nohup setsid ./launch.sh </dev/null >>run.log 2>&1 &
+```
+
+Check run.log and results.sha256 before running analyze.py and influence.py.
+The launcher uses six CPUs. To pause, create STOP and allow active jobs to
+finish. Resume in place only after resolving errors and verifying hashes
+and locks, then clear STOP and repeat the launch command. A new measurement
+contract requires a new directory. Report pointwise 95% whole-root bootstrap
+intervals (5,000 draws) with parent inclusion weights. Comparisons across
+depths share roots. The two cohort estimates are separate. Influence checks
+give every contributing root equal weight, drop individual roots and drop
+the five largest weighted contributors per depth.
+
+#### Warm-context results
+
+Completed 08:42:09 CET. Verified all 394 roots, 69,079 sampled parents
+and six paired search arms per parent. The bridge contains 16,567 parents.
+The expansion contains 52,512. Percentages below are weighted among
+h=0 losses at all nonnegative gaps, after two extra plies.
+
+| d | Bridge persistent / substitute / vanished | Expansion persistent / substitute / vanished | Expansion reversed |
+|---|---|---|---:|
+| 1 | 43.35 / 22.47 / 34.18 | 44.22 / 22.91 / 32.86 | 0.02 |
+| 2 | 56.70 / 28.33 / 14.97 | 56.01 / 30.50 / 13.47 | 0.02 |
+| 3 | 66.60 / 21.24 / 12.16 | 68.46 / 20.10 / 11.33 | 0.11 |
+| 4 | 68.08 / 19.22 / 12.70 | 65.77 / 20.33 / 13.91 | 0 |
+| 5 | 67.83 / 20.71 / 11.46 | 64.84 / 21.38 / 13.78 | 0 |
+
+On the bridge, D5 substitution rises from 10.18% cold to 20.71% warm,
+a paired difference of 10.53 percentage points (95% 5.72–15.20).
+The h=0 conditioning set itself can change. D5 persistence falls from
+77.65% to 67.83%. There is no evidence here for extrapolating a strictly
+increasing persistence curve through D5.
+
+In the expansion D1 minus D2 disappearance is +19.39 points (16.42–22.22).
+D2 minus D3 substitution is +10.41 points (7.91–12.83). Removing any
+one root changes these reported component rates by less than one point.
+Removing the five largest contributors at each depth gives 31.85% D1
+disappearance and 30.43% D2 substitution. The earlier D5 endgame spike
+does not replicate. D5 disappearance is 15.14% opening, 13.09% middlegame,
+12.73% endgame. This does not justify a separate endgame correction.
+
+Gap conditioning matters. At x >= 250 only 0.00893% of eligible D1 parent
+visits lose the original cutoff (95% 0.00661–0.01179%). Of those losses
+62.57% persist, 25.14% have a substitute and 12.29% vanish (7.14–18.01%).
+There were 174 sampled losses in 86 roots. At D5 x >= 752 there are only
+10 sampled losses on seven roots. Do not assign the pooled 32.86% D1
+disappearance rate to margin 250 or infer a precise D5 tail correction.
+Model dependence on x before choosing a separate depth family. The
+expansion shares the development corpus with previous work and the
+measurements do not establish game strength.
