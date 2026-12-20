@@ -893,3 +893,19 @@ above 10. For d beyond the control's 1M trace, extend that reference
 locally if needed. Judge missing moves locally with Stockfish. Retain
 development/validation splits and paired roots. The cloud package
 is independent of the timed match and requires operator deployment.
+
+#### D3 cloud depth-64 recovery
+
+The original validator assumed exact budget exhaustion below 64.
+After progress line 2037, local replay failed on zero-based root 171
+(endgame-0120), margin 0 and 1M nodes. The frozen engine completed
+its maximum depth 64 at 749,418 nodes with h2g1, score 0. Use
+cloud-d3/recover64.sh to verify the original package and generate
+resume64.py beside run.py. Accept a depth-64 result only when the
+last completed count equals total and total is within budget. Mark
+depth_limit on those records. All other checks and the original
+contract are retained. The original collector can read both formats.
+Report depth-limit events separately and check paired estimates
+excluding affected root/budgets. Tested the offending search,
+ordinary output parity, invalid stops and resume with an existing
+record locally. Remote completion pending.
