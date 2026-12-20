@@ -641,3 +641,45 @@ signed optimum follows. For the cloud data estimate P without Stockfish
 at both depths, then judge missing changed moves locally and check
 A and B separately. Keep the primary analysis unclipped and report
 large swings by sign, retaining paired root uncertainty.
+
+### Symmetry by severity
+
+Run experiments/symmetry.py with the primary build path and output CSV
+as arguments. See build/futility-symmetry-20261220/{bands.csv,run.log}.
+Use the same complete roots and 4,000 root bootstrap draws as the
+factorization. Each observation is a margin and Chilo budget at one
+root. Ties count toward mean signed cost per changed move but have
+no sign. Round to eight decimals before assigning sf16 expected-score
+percentage points to lower-inclusive bands. Loss means the control
+scored better. The CSV also gives the mean loss fraction weighting each
+contributing root equally. Here are observation-weighted losses among
+non-ties with the 1M judge.
+
+| Absolute swing | D1 dev | D1 val | D2 dev | D2 val |
+|---|---:|---:|---:|---:|
+| (0,1) | 48.2% | 50.0% | 44.5% | 52.0% |
+| [1,5) | 51.9% | 48.0% | 51.4% | 51.2% |
+| [5,10) | 38.9% | 76.2% | 47.9% | 51.5% |
+| [10,25) | 40.4% | 29.2% | 44.1% | 33.6% |
+| ≥25 | 64.3% | 55.8% | 65.1% | 55.0% |
+| All | 49.4% | 50.3% | 48.8% | 49.7% |
+
+The D2 ≥25 band came from 103 and 43 distinct roots. Pointwise
+95% intervals were 52.8–75.9% and 38.0–75.4%. This band contributed
++0.715 and +0.212 pp per changed move. The 10–25 band contributed
+−0.128 and −0.372 pp. The 200k judge put only 345/870 and 281/444
+of those midrange observations in the same band. For ≥25 the counts
+were 619/767 and 276/333. Of the latter shared extremes, none changed
+sign, yet their development loss/gain count was 428/191 and validation
+137/139. Repeated observations from a root can dominate these counts.
+
+Exploratory joint check: randomly reverse all signs together at each
+root 20,000 times. Compare the maximum across five bands of absolute
+summed root count differences divided by the square root of the sum
+of squared root differences. This assumes independent roots and joint
+sign symmetry within each root under the null. At 1M, p values were
+0.399 and 0.115 for D1, 0.096 and 0.269 for D2. At 200k only D2
+development was below .05 (0.019 versus 0.923 on validation). This
+adjusts for bands within one comparison only. The samples were reused.
+No replicated directional bias or evidence establishing exact symmetry.
+Keep both signs in cost estimates and report absolute risk separately.

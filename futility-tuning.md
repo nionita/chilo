@@ -3513,3 +3513,8 @@ predict larger losses conditional on disagreement. No profile change.
 The [same-depth factorization](experiments/futility-replay-method.md#factoring-same-depth-damage-while-cloud-traces-run)
 found similar absolute movement per changed move in both samples.
 The signed imbalance remains uncertain. No margin adoption follows.
+
+The [severity band check](experiments/futility-replay-method.md#symmetry-by-severity)
+found nearly balanced sign counts overall at 1M judge nodes. A loss
+excess among extreme swings did not replicate reliably across samples
+and judge budgets. Retain both signs in the same-depth cost.
