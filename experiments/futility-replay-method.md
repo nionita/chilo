@@ -683,3 +683,37 @@ development was below .05 (0.019 versus 0.923 on validation). This
 adjusts for bands within one comparison only. The samples were reused.
 No replicated directional bias or evidence establishing exact symmetry.
 Keep both signs in cost estimates and report absolute risk separately.
+
+### Local move-order noise baseline, 2026-12-20
+
+Run under build/futility-noise-20261220 on the main checkout. Frozen
+g4-1450-900-12, D1 250 only, 24 MiB. Same root order as the D2 cloud
+package (2,000 development and 1,200 validation). Take engine.py,
+probe.cpp, probe (as original), weights.bin, stockfish-16 and
+results.sha256 (as prior.sha256) from futility-d2-17-20261219. Copy
+roots.json from the cloud payload. Use order-noise/compile.sh and
+verify SHA256SUMS. Six phase/split smoke checks at depth 8 reproduced
+the original output fields and stored iterations, activated tie swaps
+and reproduced the first seed. Use bash launch.sh with output appended
+to run.log. STOP pauses after active roots. Resume with the same launcher
+after clearing STOP. Cache entries are per search and records per root.
+
+Only at non-PV nodes with two plies left, shuffle contiguous groups of
+equally ranked quiet moves after index zero, using position-keyed
+Fisher-Yates with seeds 2026122001 and 2026122002. The root, PV,
+QS, first move and all futility parameters retain their ordering rules.
+History, LMR and transposition effects can propagate. This measures
+sensitivity to this specific tie breaker. It does not isolate a universal
+noise distribution. Reuse verified normal-order iterations, rerunning
+missing depth-10 controls with prefix parity. Record capped iterations
+at 100M. For distinct moves reuse the matching local Stockfish 16
+labels or fill missing ones at 200k and 1M nodes per restricted move.
+
+Run report_noise.py from the measurement directory. Separate samples,
+depths 9 and 10 and judges. Primary contrast is normal expected score
+minus the average across the two random searches, 1M judge. Compare
+the two seeds as a symmetry check. Retain all three searches together
+in 4,000 whole-root bootstrap draws. Report incomplete counts and
+absolute swings including ties. Seed symmetry alone cannot establish
+that randomization is neutral relative to normal ordering. Do not
+subtract the estimated noise from FP costs without a transfer check.
