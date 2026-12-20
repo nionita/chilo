@@ -740,3 +740,41 @@ subtracting a universal noise constant. Compare cloud D2 policies
 against the same D1 control at matching root and depth, clustering
 both seeds, depths and margins by root. The prior 4.4 pp estimate used
 different budgets and depths.
+
+### Five-hour local D3 sweep, 2026-12-20
+
+While awaiting the cloud control, measure the third depth group on
+the identical 3,200 roots. Hold D1 250 and D2 300 fixed, with ordinary
+ordering and D4+ off. This is a conditional calibration choice. The
+first D3 margin is the net-specific 174. Cover the range first, then
+fill intermediate values in the order frozen in d3-local/run.py.
+Each margin covers both samples before the next starts. Reserve
+incomplete margins for exploratory work or exact continuation. Keep
+the original development and validation split.
+
+The main checkout's build/futility-d3-20261220 contains the run.
+Use the d3-local files, plus engine.py, weights.bin, stockfish-16,
+original (probe) and prior.sha256 (results.sha256) from
+futility-d2-17-20261219. From futility-noise-20261220 take roots.json
+and noise.sha256 (results.sha256). Both source directories remain
+required for hash-checked score reuse. The only probe source change
+admits max FP depth 3 instead of 1 alongside 2. Link the same frozen
+objects. On six phase/split smoke roots the D2 control matched the
+original and D3 174 pruned and repeated exactly at search depth 8.
+
+Run bash launch.sh with output appended to run.log for a five-hour
+window, six workers, no automatic second window. STOP drains active
+roots. Records are saved per margin/root and labels per root. Each
+launch verifies any preceding checkpoint. Record completed depths
+9 and 10 only where reached (100M cap). Stockfish 16 locally labels
+missing distinct moves at 200k and 1M nodes. A completed record has
+both labels for every available target depth. SHA256SUMS freezes
+inputs and checkpoint.sha256 covers saved results after a clean stop.
+
+When available, match cloud lane 300 by root and depth as the D3-off
+control. Verify identity and fill missing control labels locally.
+Report completion, excess node cost, disagreement, signed and absolute
+expected-score differences, conditional severity and tail counts
+with paired whole-root uncertainty. Compare D3 to the earlier groups
+at common depths, keeping rare incomplete searches visible. No game
+or profile change is implied.
