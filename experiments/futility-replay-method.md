@@ -482,3 +482,34 @@ including capped cases for the primary comparison. The depth analysis
 therefore conditions on completion and may underrepresent expensive
 positions. The node caps and engines are unchanged. The subprocess
 timeout was increased to 900 seconds.
+
+#### Extra quiet results, 2026-12-20
+
+Verified all input, recovery, retained and final checksums. Run
+extra-quiet/analyze.py from build/futility-extra-quiet-20261220 using
+the project Python. Calibration on 149 complete roots selected ordinary
+250 at D1 and 450 at D2. Endgame 186 capped in every calibration lane.
+Validation includes 450 fixed-budget roots and 448 complete depth-10
+roots (154 and 192 capped in every lane).
+
+Results below subtract the ordinary control from the exemption. Score
+is Stockfish 16 expected score in percentage points at 1M nodes per
+move, with identical moves contributing zero. Intervals use 10,000
+paired bootstrap draws within phase, conditional on selected controls.
+
+| Exemption vs ordinary | Moves changed at 500k | Mean depth change | Score at 500k (95%) | Depth-10 aggregate node change | Depth-10 score (95%) |
+|---|---:|---:|---:|---:|---:|
+| D1 250 vs 250 | 2 | +0.002 | −0.040 (−0.119, 0) | +0.99% | +0.0008 (0, +0.0021) |
+| D2 300 vs 450 | 33 | +0.007 | −0.186 (−0.550, +0.104) | +0.43% | +0.110 (−0.012, +0.274) |
+| D2 300 vs 300 | 20 | −0.004 | −0.163 (−0.513, +0.086) | +1.51% | −0.108 (−0.425, +0.153) |
+
+At 200k judge nodes the three fixed-budget differences were −0.050,
+−0.144 and −0.187. D1 changed moves only when finishing shallower.
+Opening 083 accounts for its entire 1M deficit. For D2 versus 450 the
+nine gains averaged over all roots contributed +0.093 and nine losses
+−0.279. Three losses (opening 071, middlegame 197, opening 169) made
+up 121.35 of 125.60 gross lost points. No single removal reverses the
+sign. In an exploratory split, 381 equal-depth roots contributed
+−73.75/450 of the overall −83.80/450. Conditioning on achieved depth
+cannot identify causality. No consistent gain supporting a match here.
+Keep the three persistence groups separate from this policy decision.
