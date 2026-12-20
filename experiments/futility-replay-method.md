@@ -816,3 +816,58 @@ uses D1 alone so cannot isolate D3 noise. Aggregate work is sensitive
 to expensive roots. D3 2000 saved 8.72% in validation with zero median
 savings. Test realized depth and quality at equal budgets before
 selecting any margin. No change to playing defaults.
+
+### D3 utility fit from completed iterations
+
+From build/futility-joint-20261220 run utility_data.py (82 missing
+moves on 82 roots, Stockfish 16 locally at both budgets), parity.py
+and utility.py from experiments/cloud-d2/joint with project Python
+and OPENBLAS_NUM_THREADS=1. See utility.csv (judge 1 = 1M, 0 = 200k)
+and utility.log. Keep the 1,998/1,189 complete roots and 17 margins.
+Resample roots 3,000 times keeping budgets, moves and margins paired.
+Pointwise intervals refer to these previously examined populations.
+
+For each of 200k, 500k and 1M Chilo nodes take the deepest iteration
+completed within budget, capped at 10. Let h be D2 300's depth and d
+the D3 candidate's. For Stockfish expected score q in percentage points
+and control move R, candidate move C, split observed utility exactly:
+
+    H = d − h
+    G = q(R_d) − q(R_h)
+    D = q(R_d) − q(C_d)
+    U = G − D = q(C_d) − q(R_h)
+
+This is an accounting identity. The value of an extra ply depends on
+which roots reach it. Equal weight per budget. At equal d, P is the
+probability of different moves, A is mean absolute D per change, and
+B is total D divided by total absolute D. Thus D averaged across roots
+is P A B. This sample differs from averaging depths 9 and 10 directly.
+The D2 control matched all 7,617 saved searches completed at depth ≤10.
+Another 1,944 previously reached greater depth. The control reached
+the ceiling or higher in 14%, 36%, 65% on development and 15%, 37%,
+66% on validation. The ceiling masks additional depth gains.
+
+Unweighted least squares across margins on development yielded
+H(m) = 0.12781 exp(−m/691.32) and P(m) = 0.13970 exp(−m/654.08).
+Validation RMSE was 0.0069 ply and 2.08 percentage points respectively.
+Estimate k = sum G / sum H and pool A and B across the whole grid.
+With the 1M judge, development k = 0.613 [−0.099,1.425], A = 4.82
+[3.98,5.76], B = 0.173 [−0.015,0.350]. Validation k = 0.985
+[0.452,1.598], A = 4.17 [3.00,5.43], B = 0.381 [0.139,0.582].
+The development slope of B on log(1+m/100), weighted by absolute
+movement, was 0.027 [−0.104,0.160]. This leaves a constant plausible.
+
+Maximize k H − A B P over 0–2000 by 5 plus off. With 1M judge the
+exponential and inverse fits choose off (60% and 64% of bootstrap
+draws). The exponential validation RMSE was 0.041 pp versus 0.048
+predicting zero, 0.085 assuming zero damage. With the 200k judge
+the exponential optimum is 775 with predicted +0.002 pp and nearest
+tested 750 observed −0.007 [−0.092,0.075] on validation. The sweep
+does not identify a trustworthy interior optimum.
+
+At 174 validation G = +0.086 and D = +0.214, net −0.127 pp. At 0
+the 200k Chilo budget alone gave +0.147 [−0.078,0.386] development
+and +0.152 [−0.055,0.379] validation, but the gains came from different
+terms and faded at larger capped budgets. A useful next test is
+direct uncapped fixed-node runs of off, 0, 174 and 750 with identical
+histories. No playing-strength or adoption conclusion.
