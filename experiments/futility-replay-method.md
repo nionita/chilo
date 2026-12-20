@@ -871,3 +871,25 @@ and +0.152 [−0.055,0.379] validation, but the gains came from different
 terms and faded at larger capped budgets. A useful next test is
 direct uncapped fixed-node runs of off, 0, 174 and 750 with identical
 histories. No playing-strength or adoption conclusion.
+
+### Overnight D3 fixed-node work and D2 timed test
+
+On 2026-12-20 started the separate timed D2 test in
+~/fastchess/sprt-runs/g4-d2-300-vs-d1-250-20261220. Frozen source
+538d147913cd2ff41d42fb630dfbdec3278a6b99, g4-1450-900-12, D1 250
+on both sides, D2 300 only on the candidate. Both builds passed
+clock smoke and three completed-search parity checks. Seed 285600007,
+2,880 unique paired openings, 10+0.1, four games concurrently, 24 MiB,
+one thread, TB off, partial root enabled. Normalized SPRT [0,2] at
+.05/.05 or 5,760 games. First pair and autosave verified.
+
+The cloud-d3 package uses the same engine objects and static linkage
+as cloud-d2 with the local D3 probe. Run all four D3 settings off, 0,
+174 and 750 independently at 200k, 500k and 1M Chilo nodes on 3,200
+histories. D1 250 and D2 300 fixed in all lanes. Recheck the off lane
+against archived fixed-node decisions before merging. Record full
+iterations for same-depth attribution where available, including depths
+above 10. For d beyond the control's 1M trace, extend that reference
+locally if needed. Judge missing moves locally with Stockfish. Retain
+development/validation splits and paired roots. The cloud package
+is independent of the timed match and requires operator deployment.
