@@ -335,3 +335,103 @@ disappearance rate to margin 250 or infer a precise D5 tail correction.
 Model dependence on x before choosing a separate depth family. The
 expansion shares the development corpus with previous work and the
 measurements do not establish game strength.
+
+### Ordering diagnostic, 2026-12-20
+
+In the frozen version the FP gate requires a non-PV node. The first
+ordered move is always exempt. We test two distinct predictions on the
+FP-off final iteration at search depth 10.
+
+1. For finite non-PV parent invocations with x ≥ 0 that reached the move
+   loop after TT and null-move handling, count first-move cutoffs divided
+   by all move-loop cutoffs. Include parents that never got to a prunable
+   move. Separately count how often a cutoff by an eligible move came
+   from the first eligible quiet move. Record whether the first move was
+   the valid TT preference. Comparisons across d describe different node
+   populations and do not establish the causal effect of depth.
+2. On the exact warm sample, repeat the unmasked and masked h=0 and h=2
+   searches, checking cutoff classes, work, LMR counts and baseline bytes.
+   From the same initial state protect one extra move, either the first
+   eligible quiet move or one uniformly random eligible move. Use one
+   draw per parent, shared across horizons, including the possibility of
+   picking the first. Keep order, quiet indices and other rules unchanged.
+   Rescue is the fraction of unmasked-only cutoffs recovered by each arm.
+   Also count broken cutoffs among masked successes. Node savings compare
+   aggregate child search work at sampled parents with the unmasked arm.
+   These are local savings and cannot be summed as whole-search savings.
+
+On initial losses predict persistence at +2 with weighted logistic
+regression. Fit on 94 roots, check on the later 300. Compare a constant,
+inverse remaining depth, D1/D2/D3–5 groups, individual depths, log gap
+log(1+x/100), interactions, actual ply, and ordering features (TT move
+first, log one-based first eligible index and log eligible move count).
+Report weighted Brier score and paired root bootstrap differences on the
+second sample with fits held fixed. This is exploratory since the grouping
+was suggested by those samples. It is not a strength estimate.
+
+The frozen run is build/futility-order-20261220. For a new run, copy the
+parent-order scripts and the exact roots.json from futility-warm-20261220
+to a sibling of that directory. Run setup.py, run.py --pilot, launch.sh
+and analyze.py in order, using the project Python environment with
+OPENBLAS_NUM_THREADS=1. Verify results.sha256 before analysis. The
+ordering.csv first_move and first_quiet rates use complete counts.
+Other arm comparisons use the existing stratified sample and inverse
+inclusion weights. Retain the bridge and expansion rows separately.
+
+### Seventeen D2 margins, D1 fixed at 250
+
+Use fit_d2_sweep.py with build/futility-d2-17-20261219 as argument.
+All 2,000 development and 1,200 validation records completed. The
+development-fitted 1M-judge hyperbolic depth gain is 0.471/(1+m/246).
+Subtracting the fitted signed-cost curve 0.2114 exp(−m/125.5) from
+0.2319 times this gain suggests 416 (400 on the measured grid). The
+exponential depth alternative gives 353. These are poorly identified.
+The primary fit disables D2 in 10.9% of bootstrap draws and the central
+95% of enabled optima spans 0–1000. At 200k the corresponding point
+optima are 644 and 507. Ignoring incidental gains by fitting positive
+downside alone suggests disabling D2.
+
+On the reused second sample, net expected-score prediction RMSE with the
+hyperbolic depth model was 0.110 for signed cost, 0.355 for downside
+and 0.057 when ignoring cost altogether (1M judge, percentage points).
+This weak transfer is evidence against relying on those cost estimates
+for selection. It does not show zero true pruning cost. At margin 300
+direct net gain was +0.110 on development and +0.180 on validation.
+The latter exceeds margin 250 by 0.041 points (paired 95% −0.035 to
++0.122). Treat the best validation point as exploratory among 17 margins.
+No timed acceptance or profile change follows.
+
+### Ordering results
+
+All 69,079 sampled parents across 394 roots passed replay checks.
+See build/futility-order-20261220/{ordering.csv,models.log} in the main
+workspace. On the 300 expansion roots, percentages across all gaps
+x ≥ 0 at the original horizon were as follows.
+
+| d | First move among cutoffs | Rescue first eligible | Rescue random | Paired advantage, pp (95%) | Local savings masked → protect first |
+|---|---:|---:|---:|---:|---:|
+|1|87.4|39.9|11.0|28.8 (25.5–32.4)|57.5 → 52.4|
+|2|87.0|35.5|8.5|26.9 (24.8–29.0)|76.7 → 71.2|
+|3|90.6|47.5|9.9|37.6 (34.7–40.5)|41.0 → 33.9|
+|4|91.8|49.9|8.2|41.7 (38.3–45.0)|34.2 → 24.3|
+|5|92.8|48.5|9.3|39.2 (35.6–42.8)|38.1 → 27.9|
+
+The TT preference was present at 21.9%, 60.7%, 74.1%, 80.8% and
+86.2% of these census nodes respectively. Without it, first-move shares
+were 85.8%, 82.0%, 82.6%, 81.8% and 80.5%. Thus the aggregate trend
+alone is weak evidence of a depth effect. Among losses at both horizons,
+protecting the first eligible move rescued both in 33.5%, 33.2%, 44.9%,
+45.8% and 46.8%. This suggests weaker discrimination among later quiet
+moves at D1–2. Order was held fixed, so the intervention measures the
+value of an exemption under current ordering. It cannot isolate PVS.
+
+Persistence fits used 5,071 initial losses and evaluated 16,169 more.
+Brier scores were 0.24998 constant, 0.24306 grouped, 0.24316 shared gap
+slope, 0.24195 group-specific slopes, 0.24133 adding ply and 0.24044
+adding ordering features. The last change was −0.00089 (paired 95%
+−0.00155 to −0.00017). The ply change alone included zero. In the full
+model log-gap slopes were −0.331, +0.673 and +0.289 for D1, D2 and D3–5.
+Keep the interactions for further checks. Ordering provides modest extra
+information and leaves the D1 slope reversal intact. Before testing games,
+compare the extra exemption against a margin-only change at matched
+whole-root work, using actual candidate thresholds and independent roots.
