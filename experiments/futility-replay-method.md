@@ -778,3 +778,41 @@ expected-score differences, conditional severity and tail counts
 with paired whole-root uncertainty. Compare D3 to the earlier groups
 at common depths, keeping rare incomplete searches visible. No game
 or profile change is implied.
+
+### Cloud D2 and local D3 comparison
+
+The 2026-12-20 return chilo-d2-depth-20261220-results.tgz matched
+19efe346fd175b506099ddcd0b0e26a91d926b77b03c654c2ac5aa8f7b3a99fd.
+All 6,462 records matched their manifest, checksums and roots. All
+62 extra D1 control traces agreed exactly with the local reruns.
+Local D3 stopped at the five-hour checkpoint with 17 complete margins.
+Exclude 250 (1,074 roots). D3 and noise checksums verified.
+
+Run cloud-d2/joint/{merge,judge,analyze,sensitivity}.py in that order
+in build/futility-joint-20261220 with project Python and single-thread
+BLAS. Use roots.json, engine.py and stockfish-16 from the local D3 run.
+Only seven additional moves needed judging. summary.csv includes
+per-depth and pooled results. Positive cost is deterioration in sf16
+expected-score percentage points. Pool 9/10 equally on roots with all
+traces, 1,998 development and 1,189 validation. Intervals use 4,000
+whole-root draws, pointwise across the reused grid. At depth 9 alone,
+2,000 and 1,198 roots qualify. All results below use the 1M judge.
+
+| Addition | Dev / validation saved nodes (%) | Dev / validation cost (pp) |
+|---|---:|---:|
+| D2 300 over D1 250 | 20.40 / 27.42 | −0.019 / −0.157 |
+| D2 450 over D1 250 | 18.50 / 26.16 | +0.016 / −0.047 |
+| D3 174 over D2 300 | 12.40 / 15.18 | +0.139 / +0.215 |
+| D3 500 over D2 300 | 9.49 / 12.27 | +0.149 / +0.050 |
+| D3 750 over D2 300 | 6.89 / 11.60 | +0.019 / +0.040 |
+
+At D3 174 the incremental intervals were [0.005,0.280] and
+[0.045,0.402]. 200k judge means were +0.132 and +0.186. Against D1
+alone the full tuple costs +0.120 and +0.058, both intervals span
+zero. Across 17 equally weighted D3 settings mean costs were +0.083
+[0.012,0.160] and +0.081 [−0.004,0.169]. The D2-only validation gain
+was weak on development. Treat this as exploratory. The tie baseline
+uses D1 alone so cannot isolate D3 noise. Aggregate work is sensitive
+to expensive roots. D3 2000 saved 8.72% in validation with zero median
+savings. Test realized depth and quality at equal budgets before
+selecting any margin. No change to playing defaults.
