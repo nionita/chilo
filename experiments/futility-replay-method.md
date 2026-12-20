@@ -513,3 +513,79 @@ sign. In an exploratory split, 381 equal-depth roots contributed
 −73.75/450 of the overall −83.80/450. Conditioning on achieved depth
 cannot identify causality. No consistent gain supporting a match here.
 Keep the three persistence groups separate from this policy decision.
+
+### Severity follow-up, 2026-12-20
+
+In build/futility-extra-quiet-20261220 use extra-quiet/deep.py locally
+to rejudge both moves on all 33 D2 protected versus ordinary 450
+disagreements at 500k nodes. Stockfish 16 gets 4M nodes per restricted
+move with a clean game state, one thread and 64 MiB. Run trace.py for
+the three large original losses and severity.py for the summary.
+All scores below use the same sf16 expected-score transformation.
+
+Replay identified two mechanisms. On opening 071 all three policies
+preferred a2a4 at depth 8, then d4c6 at depth 9. D2 300, 450 and
+protected 300 completed depth 9 at 473,467, 480,610 and 579,464 nodes.
+Thus a 500k cap separated them. On middlegame 197 and opening 169
+ordinary 300 already chose the same moves as protected 300 at the same
+depths (8 and 6). At depth 10 all three agreed in both positions.
+Those two losses against 450 cannot be assigned to the exemption alone.
+
+Separately, on the older ordinary D2 sweep, compare each of 17 margins
+against D1 250 alone at 500k. A large swing is at least 10 percentage
+points in Stockfish 1M expected score. This exploratory threshold is
+different from a 25 cp cutoff. Count each root once per sign across
+all margins. It measures sensitivity to the grid, not the probability
+for any one setting. Column groups 0, 1, 2 and 13 in severity.py mark
+a D1 move change between iterations h−2 and h−1, h ≤ 8, absolute D1
+score ≤ 150, and any change over the final three iterations. Here h
+is the last completed D1 depth. Intervals use 3,000 whole-root draws
+within each group. Both samples have been inspected before.
+
+| Sample | Final three D1 moves | Roots | Any changed move | Large loss | Large gain |
+|---|---|---:|---:|---:|---:|
+| Development | Stable | 1,425 | 406 | 27 | 22 |
+| Development | Changed | 575 | 395 | 41 | 31 |
+| Validation | Stable | 927 | 195 | 16 | 10 |
+| Validation | Changed | 273 | 180 | 12 | 22 |
+
+Among changed margin/root pairs, the large-loss rate was 5.2% stable
+versus 7.7% unstable in development and 6.2% versus 5.3% in validation.
+Both paired-lane cluster intervals for the difference span zero.
+Using only the earlier two iterations weakened the validation loss
+contrast to 23/1,014 versus 5/186. Instability is useful for sampling
+disagreements. It has not established a reason to raise a margin.
+
+#### Proposed single-core cloud work
+
+To separate iteration boundaries from same-depth effects, use the
+3,200 older full histories and frozen g4-1450-900-12 probe. First
+verify build parity on a small local subset. On one cloud worker
+search only ordinary D2 300 and 450 with D1 250 to depth 10, saving
+all iterations, best moves, scores and cumulative nodes. Reuse verified
+D1-only traces locally (3,173 depth 9 and 3,138 depth 10), filling
+missing D1 depths with the same probe if needed. Keep the 100M cap,
+report incomplete lanes explicitly, and checkpoint per root and
+setting. Start with a balanced 60-root throughput pilot before
+estimating time. At the observed mean completed D1 cost, two passes
+would be roughly 7.7 billion nodes before expensive capped cases.
+Measure actual cloud throughput and the slow tail separately.
+
+Return compact traces with hashes. Locally judge only missing distinct
+moves with the matching Stockfish contract. Compare 9 and 10 separately,
+using D1 moves at 7 and 8 as an earlier signal fixed for both depths.
+Estimate probability of disagreement and signed severity conditional
+on disagreement separately. Keep the original root frequencies and
+bootstrap by root across all settings and depths. This plan has no
+remote launch or transfer attached.
+
+#### Deeper judge results
+
+All 66 restricted searches completed and deep.sha256 verified. As for
+the previous budgets, use the last exact PV score. The budget is 4M,
+and 15 of 66 last exact reports were below 3.9M (minimum 2,220,568).
+Across all 450 roots including ties, protected 300 minus ordinary 450
+was −0.162 percentage points (5,000 phase-stratified root draws, 95%
+−0.495 to +0.093). The three original losses remained the three largest
+at −30.50 (071), −46.45 (197), and −31.70 (169), or 108.65 of 115.40
+gross lost points. No evidence of playing strength is inferred.

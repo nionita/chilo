@@ -3501,3 +3501,11 @@ Validation plan:
 4. Test the adaptive engine against the strongest fixed tuple at each target
    control, then against that fixed basis over a representative mixed control
    set. SPRT remains the strength gate.
+
+### 2026-12-20 D2 severity diagnostic
+
+See [the replay evidence](experiments/futility-replay-method.md#severity-follow-up-2026-12-20)
+for the isolated g4-1450-900-12 experiment. A 4M local judge recheck
+retained all three major losses, two shared by ordinary D2 300.
+Prior move changes help locate disagreements but did not reliably
+predict larger losses conditional on disagreement. No profile change.
