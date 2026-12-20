@@ -461,3 +461,24 @@ depth 10 as a fixed-depth check, and paired whole-root bootstrap intervals
 including ties. Inspect completed depth, signed expected score and
 downside separately. Cost matching refers to nodes, not elapsed time.
 A proxy improvement would require further match evidence.
+
+#### Recovery after the depth cap
+
+The original runner exhausted its three attempts on validation-endgame-186
+(a development root despite the source ID). D1+ returned d1h1 mate in
+one at every completed iteration. The last completed depth at 100M nodes
+was 8 (44,134,537 nodes). The runner tried to read iteration 10 and
+raised KeyError. No validation rows had been measured.
+
+Use resume.sh in the run directory with output appended to run.log.
+The original SHA256SUMS remains unchanged. recovery.sha256 pins the
+recovery code and retained.sha256 covers the 149 completed development
+rows. Each new lane is checkpointed. On an exact 100M cap before depth
+10 keep the final completed result under capped and depth10 null.
+Other unexpected early stops fail. Use complete paired roots across the
+grid for calibration. Report cap counts by lane and use paired complete
+cases for depth-10 diagnostics. Always retain all fixed-budget decisions
+including capped cases for the primary comparison. The depth analysis
+therefore conditions on completion and may underrepresent expensive
+positions. The node caps and engines are unchanged. The subprocess
+timeout was increased to 900 seconds.
