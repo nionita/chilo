@@ -3509,3 +3509,7 @@ for the isolated g4-1450-900-12 experiment. A 4M local judge recheck
 retained all three major losses, two shared by ordinary D2 300.
 Prior move changes help locate disagreements but did not reliably
 predict larger losses conditional on disagreement. No profile change.
+
+The [same-depth factorization](experiments/futility-replay-method.md#factoring-same-depth-damage-while-cloud-traces-run)
+found similar absolute movement per changed move in both samples.
+The signed imbalance remains uncertain. No margin adoption follows.

@@ -589,3 +589,55 @@ was −0.162 percentage points (5,000 phase-stratified root draws, 95%
 −0.495 to +0.093). The three original losses remained the three largest
 at −30.50 (071), −46.45 (197), and −31.70 (169), or 108.65 of 115.40
 gross lost points. No evidence of playing strength is inferred.
+
+### Factoring same-depth damage while cloud traces run
+
+Run experiments/factor_damage.py with the primary build directory
+as its argument (project Python, OPENBLAS_NUM_THREADS=1). Output is
+in build/futility-factor-20261220/results.log. Verified the D1 and D2
+result checksums. Compare each candidate at its completed depth under
+200k, 500k and 1M Chilo nodes with the control at that same depth.
+D1 uses FP off, D2 uses ordinary D1 250. These depths vary with the
+candidate. This differs from the cloud's common depths 9 and 10.
+Retain roots with all references across all margins and budgets,
+1,995/1,199 for D1 and 1,991/1,197 for D2 (development/validation).
+The samples were previously inspected. Bootstrap 4,000 times by whole
+root independently within each sample, refitting development each time.
+
+Let X be Stockfish 16 expected score of the control move minus that
+of the candidate, in percentage points. For a changed move define
+A = mean absolute X, C = mean X, and B = C/A. Pool by changed
+observations, retaining tied values. Signed cost is P(change) A B.
+B is the imbalance in magnitudes, not a frequency. Zero imbalance
+does not establish zero individual risk.
+
+| Study, 1M judge | A | C (95% interval) | Loss contribution | Gain contribution |
+|---|---:|---:|---:|---:|
+| D1 development | 4.59 | 0.63 (−0.27, 1.59) | 2.61 | 1.98 |
+| D1 validation | 4.41 | −0.15 (−1.70, 1.27) | 2.13 | 2.28 |
+| D2 development | 4.37 | 0.56 (−0.13, 1.24) | 2.47 | 1.90 |
+| D2 validation | 4.36 | −0.16 (−1.19, 0.77) | 2.10 | 2.26 |
+
+Both absolute and signed slopes against log(1+m/100) include zero
+in both samples. D1 has only 13 validation changes at 250 and none
+at 500 across three budgets. Its pooled estimate mostly reflects
+aggressive margins. Absolute D2 changes ≥10 pp account for about
+79.5% of absolute movement and 96.5% of squared movement in each
+sample. Clipping symmetrically at 10 gives D2 signed means +0.078
+and −0.206. Clipping changes the estimand and is exploratory.
+
+Fit P(m) = p0 exp(−(m/s)^k) by least squares over margins. Development
+(p0,s,k) is (0.1828,66.94,0.95) at D1 and (0.2111,677.51,0.55) at D2.
+An ordinary exponential suffices at D1. Replacing only p0 by the
+observed zero-margin rate on the other sample reduces prediction RMSE
+across positive margins from 0.415 to 0.154 pp and 3.468 to 0.709 pp
+respectively. This uses target-sample calibration. The shape was
+explored on these data and needs independent checks.
+
+Given measured validation P, pooled development A predicts D2 mean
+absolute movement with 0.039 pp RMSE. Pooled C predicts signed cost
+with 0.082 pp RMSE, versus 0.056 for predicting zero. No reliable
+signed optimum follows. For the cloud data estimate P without Stockfish
+at both depths, then judge missing changed moves locally and check
+A and B separately. Keep the primary analysis unclipped and report
+large swings by sign, retaining paired root uncertainty.
