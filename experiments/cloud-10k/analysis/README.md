@@ -305,3 +305,49 @@ The lock excludes duplicates. Retain the original receipt and SHA256SUMS.
 ```bash
 nohup setsid bash runner/start.sh >>progress.log 2>&1 </dev/null &
 ```
+
+### Grid results, 22 December 2026
+
+Finished at 00:02:59. The frozen launcher --check verified 10,000
+records, 630 extra labels and zero pending. No short attribution.
+Run grid_report.py with the absolute build/fp-margin-grid-20261221
+directory to regenerate grid.log. H is completed plies gained at 320k.
+P is disagreement with D2 at the candidate's completed depth. A is the
+mean absolute utility difference among those disagreements. Actual
+gain includes partial decisions vs D2 at 320k. Units are Stockfish 16
+1M expected-score percentage points. Pointwise 95% intervals resample
+whole roots within phases 4,000 times. All-root summaries are descriptive.
+
+| D3 | H | P % | A | Actual dev | Actual val | Pooled actual [95%] |
+|---|---:|---:|---:|---:|---:|---:|
+|0|.202|12.99|4.98|+.075|−.079|+.013 [−.071,+.100]|
+|50|.170|9.65|4.92|+.060|+.047|+.055 [−.023,+.136]|
+|100|.150|8.02|5.07|+.085|−.026|+.040 [−.035,+.116]|
+|174|.128|6.92|4.53|+.035|−.036|+.007 [−.059,+.074]|
+|300|.104|6.24|4.48|+.066|−.071|+.011 [−.053,+.074]|
+|450|.087|5.39|4.64|+.066|−.074|+.010 [−.052,+.070]|
+|600|.070|4.59|4.50|+.090|−.048|+.034 [−.024,+.092]|
+|750|.052|3.49|4.30|+.050|−.048|+.011 [−.041,+.062]|
+
+Paired 50 minus zero was −.015 development and +.126 validation,
+pooled +.041 [−.034,+.117]. No multiplicity correction or adoption.
+A750 minus A0 was −.68 [−1.67,+.37], opposite signs across splits.
+A measures both directions. Signed damage remains noisy.
+
+Development fits at 320k give H=.20233/(1+m/288.4) and
+P=.12463 exp(−(m/524.8)^.525). Leave one margin out on development,
+predict that margin on validation, and aggregate over eight omissions.
+Inverse H RMSE .00866 vs stretched exponential .00854. Stretched P
+RMSE .00512 vs inverse .01436. The completed gain forecast uses
+G/H and D/P ratios of sums from the other seven margins. All four
+families gave RMSE .061–.063 vs .035 predicting zero at 320k.
+Averaging over the six completed caps improves inverse RMSE to .0255
+vs .0506 predicting zero, but stretched P no longer wins. No general
+choice of family yet.
+
+On 8,249 identical roots with every lane reaching depth 8, D3 zero
+disagreement with D2 rises from 5.53% to 8.24% to 10.04% at depths
+6,7,8. For margin 50 it rises from 2.65% to 4.55% to 6.80%.
+More opportunities to prune and search-order effects can accumulate.
+These are whole searches, not propagation rates for one injected cut.
+Check deeper paired traces before extrapolating or testing a dynamic rule.
