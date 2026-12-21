@@ -3532,4 +3532,4 @@ See [net comparison](experiments/nnue-common-target-comparison.md#g4-1450-900-12
 and [the fresh budget sample](experiments/cloud-10k/README.md).
 The aggregate risk extrapolation failed badly in FP30. D1 250 gave a
 positive capped result against FP off and adding D2 300 passed the
-10+0.1 SPRT. D3 zero is under test. These are net-specific comparisons.
+10+0.1 SPRT. D3 zero reached the game cap at +6.79 ± 8.20 Elo, inconclusive. These are net-specific comparisons.

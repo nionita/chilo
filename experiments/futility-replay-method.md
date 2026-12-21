@@ -1052,3 +1052,22 @@ earlier nine validation cells, log-budget forecasts gave RMSE .122–.124
 versus .145–.147 for budget-independent forecasts. The three margin
 families were nearly tied. Confirm on fresh roots. Separate the effect
 of interrupted decisions on both sides from the completed-iteration model.
+
+#### D3 zero timed result, 2026-12-21
+
+At 10+0.1 the test above ended at the cap in 07:59:40. D3 zero scored
+1,195 wins, 1,525 draws and 1,120 losses, 1,957.5/3,840 (50.98%).
+Elo +6.79 ± 8.20, normalized +9.10 ± 10.99, LOS 94.77%. Final LLR
++0.51 inside ±2.94. Inconclusive, no adoption. Frozen hashes verified,
+lock free, log, autosave and PGN agree. All 1,920 rounds had identical
+starts and swapped colors, all terminations normal. Pentanomial
+[145,434,705,473,163].
+
+Compare only the first annotated move by the side to move in each
+starting FEN across each pair. Mean reported depth 8.323 vs 8.099
+(+0.224, approximate paired 95% interval +0.202 to +0.247). Median
+first-move nodes 212,336 vs 209,130. This supports checking 200k for
+opening decisions. PartialRootResult is on, so reported depths may
+include interrupted iterations. The old 200k completed-depth difference
+(+0.211/+0.214) is numerically close. Samples and depth definitions
+differ. This does not establish a causal Elo gain or a margin optimum.
