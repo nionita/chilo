@@ -381,3 +381,39 @@ the same disagreements at 200k, 1M and 6M. Cluster by root over all
 margins and depths. Treat the three judges as correlated estimates.
 The deepest search remains a proxy. Preserve the full coverage counts
 when computing unconditional move-change rates.
+
+### Pre-6M diagnostic of signed imbalance, 22 December
+
+Run imbalance.py with the absolute fp-judge6m-20261222 run directory.
+Only queue.json is read there. The optional observer in deep_queue.py
+leaves selection unchanged, verified by identical serialized queue.
+Use U(D2) minus U(D3) at equal completed depth in expected-score points.
+B is summed signed difference divided by summed absolute difference.
+Count every depth/margin disagreement including repeated pairs. Cluster
+4,000 bootstrap replicates by full root within phase and split.
+These bands are exploratory. Confirm judge sensitivity on the same
+events at 6M and depth generalization separately on fresh data.
+
+| Completed depth | Events | B 200k | B 1M [pointwise 95%] |
+|---|---:|---:|---:|
+|4–6|2538|.343|.342 [.175,.495]|
+|7–9|9177|−.0005|−.001 [−.117,.114]|
+|10–12|2330|−.003|−.137 [−.425,.204]|
+|All|14045|.083|.073 [−.024,.170]|
+
+At 1M the first two bands differ by .343 [.142,.531]. Depths 5 and 6
+drive the first band. At 4 only 125 disagreements occur. Counting each
+ordered pair once per root and depth gives .231 vs .015. Removing the
+ten largest absolute-mass roots per band gives .196 vs .002. Restricting
+to roots with disagreements in both bands gives .389 vs .168, indicating
+composition matters. Margin zero alone gives .237 vs −.013.
+The 1M difference between margins 0 and 750 across depths is .091
+[−.140,.316]. Do not identify remaining FP depth with root iteration
+depth or infer a discontinuity. Try a smooth depth-dependent imbalance
+before fitting extra margin dependence.
+
+Across judges 1,232 of 7,606 comparisons nonzero at both reverse sign.
+Pooled conditional absolute difference falls from 4.598 to 4.439,
+signed from .384 to .326. Paired change in B −.010 [−.054,.032].
+No evidence yet for a simple correction for reference noise. Repeated
+judges on these moves cannot independently validate a pruning policy.

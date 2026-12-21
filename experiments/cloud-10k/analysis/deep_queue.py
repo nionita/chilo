@@ -9,7 +9,7 @@ from pipeline import encode, jobs, load, require, sha, verified
 M = np.array([0,50,100,174,300,450,600,750])
 
 
-def collect(folder):
+def collect(folder, observe=None):
     old = folder.parent/'fp-10k-analysis-20261221'
     adj = folder.parent/'fp-adjacent-20261221'
     receipt = json.loads((folder/'receipt').read_bytes())
@@ -31,6 +31,8 @@ def collect(folder):
             scores.update(adjacent.read(adj/name,sha(encode(e)),e['moves']))
         require(sorted(scores)==row['known'] and not scores.keys() & x['scores'].keys(),i)
         scores.update(x['scores'])
+        if observe is not None:
+            observe(i,job,row,x,scores)
         choices = set()
         lanes = row['lanes'][1:]+x['lanes']
         require(sorted(q['lane'] for q in lanes)==M.tolist(),i)
