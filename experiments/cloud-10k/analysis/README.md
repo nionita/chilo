@@ -229,3 +229,43 @@ resume. It validates the manifest and completed checksums under a lock.
 nohup setsid bash runner/start.sh >>judge.log 2>&1 </dev/null &
 tail -f judge.log
 ```
+
+### Adjacent results on 21 December
+
+Finished at 21:53:04. All 5,646 supplementary move pairs verified,
+zero pending. Run python -B adjacent_report.py with the absolute
+build/fp-adjacent-20261221 directory. See adjacent.log there for
+split estimates, sensitivity to the 200k judge, leave-one-out ranges
+and 4,000 phase-stratified whole-root bootstrap draws. Units are
+expected-score percentage points per extra D2 control ply at the 1M
+judge. Include unchanged moves at zero. These retrospective diagnostics
+use previously examined samples.
+
+| Step | Roots | Changes | Gain [pointwise 95%] |
+|---|---:|---:|---:|
+|4–5|10000|2525|.504 [.342,.671]|
+|5–6|9993|2155|.497 [.359,.641]|
+|6–7|9880|1880|.379 [.260,.496]|
+|7–8|9032|1358|.244 [.143,.351]|
+|8–9|6236|654|.145 [.049,.244]|
+|9–10|3134|241|.109 [−.023,.240]|
+|10–11|1517|91|.036 [−.024,.118]|
+|11–12|828|33|.086 [−.001,.232]|
+
+On 3,134 common roots through depth 10 the average per ply fell from
+.3695 (4–6) to .0940 (8–10), paired change −.275 [−.444,−.117].
+Both splits declined, though validation alone includes zero. Odd minus
+even starting depth +.032 [−.141,.198]. Change rates fell from 20.2%
+to 7.7% in this subset. Conditional magnitudes varied irregularly.
+Depth coverage depends on position difficulty and control extensions.
+
+For starts 4–9, define P as move-change rate, A as mean absolute
+utility change given a move change, B as total signed divided by total
+absolute change. Mean gain = P A B. With all available roots, pooled
+B is .2883 development and .2872 validation. Using development P and A
+by depth and one pooled development B gave equal-cell validation RMSE
+.0834 vs linear .0939, exponential .0961, inverse .1144 and constant
+.1935. This exploratory fit uses six measured P A values and predicts
+no unseen depths. On common roots B differs (.381 vs .291). Check on
+deeper data before extrapolation. Estimate gains conditional on the
+actual depth transitions induced by pruning before using this for D3.
