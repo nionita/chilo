@@ -207,3 +207,25 @@ depth selects for position difficulty and also uses the subtracted term
 of the depth difference. A root may enter several bins. Do not infer a
 causal slope or deploy a dynamic policy. Compare the same roots at the
 deeper assigned budget before fitting a depth rule.
+
+## Adjacent D2 decisions, 2026-12-21
+
+Started 20:03 local time under build/fp-adjacent-20261221. Use the
+original D2 control traces including verified extensions. Compare every
+available adjacent pair of completed depths 4 through 12, retaining
+unchanged choices with zero gain. Of 10,000 verified roots, 3,134 need
+additional evaluation for 5,646 distinct root/move combinations. Reuse
+the earlier scores and keep supplementary records separate. Two workers,
+one Stockfish 16 thread each, 64 MiB per process, 200k and 1M nodes per
+restricted move. Report coverage by transition and split. Deeper pairs
+select easier or extended roots. Check common-root and odd/even effects
+before interpreting signed gains as the value of depth.
+
+From the run directory follow judge.log. Touch STOP to pause between
+roots. After exit and removal of STOP, use the same frozen launcher to
+resume. It validates the manifest and completed checksums under a lock.
+
+```bash
+nohup setsid bash runner/start.sh >>judge.log 2>&1 </dev/null &
+tail -f judge.log
+```
