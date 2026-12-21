@@ -269,3 +269,39 @@ by depth and one pooled development B gave equal-cell validation RMSE
 no unseen depths. On common roots B differs (.381 vs .291). Check on
 deeper data before extrapolation. Estimate gains conditional on the
 actual depth transitions induced by pruning before using this for D3.
+
+## Local D3 margin grid, 21 December 2026
+
+Started at 22:10 under build/fp-margin-grid-20261221. Keep the 6,000/4,000
+split and original histories. Freeze D1 250 D2 300, D4+ disabled. Add
+D3 50/100/300/450/600 to off/0/174/750. Three workers each run one
+engine at a time. Cold 320k searches use the original package probe,
+24 MiB, partial decisions enabled. Pilot replay matched all four older
+settings on the first root. Three saved pilot rows passed full resume.
+No direct 125k or 200k partial results exist for new margins.
+
+grid_inputs.py verifies the cloud archive and prior results, freezing
+13,861 known root/move keys and old traces. The old comparisons need
+231 additional labels at equal depths 4–12. grid.py also judges any
+missing moves from the new traces at those depths, completed budget
+grid, matched D2 control depths and actual 320k decisions. Only extend
+the D2 control if necessary, with prefix verification and a 100M cap.
+Stockfish 16 uses the same restricted 200k and 1M budgets as before.
+Keep all source labels, including fp-adjacent-20261221, for analysis.
+
+Use paired whole-root uncertainty for H and signed damage P A B.
+Explore linear, exponential, inverse and stretched exponential shapes
+on development only. Withhold one enabled margin at a time and compare
+prediction errors, keeping off separate. Check severity among changed
+moves and depth coverage. The prior four settings have already been
+examined on validation, so this is not wholly fresh confirmation.
+
+The frozen runner contains grid.py, grid_inputs.py, pipeline.py,
+adjacent.py, the original cloud run.py and grid_start.sh as start.sh.
+From the run directory, tail -f progress.log. Touch STOP to drain active
+workers. After exit remove the marker and use the same command to resume.
+The lock excludes duplicates. Retain the original receipt and SHA256SUMS.
+
+```bash
+nohup setsid bash runner/start.sh >>progress.log 2>&1 </dev/null &
+```
