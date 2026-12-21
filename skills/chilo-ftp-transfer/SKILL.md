@@ -1,11 +1,50 @@
 ---
 name: chilo-ftp-transfer
-description: Transfer Chilo futility experiment archives and light result bundles between this workstation and the shared FTP/WebDAV staging folder, including preparing files for the cloud server or retrieving its results.
+description: Prepare and hand off Chilo cloud server tests, including overnight runs, restart instructions, FTP delivery and result collection. Also use for Chilo file transfers through the shared FTP/WebDAV staging folder.
 ---
 
 # Chilo FTP transfer
 
 Use this skill when moving experiment packages or results through the shared transfer folder. The FTP endpoint is `10.0.0.6`, account `ftp`, remote directory `/PUBLIC/transf` (also exposed to the operator as a WebDAV drive). Use `scripts/ftp_transfer.py` to list, upload, or download files.
+
+## Cloud test workflow
+
+These rules apply to the operator's Chilo cloud server. For a request to
+start a cloud test, prepare the package locally, upload and verify it on
+FTP, then give the operator the commands to run. The assistant has no
+direct access to the server. Skip SSH, hostname and credential checks.
+The operator copies the files, launches, monitors and collects the run.
+Report it as ready until the operator confirms launch.
+
+- Use **one CPU core total**. Serialize games, searches and workers. Set
+  engine threads and any numerical library thread pools to one. Avoid
+  concurrent jobs on the server. Size overnight runs from measured cloud
+  throughput when available.
+- Use explicit **node budgets only**. Specify nodes per move for games or
+  per search for probes. Keep timed tests and fixed-depth-only searches
+  local. Depth may be recorded or used as a safety ceiling. Report
+  ceiling hits separately. Elapsed time is useful for ETA only.
+- For long runs require durable checkpoints, a single-run lock, and
+  an explicit resume path. Persist completed work atomically. Verify
+  frozen inputs, settings and saved records before continuing. Preserve
+  ordering, seeds and paired-game state. Replay only unfinished work.
+  Smoke-test stop and resume locally before upload. A detached process
+  alone does not provide recovery. Log progress and ETA periodically.
+- Stage a Linux .tgz and SHA-256 sidecar locally. Include the runner,
+  manifest and required inputs or verify reusable server files by hash.
+  State any required prior directories. Follow the transfer checks below.
+- Give copyable commands using the **actual packaged interface**. Include
+  the FTP names, checksum verification in /tmp, safe extraction into a
+  fresh permanent /home/ubuntu directory, preflight and a disconnect-safe
+  start with nohup, append logging, stdin redirected from /dev/null and
+  background execution. Include tail -f with the exact log path.
+- Provide separate pause and resume instructions. Check the existing
+  runner and lock first. Resume in the same directory without extracting
+  again. Explain how to clear a stop marker if the runner uses one.
+- Include the completion check, collection command, exact /tmp result
+  archive path and sha256sum command. Ask the operator to copy the
+  archive to /PUBLIC/transf and report the digest. Retrieve it locally,
+  verify the digest and check completeness against the frozen manifest.
 
 ## Minimal payload first
 
@@ -39,7 +78,7 @@ Use this skill when moving experiment packages or results through the shared tra
   No password guessing or blank-password retries when credentials are absent;
   use the hidden prompt or let the user configure the file locally.
 - This is plain FTP, so credentials and file contents are not encrypted on the network. Use it only on the expected trusted LAN; do not use it over an untrusted network.
-- `10.0.0.6` is a private LAN address. Do not assume the cloud server can reach it. The normal route is workstation ↔ FTP/WebDAV staging folder ↔ cloud server, using the operator's mapped WebDAV drive and SSH/SCP as appropriate. Verify direct routing before attempting to use FTP from the cloud host.
+- `10.0.0.6` is a private LAN address. Do not assume the cloud server can reach it. The normal route is workstation ↔ FTP/WebDAV staging folder ↔ cloud server, using the operator's mapped WebDAV drive and SSH/SCP as appropriate. The operator handles the cloud hop.
 - On the cloud, stage incoming and outgoing tar archives under `/tmp`. Extract run packages into a permanent directory under `/home/ubuntu`, not into `/tmp`; running jobs and evidence must survive temporary-file cleanup. Report cloud commands with `/tmp/archive.tgz` as the archive path, rather than assuming the archive was copied into the home or package directory.
 - This helper does not delete remote files. It refuses to overwrite either a remote or local file unless `--overwrite` is explicitly supplied.
 

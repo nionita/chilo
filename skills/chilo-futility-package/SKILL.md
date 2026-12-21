@@ -12,6 +12,16 @@ finished archive through `chilo-ftp-transfer`, unless the user requests local-on
 preparation. Preparing or uploading a package does not authorize starting an
 expensive run or installing a cron entry.
 
+## Chilo cloud server
+
+Apply the cloud test workflow in `chilo-ftp-transfer` before selecting
+the runner. The server has one core and supports node-budget tests only.
+Keep timed and fixed-depth-only tests local. Build and verify long-run
+checkpoint recovery locally. Upload via FTP and give the operator the
+start, monitor, pause, resume and collection commands. The assistant
+has no direct server access. These rules override generic Linux launcher
+guidance below for this server.
+
 ## Select and stage artifacts
 
 - Choose the smallest payload for the actual next operation. For BO bootstrap,
