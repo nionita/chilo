@@ -351,3 +351,33 @@ disagreement with D2 rises from 5.53% to 8.24% to 10.04% at depths
 More opportunities to prune and search-order effects can accumulate.
 These are whole searches, not propagation rates for one injected cut.
 Check deeper paired traces before extrapolating or testing a dynamic rule.
+
+## 6M judge sensitivity, 22 December 2026
+
+Started 00:14 local time in build/fp-judge6m-20261222. deep_queue.py
+verified the margin grid and prior labels. Take the union of both moves
+in each D2 vs D3 disagreement at the same completed depth 4–12 for
+each available candidate trace and corresponding D2 reference, including
+verified control extensions. All eight margins contribute. This gives
+7,098 distinct root/move searches on 2,958 roots. Both previous labels
+exist for every move. No new Chilo searches. Three independent workers
+use the pinned Stockfish 16 helper, full history, one thread, 64 MiB
+and 6M nodes per restricted move. Each result is checked and saved
+atomically. The runner directory holds deep_queue.py, judge6m.py,
+judge6m_start.sh as start.sh, adjacent.py and pipeline.py, pinned along
+with queue.json by SHA256SUMS. Original evidence remains unchanged.
+
+From the run directory follow progress.log with tail -f. Touch STOP to
+drain active searches. After exit remove the marker and repeat the
+launch command. The lock prevents duplicate workers. Use --check after
+exit to verify checkpoints without launching searches.
+
+```bash
+nohup setsid bash runner/start.sh >>progress.log 2>&1 </dev/null &
+```
+
+Compare signed and absolute differences, ties and sign reversals for
+the same disagreements at 200k, 1M and 6M. Cluster by root over all
+margins and depths. Treat the three judges as correlated estimates.
+The deepest search remains a proxy. Preserve the full coverage counts
+when computing unconditional move-change rates.
