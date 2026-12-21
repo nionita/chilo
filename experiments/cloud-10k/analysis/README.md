@@ -141,3 +141,25 @@ log model predicted +.078, +.011 and −.039 at D3 zero, capturing the
 direction but underestimating the observed swing. Budget dependence is
 worth testing. The three shapes remain hard to distinguish. This older
 sample has no partial decisions and cannot estimate I.
+
+## Local return and six-worker run, 21 December 2026
+
+The archive ~/Tune/futility/cloud-10k/chilo-fp-10k-20261221-results.tgz
+matched b7da07ede4ebe90750266ae0698489e178c17dc818b274a2b36418f8e80256e9.
+All 120,000 searches verified. The initial queue has 7,926 moves across
+3,271 roots and 3,051 control extensions. Two roots reached depth 64
+and two others had boundary ties. At 200k the D3 zero completed depth
+gain was 0.185 dev and 0.198 validation. Across both splits move changes
+were 12.69% completed and 13.63% actual. Utility awaits independent labels.
+
+The operator approved six workers. The active run uses parallel.py in
+place of the serial judge command above, with the original pipeline,
+receipt and queue. Each worker runs at most one engine at once. All
+workers share the serial runner lock. A paused copy verified the first
+18 saved roots, including eight moves at both judge budgets.
+Monitor with tail -f "$O/judge.log". After exit and removal of any STOP
+marker, resume the frozen copy using the following command.
+
+```bash
+nohup setsid bash "$O/runner/start.sh" >> "$O/judge.log" 2>&1 </dev/null &
+```
