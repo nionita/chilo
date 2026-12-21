@@ -1041,3 +1041,14 @@ instrumentation only. A resumed smoke run recognized its saved root.
 Each of 120,000 cold searches saves completed iterations and actual
 decisions. Interrupted scores can be lower bounds. Never grade those
 scores as exact or count partial iterations as full extra plies.
+
+#### Frozen analysis and retrospective budget check
+
+See [measurements, model equations, execution and validation](cloud-10k/analysis/README.md).
+The paired 1M minus 200k change at D3 zero is −0.161 percentage points
+on development and −0.312 on earlier validation. Both whole-root 95%
+intervals include zero. Leaving out one root preserves the sign. On the
+earlier nine validation cells, log-budget forecasts gave RMSE .122–.124
+versus .145–.147 for budget-independent forecasts. The three margin
+families were nearly tied. Confirm on fresh roots. Separate the effect
+of interrupted decisions on both sides from the completed-iteration model.
