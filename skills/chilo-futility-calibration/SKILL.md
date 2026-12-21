@@ -88,3 +88,19 @@ depth because reductions and extensions change their relationship.
    missing bins. Test sensitivity to smoothing, never assume a decay law.
    Check the model with actual margin sweeps and single-depth disable
    comparisons. Measure per-root harm directly before allocating risk.
+
+## Incremental margin and budget studies
+
+For depth-by-depth calibration read experiments/futility-replay-method.md
+and experiments/cloud-10k/README.md when present. Freeze shallower margins,
+disable deeper FP and vary just the new level including disabled and zero
+as distinct controls. Refit for each net and control. Preserve the full
+trace, ceiling flags and the actual decision at independently searched
+node caps if partial root results are enabled. A longer completed trace
+cannot reconstruct an interrupted decision. Compare both lanes at the
+same budget. Grade moves independently and retain improvements as well
+as losses. Attribute depth effects using the control at candidate depth,
+extending the control only after exact prefix checks. Keep incomplete
+attribution visible and include those roots in direct comparisons.
+Resample whole roots with all lanes and budgets together. Validate on
+untouched roots and use a separate timed test for playing strength.

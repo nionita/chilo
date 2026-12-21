@@ -3522,3 +3522,14 @@ and judge budgets. Retain both signs in the same-depth cost.
 The [D2 timed and D3 fixed-node results](experiments/futility-replay-method.md#d2-timed-result-and-d3-uncapped-return-2026-12-21)
 record H1 for adding D2 300 to D1 250 on g4-1450-900-12 at 10+0.1.
 D3 zero is an exploratory short-control candidate. No default changes.
+
+## Incremental g4-1450-900-12 study, December 2026
+
+This separate experiment leaves the earlier optimization campaign frozen.
+See [net comparison](experiments/nnue-common-target-comparison.md#g4-1450-900-12-versus-g4-156-12),
+[pruning risk, Joint, D4 and FP30](experiments/futility-root-distance.md),
+[replay, ordering, incremental D1–D3 results and timed evidence](experiments/futility-replay-method.md)
+and [the fresh budget sample](experiments/cloud-10k/README.md).
+The aggregate risk extrapolation failed badly in FP30. D1 250 gave a
+positive capped result against FP off and adding D2 300 passed the
+10+0.1 SPRT. D3 zero is under test. These are net-specific comparisons.

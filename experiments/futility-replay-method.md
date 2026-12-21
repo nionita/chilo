@@ -1012,3 +1012,32 @@ and −0.161. At 200k the existing D1 and D2 increments gave respectively
 motivate a timed D3 zero screen at 10+0.1 against D2 300 only.
 The samples overlap prior analyses. A similar proxy is no guarantee of
 similar Elo and does not establish an optimum or justify adoption.
+
+### D3 zero timed screen and independent budget study, 2026-12-21
+
+The timed test in ~/fastchess/sprt-runs/g4-d3-0-vs-d2-300-20261221
+compares D3 zero against D3 disabled with D1=250 and D2=300 fixed,
+D4+ off and g4-1450-900-12. Its frozen fastchess.args specifies 10+0.1,
+24 MiB, PartialRootResult and QSFrontierChecks enabled, rule-50 damping
+and tablebases disabled, four concurrent games, seed 1596176603, up to
+1,920 color-swapped pairs and normalized [0,2] SPRT with both errors .05.
+No outcome assumed or settings adopted.
+
+The [cloud protocol](cloud-10k/README.md) at 34e1adc is running separately.
+Package chilo-fp-10k-20261221.tgz verified after FTP return, SHA256
+b08b4c6d9108ec8e2b2c545e3318d3f28efac0a26ec8fdebfc605aeae4c5f7b1.
+Local package under build/cloud-packages, source row hashes and exclusions
+under build/fp-10k-stage-20261221/provenance.json. The initial PGN pool
+gave only 5,961 eligible starts. Archived self-play supplied 11,291 eligible
+starts. Sample one root per distinct start with legal full history,
+3,334 openings and 3,333 each middle and end. Exclusions cover listed
+prior starts and roots and current book starts. Transpositions elsewhere
+in histories remain possible. This sample estimates a balanced phase mix.
+
+All 10,000 histories replayed in Chilo. In a smoke comparison of three
+roots × four lanes × three budgets all 36 completed traces matched the
+old probe. Six partial decisions changed the move. This checks the
+instrumentation only. A resumed smoke run recognized its saved root.
+Each of 120,000 cold searches saves completed iterations and actual
+decisions. Interrupted scores can be lower bounds. Never grade those
+scores as exact or count partial iterations as full extra plies.
