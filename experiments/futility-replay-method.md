@@ -909,3 +909,106 @@ Report depth-limit events separately and check paired estimates
 excluding affected root/budgets. Tested the offending search,
 ordinary output parity, invalid stops and resume with an existing
 record locally. Remote completion pending.
+
+### D2 timed result and D3 uncapped return, 2026-12-21
+
+Both match directories under ~/fastchess/sprt-runs verified against
+their input checksums. PGN counts and outcomes, logs and final state
+agree. All rounds paired the same opening with swapped colors. All
+terminations normal. No engine defaults changed.
+
+| Comparison at 10+0.1 | Games | W / L / D | Elo | Outcome |
+|---|---:|---|---:|---|
+| D1 250 vs FP off | 1,680 | 556 / 455 / 669 | +20.91 ± 12.24 | capped, LLR 0.76 |
+| Add D2 300 vs D1 250 | 4,488 | 1,548 / 1,164 / 1,776 | +29.80 ± 7.40 | H1, LLR 2.95 |
+
+D2 finished in 09:23:03 with 54.28%, pentanomial [117,429,885,579,234],
+normalized Elo +41.11 ± 10.16 at normalized [0,2]. The timed result
+supports enabling D2 300 under the tested conditions. It does not
+establish an optimum or justify adding the two Elo figures.
+
+PGN move annotations with positive depth, weighted per move. Intervals
+resample opening pairs 3,000 times. Piece counts approximate phase.
+The time-control engines used partial root results, so reported depth
+differs in meaning from the completed-only fixed-node measurements.
+
+| Quantity | D1 match control → trial | D2 match control → trial |
+|---|---:|---:|
+| Mean depth | 8.694 → 8.759 | 8.750 → 8.937 |
+| Difference (95%) | +0.065 (0.050,0.079) | +0.187 (0.177,0.197) |
+| Mean nodes | 132,329 → 127,756 | 123,327 → 125,430 |
+| Mean seconds | 0.2118 → 0.2117 | 0.2116 → 0.2116 |
+| Depth ≥10 | 25.02% → 25.73% | 24.92% → 27.61% |
+| Depth ≥12 | 8.67% → 8.71% | 8.78% → 9.30% |
+| Delta, ≥26 pieces | +0.139 | +0.296 |
+| Delta, 13–25 pieces | +0.098 | +0.263 |
+| Delta, ≤12 pieces | +0.018 | +0.097 |
+| Delta, first ply only | +0.100 | +0.229 |
+| Delta, first 20 plies | +0.130 | +0.291 |
+
+Dividing timed Elo by all-move depth gain gives about 322 and 159
+Elo/ply, or 161 and 102 using only the first 20 plies. These ratios
+depend on the denominator, game trajectories, concurrency and other
+search effects. They are descriptive and unsuitable as universal
+coefficients.
+
+#### Cloud evidence and analysis
+
+Archive chilo-d3-nodes-20261220-results.tgz matched the user digest
+48788a2ddc12a6e19fdc4fc565de3fbff67d55b20c6d2192cdd0865c5b94c870.
+In the primary build/futility-results-20261221 directory use the
+cloud-d3/analysis scripts with project Python and single-thread BLAS.
+Inputs include engine.py and stockfish-16 from futility-joint-20261220,
+probe, roots.json and weights.bin from the local cloud-d3 package.
+Run import_nodes.py, freeze inputs.sha256 over rows/*.json, probe,
+roots.json, stockfish-16, score.py and engine.py, then bash launch.sh.
+Run model.py (includes measured.py), controls.py, robustness.py and
+timed.py. The original measurements and PGNs stay in their directories.
+
+All 38,400 record hashes, IDs, budgets and lane assignments verified.
+The 9,600 off records matched archived D2 300 exactly and the shorter
+iterations matched longer trace prefixes. Eight depth-64 hits across
+four development roots (endgames 0120, 0478, 0093 and 0222), all at
+1M. Keep them in direct comparisons and assess sensitivity separately.
+Stockfish 16 judged 18 missing direct moves at 200k and 1M nodes.
+1,150 D2 controls needed extension for same-depth attribution. Reuse
+the frozen probe and match every saved iteration before using new
+depths, flagging incomplete searches at the 100M safeguard.
+
+#### Results without the depth-10 ceiling
+
+Local label and extension verification completed. Two control extensions
+reached the 100M safeguard (endgame-0120 25/64 and validation-endgame-187
+17/19). Direct comparisons retain all roots. The pooled fit excludes
+four depth-limit roots and the additional incomplete validation root.
+Stockfish 16 1M expected-score gain in percentage points, equal weight
+per budget, positive favors D3. Use measured.csv, model.log, timed.log,
+controls.log and robustness.log in the results directory. Intervals are
+pointwise whole-root bootstrap estimates on previously used samples.
+
+| D3 | Avg depth gain dev / val | Net dev (95%) | Net val (95%) |
+|---|---:|---:|---:|
+| 0 | 0.228 / 0.226 | +0.050 [−0.104,+0.213] | −0.025 [−0.165,+0.107] |
+| 174 | 0.140 / 0.135 | −0.027 [−0.161,+0.098] | −0.151 [−0.281,−0.039] |
+| 750 | 0.055 / 0.062 | −0.061 [−0.148,+0.027] | −0.004 [−0.111,+0.097] |
+
+Without the ceiling the D3 174 validation gain in depth grows from
+0.091 to 0.135. Its +0.086 depth benefit is outweighed by +0.237 cost.
+Across the three margins, the development exponential fits for H and P
+are 0.2082 exp(−m/516.9) and 0.1650 exp(−m/554.0). The pooled
+development / validation estimates for k are 0.598 / 0.662, A is
+4.83 / 4.12, B is 0.176 [0.014,0.323] / 0.406 [0.209,0.579].
+Both inverse and exponential models prefer off over the three settings,
+but only about 56% of development bootstrap refits choose off.
+The shapes have only three non-off observations and the imbalance
+estimate is sensitive to sample and budget.
+
+At 200k alone, D3 zero gave +0.147 [−0.082,+0.389] development
+and +0.150 [−0.060,+0.370] validation. The same sign survives
+leaving out any one root. The decomposition differs, G/D of
++0.049/−0.098 and +0.187/+0.037. At 1M its means fell to −0.014
+and −0.161. At 200k the existing D1 and D2 increments gave respectively
++0.157/+0.173 and +0.167/+0.177 across samples. These similarities
+motivate a timed D3 zero screen at 10+0.1 against D2 300 only.
+The samples overlap prior analyses. A similar proxy is no guarantee of
+similar Elo and does not establish an optimum or justify adoption.

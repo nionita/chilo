@@ -3518,3 +3518,7 @@ The [severity band check](experiments/futility-replay-method.md#symmetry-by-seve
 found nearly balanced sign counts overall at 1M judge nodes. A loss
 excess among extreme swings did not replicate reliably across samples
 and judge budgets. Retain both signs in the same-depth cost.
+
+The [D2 timed and D3 fixed-node results](experiments/futility-replay-method.md#d2-timed-result-and-d3-uncapped-return-2026-12-21)
+record H1 for adding D2 300 to D1 250 on g4-1450-900-12 at 10+0.1.
+D3 zero is an exploratory short-control candidate. No default changes.
