@@ -163,3 +163,47 @@ marker, resume the frozen copy using the following command.
 ```bash
 nohup setsid bash "$O/runner/start.sh" >> "$O/judge.log" 2>&1 </dev/null &
 ```
+
+## Local Stockfish results, 21 December 2026
+
+Finished at 19:37:36 after about 89 minutes. All 10,000 checksummed
+records loaded, 8,215 distinct root/move labels at both judge budgets,
+no short controls. Run model.py "$O" and depth_check.py "$O" for the
+frozen report and exploratory diagnostics (model.log and depth-check.log).
+Fits include 5,998 development and 3,998 validation roots. Each split
+omits one ceiling and one exact boundary tie for fits only.
+
+At 200k Chilo nodes with actual decisions and the 1M judge, expected-score
+gain over D3 disabled in percentage points with pointwise 95% intervals:
+
+| D3 | Development | Validation |
+|---|---:|---:|
+| 0 | +.085 [−.040,+.204] | +.066 [−.051,+.180] |
+| 174 | −.074 [−.154,+.005] | +.033 [−.046,+.118] |
+| 750 | −.052 [−.101,−.002] | +.067 [−.005,+.140] |
+
+For zero the 200k judge gave +.085 and +.080. Deleting any one root
+kept the means positive. Only 498 and 350 roots changed utility.
+The paired validation differences zero minus 174 and 750 are +.033
+[−.077,+.138] and −.001 [−.121,+.116]. No reliable margin ranking.
+G/D were +.061/−.033 and +.138/+.079 on fitted roots. The all-root
+partial effect I was −.009 [−.091,+.066] and +.007 [−.075,+.095].
+Net direction agrees with the capped timed result. The components
+do not replicate precisely. Neither measurement establishes adoption.
+
+Actual 320k minus 125k for zero was +.120 [−.025,+.263] on development
+and −.112 [−.270,+.049] on validation. The exponential log forecast
+picked zero at 200k in 52.5% of bootstrap fits. Held-out RMSE for
+completed/actual decisions was .06176/.06337 vs constant .04012/.04949
+and zero forecast .05911/.04831. Log minus constant RMSE intervals
+include zero. Linear and inverse gave similar results. The retrospective
+log advantage did not repeat over this narrower range.
+
+Exploratory grouping by D2 completed depth across 125/200/320k, with
+one mean per root per bin, gives D3 zero extra plies of .295/.291
+(dev/val) at depth <=7, .173/.164 at 8, .117/.131 at 9 and .071/.071
+at 10+. All actual gain intervals include zero. Conditioning on control
+depth selects for position difficulty and also uses the subtracted term
+of the depth difference. A root may enter several bins. Do not infer a
+causal slope or deploy a dynamic policy. Compare the same roots at the
+deeper assigned budget before fitting a depth rule.
