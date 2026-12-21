@@ -423,7 +423,7 @@ judges on these moves cannot independently validate a pruning policy.
 Run cross_depth.py with the primary build directory as argument.
 This reads the historical 3,200-root sample only. See cross-depth.log
 in build/fp-judge6m-20261222. The D1 250 vs off, D2 300 vs D1 250,
-D3 zero vs D2 300 traces have respectively 50, 1,326 and 2,282
+D3 zero vs D2 300 traces have respectively 50, 1,328 and 2,282
 disagreements through depth 10. The shallow comparisons lack 268
 distinct move labels on 229 roots. D1 250 alone is too sparse to
 establish a decay curve. No imputation or new searches.
