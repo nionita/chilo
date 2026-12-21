@@ -417,3 +417,40 @@ Pooled conditional absolute difference falls from 4.598 to 4.439,
 signed from .384 to .326. Paired change in B −.010 [−.054,.032].
 No evidence yet for a simple correction for reference noise. Repeated
 judges on these moves cannot independently validate a pruning policy.
+
+### Historical D1–D3 transfer check, 22 December
+
+Run cross_depth.py with the primary build directory as argument.
+This reads the historical 3,200-root sample only. See cross-depth.log
+in build/fp-judge6m-20261222. The D1 250 vs off, D2 300 vs D1 250,
+D3 zero vs D2 300 traces have respectively 50, 1,326 and 2,282
+disagreements through depth 10. The shallow comparisons lack 268
+distinct move labels on 229 roots. D1 250 alone is too sparse to
+establish a decay curve. No imputation or new searches.
+
+Instead use zero at the added FP level for all three comparisons,
+holding shallower controls fixed. Compare each candidate at its completed
+depth against the control at that same depth for 200k, 500k and 1M
+Chilo nodes. Retain 3,192 roots with all nine comparisons available.
+B is signed over absolute summed utility difference. Predict validation
+B for each FP level r and candidate depth d in 8–10 using pooled
+development observations of the other two levels k. Select their
+depth d for depth alignment, d+k−r for estimated distance alignment,
+or pool 7–11 for the constant benchmark. Equal weight across nine
+target cells. Resample whole roots by split and phase 4,000 times.
+
+| Judge and weighting | Depth RMSE | Distance RMSE | Constant RMSE |
+|---|---:|---:|---:|
+|200k per budget|.305|.165|.255|
+|1M per budget|.329|.255|.276|
+|1M unique root/level/depth|.314|.256|.235|
+
+At 1M distance minus depth RMSE is −.074 [−.171,+.098]. For targets
+8–9 only, distance .248 vs depth .330 and constant .227. No reliable
+advantage over a constant. Pooled 1M B at 7–8 vs 9–10 is .123 vs
+.159 for D1, .228 vs .060 for D2, .125 vs .158 for D3. The decline
+does not replicate uniformly. This historical exploratory comparison
+does not resolve the earlier 4–6 vs 7–9 effect. Node caps select
+positions and the deepest adjusted training cells can be sparse.
+d−r is a proxy for distance, since extensions, reductions and multiple
+cuts alter the actual ply. No universal decay rate established.
