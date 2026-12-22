@@ -52,7 +52,7 @@ def diagnose(x,phase,amp,decay):
     effective = np.clip(d,4,12)
     stop = np.clip(d+h,4,12)
     f = lambda u: amp*np.exp(-decay*(u-4))/(1-np.exp(-decay))
-    exposure = f(effective)-f(stop)
+    exposure = f(effective)-f(stop) if decay else amp*(stop-effective)
     print('fraction beyond V range',np.mean((d>12)|(d+h>12)|(d<4)|(d+h<4)))
     for j in [5,11]:
         a = np.column_stack([g[:,j,0],exposure[:,j,0],c[:,j,0],ab[:,j,0]])
@@ -134,6 +134,8 @@ def run(folder):
         print(name,'N zero RMSE',rmse(0,t[:,:,5].ravel()))
     deep = train[-1]
     result = dict(trends=trends,margins=M[NEW].tolist(),V=[amp,decay],k=k,A=A,B=B,depth=depth[-1])
+    if "contract" in z:
+        result["contract"] = json.loads(str(z["contract"]))
     original = z['x'][z['split']=='dev',5].mean(0)
     for j,kind in [(0,'inverse'),(1,'stretch')]:
 

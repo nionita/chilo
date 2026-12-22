@@ -734,3 +734,113 @@ partial effect for actual forecasts. For the paired change in actual
 −.01518 from the predicted deep contrast. VH − PAB predicts +.02450
 and kH +.00079. These are point forecasts. Follow ../deep/grid.md for
 paired intervals and comparisons on return. No Elo inference or adoption.
+
+## Repeating the D3 fits with another NNUE
+
+Use a fresh directory per net. The dated component_data.py loader and
+historical package hashes belong to g4-1450-900-12. Preserve them.
+component_import.py accepts a canonical export from a verified run and
+feeds the same fitter without those dated paths or the 10k size assumption.
+
+1. Hash the weights actually loaded. Freeze the source, compiler flags,
+   probe hash, search options, cold reset, 24 MiB hash, NNUE piece values,
+   QS settings and D1/D2 in a profile manifest. For an isolated net test
+   retain the old profile (250/300). For a net-specific calibration repeat
+   piece valuation and lower-depth selection first and record changed
+   settings as a separate experiment. Disable D4+. Repeat all Chilo
+   searches including D2 control. Never transfer its depths or decisions.
+2. Freeze the ordered root manifest with start FEN, complete history,
+   reconstructed FEN, ply, phase and dev/val split. Reuse identical roots
+   for a paired comparison. Reserve fresh opening groups for confirmation.
+   Follow ../README.md for sampling and trace semantics. For **each** root
+   run cold off and D3 0/50/100/174/300/450/600/750 at 320k, then off and
+   0/174/750 at 1.28M. Use direct decisions at both caps. Reconstruct only
+   completed iterations below intermediate caps. Verify legal moves, lane
+   identity, prefix equality, node limits and exact ties upstream. Record
+   exclusions including ceiling hits and incomplete references by split.
+   Keep the five additional deep lanes sealed until forecasts are frozen.
+3. Extend the D2 trace through the largest candidate depth with prefix
+   parity. Freeze judge executable, options, restricted-move protocol,
+   1M nodes, sf16 mapping and Python dependencies. Score every distinct
+   move required by a nontrivial comparison. Reuse labels only under the
+   identical history, move and judge contract. Keep raw records and receipts.
+4. Export eligible roots as traces.jsonl, one object per line. Include
+   id, phase, split (dev or val), net (weights SHA256), utility (UCI move
+   to mover expected score 0–100), ref (D2 UCI moves starting at depth 1),
+   shallow and deep (ordered lists of lanes above, off first). Each lane
+   has lane ("off" or integer margin), trace (ordered [nodes,move,score]
+   triples) and decision ([depth,move,score]). If shallow-only margins
+   require a longer reference, extended_ref holds the full prefix-preserving
+   move list. Keep ref for adjacent and fixed-depth coverage of deep lanes.
+   Supply contract.json with net, profile, roots, judge and traces as SHA256
+   strings of weights, three manifests and JSONL respectively. Verify the
+   source hashes before export. The importer checks the JSONL digest and
+   net tags and carries manifest hashes forward, without authenticating
+   the source binaries. Archive exclusions alongside the manifests.
+5. In this analysis directory with the project Python run
+
+```sh
+python component_import.py "$RUN"
+OPENBLAS_NUM_THREADS=1 python -Werror::RuntimeWarning component_fit.py "$RUN" > "$RUN/fit.log"
+```
+
+Record Python, NumPy and python-chess versions and hash panel.npz,
+predictions.json and fit.log. Check coverage at depths 4–12, positive
+denominators and scale-grid boundaries before interpreting fits. Use the
+same margin grid for comparability. A rescaled grid requires a new design.
+The portable path excludes flagged roots before all fits. Historical
+320k transfer alone used all original dev roots including flagged cases.
+
+Refit amplitudes, scales, V, k, A and B on development for each net.
+Compare held-out errors to the constants and zero-damage benchmark above.
+The current net supports a roughly constant H scale and depth-dependent
+P scale over its measured range. Its B failed to transfer across splits.
+Neither those coefficients nor the preferred families are universal.
+Freeze forecasts before grading additional deep lanes. Keep timed testing
+separate from this diagnostic.
+
+### What reversed B on the achieved-depth panel, 22 December
+
+Run OPENBLAS_NUM_THREADS=1 python component_b.py "$RUN" on either panel.
+Replay of the portable conversion matched x, adj and fixed on all 9,996
+eligible historical roots. No second net has been measured here.
+
+Across the 36 anchor cells, 1,331 dev and 909 validation roots contribute
+nonzero D. Cells repeat roots. Count and magnitude separate as follows,
+excluding zero differences. Positive D means deterioration.
+
+| Split | Losses | Gains | Mean loss | Mean gain | Sign imbalance | B |
+|---|---:|---:|---:|---:|---:|---:|
+| dev | 5380 | 4774 | 8.53 | 7.69 | .060 | .111 |
+| val | 3733 | 3490 | 6.24 | 7.50 | .034 | −.059 |
+
+With loss fraction p and conditional magnitudes l and g, B equals
+(p l − (1−p) g)/(p l + (1−p) g). Sign imbalance 2p−1 assumes l=g.
+Magnitude reverses the result. Across 4,000 phase-stratified whole-root
+draws per split, dev minus val B is .170 [−.002,.329], sign imbalance
+difference .026 [−.061,.111]. These are exploratory pointwise intervals.
+At achieved candidate depth 10+ B is .151 vs −.175, about 30% of
+absolute damage in each split. At 7–9 it is .058 vs −.018. These
+are budget-selected depths, distinct from the fixed-depth 6M study.
+
+The ten largest roots by summed absolute damage carry 9.2% vs 13.8%
+of mass. Omitting them gives .108 vs .018. Omitting 50 gives .079
+vs .061, removing 30% vs 42% of mass. This is a sensitivity check only.
+Never discard such roots from main utility. Trimming uses observed ranks.
+
+Using identical per-cap H,P and dev k,A, compare validation RMSE in pp.
+Caps truncate signed differences symmetrically only when estimating B.
+
+| B estimator | D anchors | D omitted | N anchors | N omitted |
+|---|---:|---:|---:|---:|
+| zero | .05150 | .02501 | .05953 | .03701 |
+| raw | .08231 | .02573 | .06834 | .04335 |
+| sign | .06543 | .02154 | .05971 | .03823 |
+| cap 5 | .07241 | .02262 | .06263 | .04006 |
+| cap 10 | .07724 | .02396 | .06523 | .04158 |
+| cap 25 | .07594 | .02356 | .06449 | .04115 |
+
+Keep the frozen forecasts unchanged. Sign is worth checking for D, with
+no demonstrated improvement for N. Next distinguish repeated exposure to
+the same rare move pair from genuinely independent severe outcomes before
+fitting severity by depth. No inference of Elo or transfer to a new net.
