@@ -576,3 +576,26 @@ actual decisions, equal and adjacent depths 4–12 needs 1,021 known
 missing labels including those 749. Extend 3,592 D2 controls, verify
 prefixes and recompute missing moves before scoring. No deep utility
 claims until then. Keep 6M sensitivity labels separate.
+
+### Deep local completion, 22 December 2026
+
+Started 14:22 local time in build/fp-deep-analysis-20261222. Deep queue
+hash as above. The six-worker runner deep_complete.py verified 19,189
+cached 1M scores from the shallow run and its ancestors. Extend 3,592
+D2 references to the deepest candidate iteration with the frozen
+cloud-10k probe, exact prefix agreement and 100M safeguard. Preserve
+short references and report missing attribution separately. Start with
+1,021 missing moves and recalculate after each extension. Only new moves
+are scored with Stockfish 16, 1M nodes each, one thread and 64 MiB with
+the original full history. Use records alongside queue and the frozen
+shallow inputs and scores. The 6M experiment stays separate.
+
+Follow progress.log in the run directory. Touch STOP to drain workers.
+After exit clear the marker and repeat the original detached command.
+The lock prevents duplicates and start.sh --check validates saved records
+when idle. The frozen launcher is deep_start.sh copied as start.sh.
+
+```bash
+nohup setsid bash start.sh >>progress.log 2>&1 </dev/null &
+tail -f progress.log
+```
