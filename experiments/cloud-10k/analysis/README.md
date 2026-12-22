@@ -1050,3 +1050,86 @@ disagreements over all validation roots per cell, using zero elsewhere.
 No fitted signed model beats D=0 (.05150/.02501 anchor/omitted RMSE).
 The n,q(R) model gives .08568/.02861. Retain the piece-only A and zero
 signed benchmark for now. No policy change or forecast revision follows.
+
+### Internal D3 evaluation intervention, launched 22 December 2026
+
+Frozen run in the main checkout build/fp-site-b-20261222. Contract SHA256
+`0d0277eb63a0d2cb29cd2ae631d7ae0bf112f1fe00dc2da2098d33ff2a034d77`.
+The operator requested six local workers for about 3–4 hours. Pilot 36
+roots in 32.9 seconds, reused at launch. User service started 16:32:25 CET.
+Stop dispatch at 20:12:25 then drain up to six pending roots. A time
+boundary can leave either stage incomplete. No match or engine adoption.
+
+The question is whether signed damage depends on the internal static
+score at an actual pruning decision. Compare all four combinations at
+equal completed depth for each root, holding D1=250 D2=300 fixed.
+
+- off is the saved extended D2 move at the target depth.
+- all replays the original D3 margin zero. Require exact trace parity
+  including scores and cumulative nodes at every completed iteration.
+- near permits D3 cuts only at |staticEval| < 300 Chilo units.
+- far permits D3 cuts only at |staticEval| ≥ 300.
+
+All ordinary eligibility conditions and D1/D2 behavior remain intact.
+Threshold 300 is exploratory, specific to this net. Use the same
+9,996 roots as the previous panel (indices 2970,3506,9024,9422 excluded).
+Python shuffle seed 20261222. The targets are the depths reached by
+original D3 zero at 320k and 1.28M nodes. A single cold trace per lane
+covers both. Depths can coincide. Max 8M nodes per search. Mark any
+short trace, report coverage, and pair only available equal depths.
+No partial decisions. The target selection itself depends on all-cuts
+search. These are policy interventions with different resulting trees,
+not individually causal labels for cuts.
+
+Each zlib JSON records/IIII.z holds three lanes in all, near, far order.
+The key binds contract bytes and original queue line without newline.
+Verify checksum on canonical JSON excluding checksum. Add scores to the
+queue's existing Stockfish 16 restricted 1M per-move labels. Equal moves
+need no label. Stage 2, if time permits, independently grades original
+and novel disagreements at 6M per move in deep/IIII.z, keyed to the
+verified primary record excluding checksum. Compare only paired support
+and check overlap with earlier 6M grades. Report the two stages separately.
+
+For each counts entry [key,count], site_run.decode returns iteration,
+ply, negative static score flag, absolute score bin (cuts at 100,200,
+300,450,600), alpha minus static score bin (50,100,200,400), pieces
+bin (13,21), move index >3, in check, cut performed. Bins include their
+lower edge. Count one opportunity per otherwise prunable D3 quiet move,
+including gate refusals. Quiet moves preserve piece count. The sum of
+actual cuts must equal the engine counter. Restrict analysis to iterations
+through the target, dropping any incomplete iteration. Separate the last
+iteration from prior ones. Histograms are aggregated within the root.
+
+For analysis use the existing sf16 mover utility. Primary target is the
+1.28M achieved depth. Compare Dnear and Dfar against off, plus paired
+incremental damage Dall−Dfar and Dall−Dnear. Report interaction
+Dall−Dnear−Dfar, absolute severity, B and exposure/node costs separately.
+Use whole-root paired intervals stratified by phase and split. Compare
+against zero and existing piece-count benchmarks on validation. Do not
+fit predictive features on post-treatment outcomes. A time-limited run
+should report its completed shuffled prefix and any out-of-order tail.
+
+To monitor or request a pause use the frozen directory. Resume only
+after the process exits, clearing STOP if set. The file lock prevents
+duplicate runners. Use an explicitly authorized new duration on resume.
+
+```sh
+cd /home/nicu/Sources/chilo/build/fp-site-b-20261222
+tail -f progress.log
+# touch STOP
+# After exit and clearing STOP, from this directory
+systemd-run --user --unit=chilo-fp-site-b-20261222 --collect \
+  --working-directory="$PWD" --property=Nice=5 \
+  --property=StandardOutput=append:"$PWD/progress.log" \
+  --property=StandardError=append:"$PWD/progress.log" \
+  --setenv=OPENBLAS_NUM_THREADS=1 --setenv=OMP_NUM_THREADS=1 \
+  /home/nicu/Sources/chilo/.venv/bin/python -Bu site_run.py --seconds 13200
+```
+
+For fresh preparation only, create a sibling build directory with records/
+and deep/. Run site_build.py and site_prepare.py with its absolute path.
+Copy site_run.py and pipeline.py there. Freeze contract.json via pipeline.encode
+on a dict containing runtime [sys.version,chess.__version__] and files
+mapping each of site_run.py, pipeline.py, engine.py, probe, site_search.cpp,
+weights.bin, stockfish-16 and queue.jsonl to SHA256. These preparation
+scripts pin the historical package and source. Never regenerate over a run.
