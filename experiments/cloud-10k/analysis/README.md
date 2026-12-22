@@ -641,3 +641,96 @@ the average value per D2 ply falls from .380 over 4–6 to .066 over
 10–12, paired change −.314 [−.467,−.162]. This subset favors roots
 reaching depth 12. Wait for the five additional deep settings before
 choosing a margin. The operator reported that cloud run started.
+
+## D3 component forecasts frozen 2026-12-22
+
+Before reading the five extra deep lanes, reproduce from this directory
+with the project Python and BUILD pointing to the main checkout's build directory.
+
+```sh
+mkdir -p "$BUILD/fp-model-20261222"
+python component_data.py "$BUILD"
+OPENBLAS_NUM_THREADS=1 python component_fit.py "$BUILD/fp-model-20261222"
+cmp predictions-1280k.json "$BUILD/fp-model-20261222/predictions.json"
+```
+
+The join checks root order, splits and the three common 320k lanes.
+Exclude four flagged roots throughout except when reproducing the original
+320k curves. Fit 5,998 development roots and score 3,998 validation roots.
+Cells share roots and search prefixes. Validation has been inspected before,
+so these comparisons are exploratory. Each cell has equal weight in RMSE.
+
+Let x be mean completed D2 control depth on development roots minus 9
+(range of mean depths 7.32–10.78), m the D3 margin. Fit amplitudes at zero
+and least squares scales at 0/174/750 per cap. Then regress amplitudes
+and log P scale on x, averaging H scale across caps. Working curves are
+
+    H = (.20550 + .02021 x) / (1 + m/294.04)
+    P = (.12453 + .01571 x) exp(−sqrt(m / (428.58 exp(.63834 x))))
+
+H is mean extra completed plies. P is the probability of a different
+move from D2 at the depth achieved by D3. These are population curves.
+Depth and node budget covary. No per-position depth policy follows yet.
+
+| Validation RMSE | Constant | Linear amplitude | Also linear scale | Also log-linear scale |
+|---|---:|---:|---:|---:|
+| H deeper | .03212 | .01264 | .01432 | .01421 |
+| P deeper | .04138 | .02439 | .00758 | .00804 |
+| H omitted | .01386 | .01174 | .01313 | .01318 |
+| P omitted | .02051 | .01184 | .01438 | .00791 |
+
+Deeper uses six shallow budgets to forecast the next six at three anchors
+given control depth. Omitted fits all 12 budgets at anchors and scores
+five other margins at six shallow budgets. Last two columns are alternatives.
+With separate per-cap fits, stretched exponentials give .01305/.00688
+on omitted H/P versus inverse H .01363 and square-root exponential P .00696.
+
+### Expected score in percentage points
+
+Completed gain N = G − D. G values the change of depth using D2 moves,
+D is signed damage at equal depth. On the 36 anchor cells use ratios
+k = sum G / sum H, A = sum |D| / sum P, B = sum D / sum |D|.
+Thus D is modelled as P A B. Phase-stratified whole-root bootstrap
+with 4,000 draws gives pointwise 95% intervals.
+
+| Split | k | A | B |
+|---|---:|---:|---:|
+| dev | .461 [.308,.615] | 5.00 | .111 [.006,.215] |
+| val | .263 [.120,.411] | 4.20 | −.059 [−.182,.074] |
+
+The D2 adjacent value V(d) = .51658 exp(−.168 (d−4)) for d to d+1
+has validation RMSE .1362 across eight depth means with varying coverage,
+similar to linear .1358 and below flat .2263. Summing V over observed
+signed transitions on validation, clipped to depths 4–12 (6.2% outside),
+gives G RMSE .0545 at anchors versus .0561 using V(mean depth) H.
+The former requires observed transitions. At 320k zero the excess G over
+that sum is +.119 [.031,.212] dev but −.020 [−.105,.064] val.
+Intervals condition on the fitted V. No reliable selection correction yet.
+
+Using per-cap inverse H and square-root exponential P from development
+anchors, validation N RMSE is as follows.
+
+| Cells | VH − PAB | kH − PAB | VH | kH | Zero |
+|---|---:|---:|---:|---:|---:|
+| 36 anchors | .09182 | .06834 | .06204 | .05953 | .07824 |
+| 30 omitted | .05873 | .04335 | .04160 | .03701 | .06020 |
+
+Use kH as a provisional benchmark. Shrinking B to zero helped prediction
+here. This does not establish zero damage or an optimal margin.
+
+### Prospective comparison at 1.28M
+
+[predictions-1280k.json](predictions-1280k.json) freezes margins
+50/100/300/450/600 in order. Compare trends above with original 320k
+shapes rescaled at deep zero and deep anchor refits. Parameter order
+is amplitude, scale, exponent. Stretched P refits both scale and power
+from only two nonzero anchors. Also score the fixed square-root power.
+At 600 the transfer and refit predict 5.03% and 7.50% disagreement.
+
+Utility forecasts use refitted inverse H and fixed-power P. gain_V and
+gain_k subtract PAB, gain_k_B0 uses kH alone. Assume zero differential
+partial effect for actual forecasts. For the paired change in actual
+50 minus zero from 320k to 1.28M, subtract the observed dev contrast
+−.01518 from the predicted deep contrast. VH − PAB predicts +.02450
+and kH +.00079. These are point forecasts. Follow ../deep/grid.md for
+paired intervals and comparisons on return. No Elo inference or adoption.

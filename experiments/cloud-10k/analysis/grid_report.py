@@ -11,7 +11,7 @@ from model import bootstrap, bounds
 M = np.array([0,50,100,174,300,450,600,750])
 
 
-def collect(folder):
+def collect(folder, observe=None):
     old = folder.parent/'fp-10k-analysis-20261221'
     adj = folder.parent/'fp-adjacent-20261221'
     receipt = json.loads((folder/'receipt').read_bytes())
@@ -47,6 +47,7 @@ def collect(folder):
         common = min(len(q['trace']) for q in [off]+lanes)
         fixed = np.full((9,8,3),np.nan)
         metrics = []
+        full = []
         for k,q in enumerate(lanes):
             for d in range(4,min(common,12)+1):
                 u,v = ref[d-1][1],q['trace'][d-1][1]
@@ -60,9 +61,12 @@ def collect(folder):
                 g,c,n = diff(v,u),diff(v,z),diff(z,u)
                 require(abs(g-c-n)<1e-8,i)
                 caps.append([len(b)-len(a),v!=z,abs(c),g,c,n])
+            full.append(caps)
             p,r = q['decision'][1],off['decision'][1]
             metrics.append(caps[-1]+[diff(p,r),diff(p,r,0),caps[3][-1]]+
                            np.mean(caps,axis=0).tolist())
+        if observe is not None:
+            observe(i,job,off,lanes,full)
         result.append((job['split'],job['phase'],metrics,fixed))
     return list(map(np.array,zip(*result)))
 

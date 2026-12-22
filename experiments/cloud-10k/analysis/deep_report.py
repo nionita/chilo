@@ -12,7 +12,7 @@ from pipeline import encode, sha, verified, require, completed
 CAPS = [320000,400000,500000,640000,800000,1000000,1280000]
 
 
-def collect(folder):
+def collect(folder, observe=None):
     base = folder.parent
     contract = sha((folder/'SHA256SUMS').read_bytes())
     lines = verified(folder/'queue',QUEUE).splitlines()
@@ -51,6 +51,8 @@ def collect(folder):
                 actual = delta(q['decision'][1],group[0]['decision'][1]) if cap in (320000,1280000) else np.nan
                 moves.append([len(b)-len(a),p,g,d,n,actual-n,actual])
             table.append(moves)
+        if observe is not None:
+            observe(i,job,lanes,table)
         adj = np.full(8,np.nan)
         fixed = np.full((9,3,3),np.nan)
         for j,(u,v) in enumerate(zip(ref[3:11],ref[4:12])):
