@@ -599,3 +599,45 @@ when idle. The frozen launcher is deep_start.sh copied as start.sh.
 nohup setsid bash start.sh >>progress.log 2>&1 </dev/null &
 tail -f progress.log
 ```
+
+### Deep local results, 22 December
+
+Completed at 15:01:29. All 10,000 records verified, 1,135 new 1M
+labels. At the 100M safeguard endgame-1746 completed 19/20 and
+endgame-3243 25/29. Use all direct results. Exclude both short controls
+and two depth-limit roots from the common attribution sample (9,996).
+Fixed-depth comparisons include roots with the required iterations.
+
+Run forecast.py on build/fp-10k-analysis-20261221 to produce forecast.json
+in build/fp-deep-analysis-20261222. It uses 5,998 shallow development
+roots only and was frozen before calculating deep validation utilities.
+Run deep_report.py on the latter directory. Use final.log, superseding
+the preliminary deep.log with a corrected fixed-depth move indicator.
+Paired whole-root bootstrap, 4,000 draws within phase and split.
+Actual utility is Stockfish 16 expected-score gain in percentage points
+vs D2 including partial decisions, pointwise 95% intervals.
+
+| D3 | 320k pooled | 1.28M dev / val | 1.28M pooled | Paired increase |
+|---|---:|---:|---:|---:|
+|0|+.013|+.057 / +.113|+.079 [−.002,.163]|+.066 [−.051,.187]|
+|174|+.007|−.011 / +.000|−.006 [−.080,.066]|−.013 [−.109,.083]|
+|750|+.011|−.058 / +.133|+.019 [−.046,.085]|+.008 [−.070,.088]|
+
+At 1.28M zero minus 174 is +.085 [.010,.161] and zero minus 750
++.060 [−.021,.141]. No multiplicity adjustment. D3 zero G/D at
+320k are .112/.044 and at 1.28M .091/.006. Both paired changes have
+intervals spanning zero. Differential partial effect at 1.28M is
+−.006 [−.049,.037]. Across three validation margins actual RMSE
+is .1053 for exponential log, .0926 exponential constant and .1009
+zero forecast. No evidence for extrapolating a log-budget rule.
+
+D3 zero B at equal depths 4–6, 7–9, 10–12 is .237 [.100,.367],
+−.014 [−.113,.082], −.092 [−.222,.041]. Bands use common available
+lanes at each depth. Depths 5–6 give 493 and 633 disagreements.
+For 750 only 4 and 39 events, so avoid interpreting its high early B
+as a precise margin effect. Deeper disagreement does not establish
+systematic loss. At equal root coverage through depth 12 (3,134 roots),
+the average value per D2 ply falls from .380 over 4–6 to .066 over
+10–12, paired change −.314 [−.467,−.162]. This subset favors roots
+reaching depth 12. Wait for the five additional deep settings before
+choosing a margin. The operator reported that cloud run started.
