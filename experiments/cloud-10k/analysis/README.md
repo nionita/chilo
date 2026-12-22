@@ -1133,3 +1133,88 @@ on a dict containing runtime [sys.version,chess.__version__] and files
 mapping each of site_run.py, pipeline.py, engine.py, probe, site_search.cpp,
 weights.bin, stockfish-16 and queue.jsonl to SHA256. These preparation
 scripts pin the historical package and source. Never regenerate over a run.
+
+### Internal evaluation intervention results, 22 December 2026
+
+Run OPENBLAS_NUM_THREADS=1 python site_report.py "$BUILD/fp-site-b-20261222"
+from this directory. This offline reader checks the frozen contract, file
+hashes, primary and secondary record keys and checksums, replay traces and
+gate histograms. It regenerates site-panel.npz. No search is launched.
+
+Stage 1 finished all 9,996 roots at 18:45. Stage 2 paused at 20:12 after
+the first 2,898 shuffled roots, 1,835 restricted move scores. 1,076
+overlap with the earlier 6M study. All agree in cp, mate, depth and nodes.
+The original queue and records remain available for resume.
+
+Report complete matched lanes only. The 8M cap excludes 17 roots at the
+1.28M-derived target (4 in stage 2) and 2 at the 320k-derived target.
+Node savings are ratios of total completed nodes vs D2 on those roots.
+The mean achieved depths are 10.99 and 9.07 respectively. D is mean
+signed deterioration in mover expected-score percentage points vs D2.
+Positive means worse. B is summed D divided by summed absolute D.
+Intervals are pointwise 95%, resampling whole roots 4,000 times within
+phase and split. The target is common depth per root, not equal nodes.
+
+| Target / gate | Changed | A | D | B | Nodes saved |
+|---|---:|---:|---:|---:|---:|
+| 1.28M all | 14.98% | 4.24 | .006 | .009 | 23.42% |
+| 1.28M near | 12.65% | 4.99 | .023 | .037 | 7.47% |
+| 1.28M far | 11.25% | 4.29 | .002 | .005 | 12.97% |
+| 320k all | 12.98% | 4.99 | .044 | .068 | 19.04% |
+| 320k near | 10.40% | 5.13 | −.012 | −.023 | 6.22% |
+| 320k far | 8.39% | 4.59 | .037 | .095 | 9.81% |
+
+At the primary target 74.61M of 245.92M final-iteration all-policy D3
+cuts are near (30.3%), against 79.69M of 234.79M previously (33.9%).
+The gates change subsequent opportunities. Adding near to far saves
+10.45% of D2 nodes with D change +.003 [−.075,.082]. Adding far to
+near saves 15.95% with change −.018 [−.092,.054]. Damage interaction
+is −.020 [−.126,.082]. Near minus far D is +.021 [−.054,.099],
+and B difference +.032 [−.104,.175]. At 320k D difference is −.049
+[−.134,.035]. No reliable signed ranking from the full 1M judge.
+
+#### Deeper judge and selection
+
+| Same 2,894 primary roots | D 1M | D 6M | Paired D change | B 1M → 6M |
+|---|---:|---:|---:|---:|
+| All | .047 | .161 | .114 [.038,.193] | .069 → .247 |
+| Near | .102 | .202 | .100 [.037,.172] | .171 → .353 |
+| Far | −.031 | .022 | .053 [−.004,.117] | −.075 → .053 |
+
+Near minus far at 6M is +.180 [.041,.329], but +.133 was already
+present on the same roots at 1M. The paired change in the contrast
+is +.047 [−.017,.115]. At 1M the remaining roots give −.025.
+At 6M the dev contrast is +.326 and validation −.038. Removing the
+ten largest absolute contrasts across the sample gives +.075.
+At 320k the 6M contrast is −.069 [−.230,.085].
+
+As an exploratory adjustment for the unusual prefix, estimate the 6M
+mean by the full 1M mean plus the paired 6M minus 1M mean on the prefix.
+Apply separately to signed and absolute mass before dividing. Resample
+prefix and remainder separately with fixed weights. This assumes random
+prefix inclusion and gives estimated D of .120 [.018,.225] all, .123
+[.020,.227] near and .055 [−.030,.142] far. The estimated contrast
++.068 [−.031,.168] remains uncertain. These are estimates, not complete
+6M measurements. Reserve the remaining 7,085 eligible primary roots for
+checking the deeper-judge shift and near minus far contrast separately.
+
+#### Modelling B with the observed internal evaluations
+
+On development roots regress sign(D) weighted by |D| for all cuts, clip
+to [−1,1]. Estimate magnitude by the piece-count linear fit on development
+disagreements, conditional on observed move change. Compare validation
+per-root D RMSE. The internal features are fractions of cuts near equality
+in the final and earlier iterations separately (zero for no cuts). These
+are post-search diagnostics. They cannot select a policy before search.
+
+| B predictors | Primary | 320k |
+|---|---:|---:|
+| Zero | 3.9832 | 4.2320 |
+| Constant | 3.9927 | 4.2323 |
+| Piece count and depth | 4.0112 | 4.2191 |
+| Plus internal fractions | 4.0296 | 4.2337 |
+
+Both conditional D and absolute-mass-weighted sign RMSE worsen when adding
+internal fractions. Do not adopt a gate. The deeper judge shift deserves
+confirmation before fitting more curves. Keep the 6M sample boundary at
+queue offset 2898 when analyzing a subsequent continuation.
