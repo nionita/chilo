@@ -990,3 +990,63 @@ severity threshold. In endgame-1744 D3 chooses d1d4 at 10 and D2 at 13.
 Stockfish scores that third move +268 cp at 12M. With only four selected
 cases the observed convergence is illustrative. Preserve the exposure
 weights and both signs in the main analysis. No change to frozen forecasts.
+
+### Root evaluation and conditional severity, 22 December
+
+The historical grid contains root decisions, without the static evaluation
+at each internal pruning site. Test the pre-search root NNUE score E and,
+separately, the same lane's completed depth-3 score R. All disagreements
+in this panel occur at achieved depths h ≥4. R is available after the
+third iteration and can already reflect pruning. One root had differing
+depth-3 scores across lanes. Treat h as a retrospective covariate.
+
+For the historical panel, from this directory with absolute BUILD and RUN
+as above, link the original objects and use the explicit runtime weights.
+
+```sh
+p="$BUILD/fp1-250-sprt-20261219"
+g++ -static -std=c++17 -O3 -DNDEBUG -DCHILO_AVX2 -mavx2 $(cat "$p/flags1.txt") \
+  "$BUILD/g4-1450-900-12/source/eval_fen.cpp" "$p"/obj1/release-avx2/*.o -o "$RUN/eval_fen"
+OPENBLAS_NUM_THREADS=1 python -Werror::RuntimeWarning component_eval.py "$RUN" > "$RUN/eval.log"
+```
+
+The script pins the historical executable, objects, net and root order.
+Ordered score SHA256 (default JSON list serialization)
+`a0b6366aa0cc9145c96065e55e65c63c4f36a2693271e4c0904193f7c94f4e77`.
+For a new net include fen and root_eval in each verified portable trace
+row before hashing. Compute root_eval from the reconstructed FEN with the
+matching evaluator and explicit net, mover perspective in engine units.
+Pin the evaluator hash in the profile. Record the score distribution.
+The 100 and 300 scales are exploratory choices for this net.
+
+Fit absolute expected-score differences on dev anchor disagreements by
+least squares including ties. Use intercept, n−16 pieces, optionally h−9,
+and a balance feature q(s)=1/(1+(s/300)^2). Also tested log(1+|E|/100).
+Clip A to [0,100]. Compare validation RMSE in expected-score pp per
+disagreement and on means within the earlier piece bands × budget ×
+margin. Validation includes 11,772 anchor exposures on 1,386 roots and
+5,989 omitted-margin exposures on 731 roots. Both use observed changes.
+
+| Predictors | Event anchors | Event omitted | Group anchors | Group omitted |
+|---|---:|---:|---:|---:|
+| n | 9.1692 | 9.1073 | 1.4187 | 1.8718 |
+| n, q(E) | 9.1651 | 9.1058 | 1.4058 | 1.8389 |
+| n, q(R) | 9.1456 | 9.0768 | 1.4045 | 1.8327 |
+| n, h | 9.1780 | 9.1718 | 1.5578 | 2.1554 |
+| n, h, q(E) | 9.1736 | 9.1721 | 1.5491 | 2.1305 |
+| n, h, q(R) | 9.1528 | 9.1429 | 1.5537 | 2.1346 |
+
+Relative to n alone, q(E) changes event RMSE by −.0041 [−.0212,.0155]
+and −.0016 [−.0309,.0326]. The exploratory fit
+A = 3.06284 + .20956(n−16) + 1.93878 q(R) changes it by
+−.0236 [−.0436,−.0029] and −.0306 [−.0609,.0005]. Intervals use
+4,000 paired phase-stratified validation root resamples, fixed fits,
+pointwise 95%. Validation was previously inspected. The log feature
+also fails to establish an incremental benefit for E.
+
+For each feature set separately regress sign(D) weighted by |D| to
+estimate B, clipped to [−1,1]. Average predicted A B on observed
+disagreements over all validation roots per cell, using zero elsewhere.
+No fitted signed model beats D=0 (.05150/.02501 anchor/omitted RMSE).
+The n,q(R) model gives .08568/.02861. Retain the piece-only A and zero
+signed benchmark for now. No policy change or forecast revision follows.
