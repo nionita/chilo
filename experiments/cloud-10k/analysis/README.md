@@ -527,3 +527,52 @@ Pilot completed 36 roots in 39.9 seconds with 16 new labels and no
 short control. Full run started at 08:05 local time and verified all
 36 checkpoints. Initial projection about three hours, subject to the
 distribution of position difficulty and new moves.
+
+### Shallow completion and deep cloud return, 22 December
+
+Local full run finished 10:41:25 with 10,000 verified roots, 4,698 new
+labels and no short traces. Run shallow_report.py with the absolute
+build/fp-shallow-20261222 path. See shallow.log. At each incremental
+level r, compare magnitude imbalance B at completed iterations d with
+nominal distance d−r in 2–3 versus 4–5. Positive differences indicate
+more systematic loss closer to root. Pointwise 95% intervals use 4,000
+paired root resamples within split and phase.
+
+| Level | Early d | Later d | Early B minus later B |
+|---|---|---|---:|
+|D1|3–4|5–6|.122 [−.006,.255]|
+|D2|4–5|6–7|.029 [−.103,.166]|
+|D3|5–6|7–8|.246 [.085,.409]|
+
+D3 minus D2 contrast .217 [.019,.426], D3 minus D1 .124 [−.101,.345].
+D3 depth 3 has no disagreements, so B is undefined. These exploratory
+comparisons include previously used roots. For each held-out level and
+iteration 5–7 predict validation B from the other two development levels
+using a pooled constant over 3–9, same d, or same d−r. Equal-cell RMSE
+.104, .108 and .114 respectively. Distance minus depth .006 [−.072,.075].
+No evidence to adopt a common distance-only rule. Multiple cuts, LMR
+and extensions make nominal distance an approximation.
+
+Cloud archive ~/Tune/futility/cloud-10k/chilo-fp-deep-20261221-results.tgz
+verified SHA256 c03d2dbf97af613a104aab3d803641f83c4afabac1f4ba5c4d41a96b206df245.
+Run deep_return.py with the primary build path and a fresh output directory.
+Existing build/fp-deep-analysis-20261222/queue SHA256
+107ef9a439eaf4d67765d36aedb3790cbfdccb2ef09045b27ba2e5a34bbdc838.
+All 40,000 1.28M searches matched saved 320k prefixes. Two depth-limit
+roots, no exact ties on the deep grid. D2 depth 8.878 to 10.784.
+Paired changes in extra completed plies from 320k to 1.28M:
+
+| D3 | 320k | 1.28M | Change [95%] |
+|---|---:|---:|---:|
+|0|.2016|.2365|.0349 [.0186,.0505]|
+|174|.1282|.1671|.0389 [.0249,.0529]|
+|750|.0518|.0699|.0181 [.0065,.0294]|
+
+Removing ceiling roots leaves the same changes to four decimals.
+Grouping by observed control depth cannot establish the effect of
+increasing the node cap on the same positions. Direct 1.28M decisions
+need 749 missing Stockfish 1M labels. Inventory of completed grid,
+actual decisions, equal and adjacent depths 4–12 needs 1,021 known
+missing labels including those 749. Extend 3,592 D2 controls, verify
+prefixes and recompute missing moves before scoring. No deep utility
+claims until then. Keep 6M sensitivity labels separate.
