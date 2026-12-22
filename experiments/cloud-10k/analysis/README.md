@@ -1322,3 +1322,67 @@ zero, 3.915 constant, 3.949 pieces plus depth and 3.968 adding internal
 fractions. At the 320k target the errors are 4.159, 4.163, 4.164 and
 4.170. Keep zero as a predictive benchmark. No zero-damage conclusion,
 engine setting change or revision of the frozen cloud forecasts.
+
+### Independent overnight confirmation launched 23 December
+
+Local directory build/fp-independent-20261223 in the main checkout.
+Frozen contract 4db64327a062d66c48c2c60be9422563c69e77ee5616c22daaa2edd65082e569.
+The four-worker user service chilo-fp-independent-20261223 started
+00:42:36 CET with a fixed dispatch deadline of 09:42:36. Finish in-flight
+roots after the deadline. Queue length is a ceiling. No new cloud data,
+evaluation-model refits or selection on new outcomes at preparation.
+
+The original self-play sources supplied 3,115 unused starts after
+exclusions. independent_pool.py produced 3,105 balanced primary roots.
+Preserve roots.jsonl and provenance.json under initial/ before running
+independent_extend.py (Python 3.14). It supplements those histories with
+archived Chilo PGNs from net-g4t4-vs-g4t1-spsa150b and
+nmpboot-vs-nmpctl-g4t4. Source mixture differs from the earlier 10k.
+Block prior study start and root EPDs, prior pilot groups and timed D3
+book starts. Keep distinct root EPDs, source games and full histories.
+Original phase rules apply. Both cohorts use shuffled phase triplets.
+
+- First 7,722 roots are primary. One per unused opening, 2,574 per phase.
+  Report this cohort alone first, including breakdown by source.
+- Next 12,276 roots are supplemental, different games and at most one
+  position per opening per phase. Across the queue there are 7,723
+  normalized starts. Use the group key to resample entire openings for
+  any expanded analysis. Do not count these as 19,998 independent roots.
+  Do not learn on one phase and validate on related games in another.
+- A deadline may leave a partial cohort. Report missing records, any
+  noncontiguous tail and coverage. Keep the primary results separate.
+
+Frozen 10k probe, g4-1450-900-12, D1=250 D2=300, D3 off and zero,
+D4+ disabled. Each root gets four direct cold searches at 320k and
+1.28M. Extend D2 to the candidate depth if needed (100M ceiling).
+Score each distinct move required for equal-depth, equal-budget completed
+and actual comparisons once with Stockfish 16, restricted 1M nodes,
+one thread and 64 MiB. Keep provisional decisions distinct from completed
+iterations. Check prefixes and flag depth ceilings and short references.
+Primary comparison is signed D and B at the depth achieved by zero at
+1.28M. Secondary measures include 320k, H, G, P, A, actual utility,
+rare-event concentration and transfer of the earlier models as frozen.
+Use the same sf16 mover utility, phase-stratified whole-root intervals
+for the primary cohort and retain both signs. The separate timing pilot
+replayed 24 old roots in 41.6 seconds. All 96 traces, decisions, nodes,
+lower-bound flags and cut counts matched. Pilot records are under smoke/.
+
+Monitor with tail -f progress.log. The systemd user service survives
+logout and uses Restart=on-failure with a 30 second delay. The deadline
+is an absolute Unix timestamp in deadline, unchanged by a restart.
+The runner checks file hashes and runtime, takes an exclusive lock,
+fsyncs then atomically replaces per-root JSON files, and checks prior
+keys and checksums on restart. Failed roots get three attempts, then a
+second pass if time remains. Review unresolved counts at closeout.
+Touch STOP for a graceful pause. After exit clear STOP before resuming.
+Only launch if authorized. From the frozen directory, to resume within
+the same time allowance use
+
+```sh
+systemd-run --user --unit=chilo-fp-independent-20261223 --collect \
+  --working-directory="$PWD" --property=Nice=5 --property=Restart=on-failure \
+  --property=RestartSec=30s --property=StandardOutput=append:"$PWD/progress.log" \
+  --property=StandardError=append:"$PWD/progress.log" \
+  --setenv=OPENBLAS_NUM_THREADS=1 --setenv=OMP_NUM_THREADS=1 \
+  /home/nicu/Sources/chilo/.venv/bin/python -Bu independent_run.py "$(cat deadline)"
+```
