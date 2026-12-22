@@ -454,3 +454,40 @@ does not resolve the earlier 4–6 vs 7–9 effect. Node caps select
 positions and the deepest adjusted training cells can be sparse.
 d−r is a proxy for distance, since extensions, reductions and multiple
 cuts alter the actual ply. No universal decay rate established.
+
+### Completed 6M judge sensitivity, 22 December
+
+The runner finished 07:41:44. All 7,098 move checkpoints verified.
+Run imbalance.py with the absolute fp-judge6m-20261222 directory and
+--deep for imbalance6m.log. This checks the source queue, rejoins the
+same 14,045 depth/margin disagreements and uses the original paired
+4,000 phase/split-stratified whole-root bootstrap. Positive B means
+greater total deterioration than improvement in sf16 expected score.
+
+| Completed depth | 200k B | 1M B | 6M B [pointwise 95%] |
+|---|---:|---:|---:|
+|4–6|.343|.342|.300 [.123,.463]|
+|7–9|−.0005|−.001|.020 [−.095,.137]|
+|10–12|−.003|−.137|.030 [−.330,.409]|
+|All|.083|.073|.096 [−.0004,.194]|
+
+The 6M early minus middle difference is .280 [.075,.475]. Deduplicating
+ordered move pairs per root/depth gives .204 vs .013. Removing the ten
+largest absolute-mass roots per band gives .206 vs .020. Among roots
+with disagreements in both bands it is .404 vs .217, so selection
+matters. Depths 5 and 6 give .307 and .311. No universal breakpoint
+follows. Margin zero minus 750 B was .012 [−.217,.240].
+At depths 11 and 12 endgame-1048 alone contributes 36.6% and 48.5%
+of absolute mass. D2 switches from g8c4 (+29 cp) to g8e6 (+653 cp),
+reversing the direction of disagreements. Both exact scores report
+at least 6M nodes. Avoid fitting the sparse tail as precise means.
+
+From 1M to 6M conditional absolute severity changes from 4.439 to
+4.355 points (delta −.084 [−.243,.073]), signed damage .326 to .417
+and B delta +.023 [−.016,.060]. Signs reverse on 980/6,927 nonzero
+comparisons. The last exact PV reported fewer than 6M nodes for 2,154
+moves, below 5.4M for 1,888. Final total nodes were not logged separately.
+Restricting to both scores at >=5.4M gives .465 vs −.009 for the first
+two bands, a selected subset. Keep all labels for primary comparisons.
+The reference change tests sensitivity on existing data, not independent
+replication. Retain the 1M judge for comparability and use 6M as a check.
