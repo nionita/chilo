@@ -1218,3 +1218,60 @@ Both conditional D and absolute-mass-weighted sign RMSE worsen when adding
 internal fractions. Do not adopt a gate. The deeper judge shift deserves
 confirmation before fitting more curves. Keep the 6M sample boundary at
 queue offset 2898 when analyzing a subsequent continuation.
+
+### Sampling variation in B, 22 December
+
+Run OPENBLAS_NUM_THREADS=1 python site_sampling.py "$BUILD/fp-site-b-20261222" "$BUILD/fp-model-20261222"
+using the two verified panels. Restrict 6M to the original 2,898 shuffled
+IDs including four short traces, even after the second stage continues.
+Check the two panels agree exactly on all shared zero-margin D values.
+
+For a fixed policy, budget, judge and root population let Y be the signed
+utility loss on one root. The population target is E[Y]/E[|Y|] when
+the denominator is positive. Its sample estimate is a random ratio of
+sums. Accounting for covariance matters when estimating damage from
+components. Resample whole roots, and recompute the ratio and the mean
+loss together. A root-level sign alone gives equal weight to small and
+large changes and estimates a different quantity. No per-root randomness
+in a deterministic engine is required to explain sampling variability.
+
+For D3 zero at the 1.28M-derived depth, 1M judge, 923/9,979 roots give
+nonzero Y. Just 81 have |Y| ≥25 pp. They supply 46.7% of absolute mass
+and 74.2% of summed squared ratio influence (Y − B |Y|)². The largest
+1% by magnitude supply 53.7% of mass. No single deletion moves B by
+more than .0081. The concentration index (sum |Y|)² / sum Y² is 263
+equal-weight contributions, a descriptive quantity. On 6M prefix data
+242/2,894 are nonzero and 28 severe, supplying 58.6% of absolute mass.
+The index is 66. These bounded losses have concentrated tails. The
+large-sample ratio is approximately bell shaped in the bootstrap.
+
+Phase and split stratified bootstrap, 10,000 draws per size, preserving
+stratum shares by largest remainder. Percentile ranges below illustrate
+sampling variation under the empirical 1M distribution. Exclude one
+undefined zero-mass draw at size 100. Sizes beyond 9,979 are projections.
+
+| Roots | SD of B | Central 95% |
+|---:|---:|---:|
+|100|.577|−.970 to .973|
+|400|.306|−.586 to .614|
+|2,000|.138|−.258 to .282|
+|5,000|.087|−.160 to .182|
+|9,979|.062|−.110 to .132|
+|20,000|.044|−.076 to .096|
+|30,000|.036|−.061 to .078|
+
+At 9,979, 43.9% of draws are negative. This is a bootstrap frequency,
+not a posterior probability. SD scales approximately as 6.2/sqrt(N)
+above 2,000 on this population. The 6M prefix SD is .117 at 2,894.
+On identical roots B rises from .069 to .247, paired change +.178
+[.065,.297]. Sign-only imbalance at 6M is .132 [.008,.256].
+The new 6M sample remains reserved to check generalization.
+
+Paired comparisons use 4,000 draws and pointwise 95% intervals.
+At the primary target B below depth 10 minus B at 10+ is .036
+[−.218,.310] for 1M and −.300 [−.791,.212] on the 6M prefix.
+Achieved depth also selects different roots. On all 9,996 earlier
+1M roots, the paired zero-margin change from 320k to 1.28M is −.058
+[−.235,.114]. At 1.28M, 174 minus zero is .128 [−.012,.268] and
+750 minus zero .038 [−.141,.214]. No stable dependence established.
+Keep the frozen cloud forecasts and defer the next experiment decision.
