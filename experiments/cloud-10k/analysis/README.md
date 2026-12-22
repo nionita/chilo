@@ -844,3 +844,41 @@ Keep the frozen forecasts unchanged. Sign is worth checking for D, with
 no demonstrated improvement for N. Next distinguish repeated exposure to
 the same rare move pair from genuinely independent severe outcomes before
 fitting severity by depth. No inference of Elo or transfer to a new net.
+
+### Repeated ordered pairs and severity, 22 December
+
+Run OPENBLAS_NUM_THREADS=1 python component_pairs.py "$RUN" with panel.npz
+and either the historical sibling deep records or the portable traces.
+For each nonzero D at the 36 anchors use the D2 move at achieved D3
+depth followed by the D3 move. Keep reversed pairs distinct. Group only
+within one root. The observed weights answer the original budget-grid
+question. Equal weights per pair are a sensitivity check. All intervals
+are pointwise 95%, 4,000 phase-stratified whole-root draws per split,
+paired across estimators. Repeated comparisons are dependent.
+
+| Count each ordered pair | Dev n | Val n | Dev B | Val B |
+|---|---:|---:|---:|---:|
+| Every occurrence | 10154 | 7223 | .111 | −.059 |
+| Once per margin | 2818 | 1943 | .092 | −.048 |
+| Once per achieved depth | 2748 | 1970 | .051 | −.013 |
+| Once overall | 2008 | 1391 | .090 | −.007 |
+
+Dev minus val falls from .170 to .097 [−.040,.229]. The reduction
+.073 [−.024,.162] is uncertain. Mean loss minus mean gain in expected
+score points changes from .842 to .538 [−.659,1.736] on dev and
+−1.267 to −.452 [−1.704,.726] on val. Symmetry remains plausible.
+
+For an exploratory absolute change threshold of 25 expected-score
+percentage points (distinct from 25 cp), 224 dev and 119 val unique
+pairs account for 54% and 47% of absolute mass after deduplication.
+Val has 61 distinct severe losses vs 58 gains but 260 loss exposures
+vs 310 gains. Their signed contribution to overall val B changes
+from −.047 to −.003 when counted once. Dev has 124 vs 100 distinct
+severe outcomes, 619 vs 519 exposures, contribution .067 to .071.
+
+Counting once within each achieved-depth band, dev/val B is .275/.067
+through depth 6, .000/.023 at 7–9 and .132/−.081 at 10+. Deep split
+gap falls from .326 [.052,.577] to .213 [−.006,.421]. Bands can share
+pairs. These results do not justify trimming severe positions or fitting
+a universal depth slope. Keep B=0 as the prediction benchmark and test
+frequency and severity separately on fresh roots. No change to forecasts.
