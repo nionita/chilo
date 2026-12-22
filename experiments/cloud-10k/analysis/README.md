@@ -1275,3 +1275,50 @@ Achieved depth also selects different roots. On all 9,996 earlier
 [−.235,.114]. At 1.28M, 174 minus zero is .128 [−.012,.268] and
 750 minus zero .038 [−.141,.214]. No stable dependence established.
 Keep the frozen cloud forecasts and defer the next experiment decision.
+
+### Completed local 6M confirmation, 23 December 2026
+
+Both stages finished at 00:24:58 CET. Run OPENBLAS_NUM_THREADS=1
+python site_confirm.py "$BUILD/fp-site-b-20261222" from this directory.
+It verifies the records and saves complete-panel.npz separately from the
+interim site-panel.npz. The completed site_report.py path now calls the
+same confirmation. All 9,996 primary and secondary checkpoints passed.
+All 3,904 overlapping labels among 6,588 6M scores matched the earlier
+study in score, mate, depth and reported nodes.
+
+Preserve the first 2,898 shuffled IDs as the exploratory subset. Analyze
+the remaining 7,098 first. The matched primary depth target excludes
+17 short traces, four initial and 13 reserved. Chilo depth is held equal
+within each root. Intervals use 4,000 paired whole-root draws stratified
+by phase and split, pointwise 95%. D3 zero versus disabled follows.
+
+| Primary sample | Roots | B 1M | B 6M | Paired change |
+|---|---:|---:|---:|---:|
+| Reserved | 7085 | −.017 | −.031 | −.014 [−.079,.052] |
+| Initial | 2894 | .069 | .247 | .178 [.063,.295] |
+| Pooled | 9979 | .009 | .054 | .044 [−.013,.103] |
+
+The large judge effect did not replicate. The measured pooled B supersedes
+the interim adjusted .195 estimate. At 6M B is .054 [−.074,.179] and
+signed loss .033 [−.046,.114] expected-score pp. Pooled B at the 320k
+target is .052 [−.089,.193]. The paired high minus low B on common
+roots is .001 [−.179,.180]. This leaves room for small depth effects.
+
+At the primary target 6M near minus far signed damage is −.039
+[−.132,.058] on the reserved roots and .025 [−.056,.104] pooled.
+Pooled near/far B is .095/.068. Their individual 1M to 6M changes
+are marginally positive in the pooled sample but neither was confirmed
+on the reserved roots. No support for selecting an evaluation gate.
+
+Of 9,979 roots, 871 give nonzero 6M loss or gain. The 83 with absolute
+changes ≥25 pp account for 50.7% of absolute mass and 77.5% of summed
+squared ratio influence. Bootstrap SD .065 is close to .062 at 1M.
+Removing ten largest absolute judge shifts reduces the pooled D shift
+from .027 to .012 pp. Retain all for the main estimate.
+
+Primary 6M B is .136 dev and −.077 validation. Using the prior model
+comparison with 6M labels, conditional validation D RMSE is 3.901 for
+zero, 3.915 constant, 3.949 pieces plus depth and 3.968 adding internal
+fractions. At the 320k target the errors are 4.159, 4.163, 4.164 and
+4.170. Keep zero as a predictive benchmark. No zero-damage conclusion,
+engine setting change or revision of the frozen cloud forecasts.

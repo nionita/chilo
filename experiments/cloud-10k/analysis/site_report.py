@@ -178,30 +178,42 @@ def sensitivity(data):
                   sum(change>1e-8),sum(change< -1e-8))
             print('adjusted',key,bounds(adjust[:,j]),bounds(adjust[:,j]/mass[:,j]))
         print('adjusted gap D B',bounds(gap(adjust)),bounds(gap(adjust/mass)))
-        # Honest feature comparison on held-out roots. Descriptive only:
-        # features include the realized cut distribution of each search.
-        dev = use&(split=='dev')
-        val = use&(split=='val')
-        def feature(a):
-            denom = a[:,0,:2].sum(1)
-            return np.divide(a[:,0,0],denom,out=np.zeros(len(a)),where=denom>0)
-        base = np.column_stack([np.ones(len(i)),n-16,h-9])
-        y = d[:,0]
-        changed = moves[:,0]!=moves[:,1]
-        severity = np.linalg.lstsq(base[dev&changed,:2],abs(y[dev&changed]),rcond=None)[0]
-        magnitude = changed[val]*np.clip(base[val,:2]@severity,0,100)
-        print('ALL validation, conditional D RMSE, mean predicted D, weighted sign RMSE')
-        for label,basis in [('zero',base[:,:0]),('constant',base[:,:1]),('n h',base),
-                            ('n h final prior',np.column_stack([base,feature(last),feature(prior)]))]:
-            weight = np.sqrt(abs(y[dev]))
-            beta = np.linalg.lstsq(basis[dev]*weight[:,None],np.sign(y[dev])*weight,rcond=None)[0]
-            sign = np.clip(basis[val]@beta,-1,1)
-            pred = sign*magnitude
-            score = np.average((sign-np.sign(y[val]))**2,weights=abs(y[val]))
-            print(label,round(np.sqrt(np.mean((pred-y[val])**2)),5),round(pred.mean(),5),round(np.sqrt(score),5))
+        validate_models(data,use,d[:,0])
+
+
+def validate_models(data,use,y):
+    _,i,split,_,h,n,_,moves,_,_,last,prior = data
+    # Honest feature comparison on held-out roots. Descriptive only:
+    # features include the realized cut distribution of each search.
+    dev = use&(split=='dev')
+    val = use&(split=='val')
+    def feature(a):
+        denom = a[:,0,:2].sum(1)
+        return np.divide(a[:,0,0],denom,out=np.zeros(len(a)),where=denom>0)
+    base = np.column_stack([np.ones(len(i)),n-16,h-9])
+    changed = moves[:,0]!=moves[:,1]
+    severity = np.linalg.lstsq(base[dev&changed,:2],abs(y[dev&changed]),rcond=None)[0]
+    magnitude = changed[val]*np.clip(base[val,:2]@severity,0,100)
+    print('ALL validation, conditional D RMSE, mean predicted D, weighted sign RMSE')
+    for label,basis in [('zero',base[:,:0]),('constant',base[:,:1]),('n h',base),
+                        ('n h final prior',np.column_stack([base,feature(last),feature(prior)]))]:
+        weight = np.sqrt(abs(y[dev]))
+        beta = np.linalg.lstsq(basis[dev]*weight[:,None],np.sign(y[dev])*weight,rcond=None)[0]
+        sign = np.clip(basis[val]@beta,-1,1)
+        pred = sign*magnitude
+        score = np.average((sign-np.sign(y[val]))**2,weights=abs(y[val]))
+        print(label,round(np.sqrt(np.mean((pred-y[val])**2)),5),round(pred.mean(),5),round(np.sqrt(score),5))
+
+
 if __name__=='__main__':
     folder = Path(sys.argv[1])
-    np.savez(folder/'site-panel.npz',*collect(folder))
+    data = collect(folder)
+    if np.isfinite(data[9]).all():
+        from site_confirm import confirm
+        confirm(folder,data)
+        sys.exit(0)
+    require(np.isfinite(data[9][:,0]).sum()==5792,'use frozen prefix for interim report')
+    np.savez(folder/'site-panel.npz',*data)
     report(load_panel(folder))
     overlap(folder)
     sensitivity(load_panel(folder))
