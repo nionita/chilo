@@ -882,3 +882,111 @@ gap falls from .326 [.052,.577] to .213 [−.006,.421]. Bands can share
 pairs. These results do not justify trimming severe positions or fitting
 a universal depth slope. Keep B=0 as the prediction benchmark and test
 frequency and severity separately on fresh roots. No change to forecasts.
+
+### Piece count, severe disagreements and the depth curve for B, 22 December
+
+For the g4-1450-900-12 panel run the following in the analysis directory.
+The second command performs bounded local searches if checkpoints are
+missing. It uses one worker and resumes by verified lane or move.
+
+```sh
+RUN="$BUILD/fp-model-20261222"
+OPENBLAS_NUM_THREADS=1 python component_special.py "$RUN" > "$RUN/special.log"
+python -Bu special_replay.py "$RUN" > "$RUN/pilot.log"
+```
+
+All 36 anchor cells use the 1M restricted-move judge. Severe means an
+absolute difference of at least 25 **expected-score percentage points**
+between D2 and D3 moves at equal completed depth. Either sign counts.
+On 9,996 eligible roots, 290 have a severe event. Root incidence by
+piece count including pawns and kings is 53/3,329 (2–12), 56/1,871
+(13–20), 181/4,796 (21–32). Mean D3 depths differ (10.10, 9.02, 8.55).
+For each band reweight each exact achieved depth 7 through 11 to the
+pooled exposure mix (16.7%,25.4%,26.4%,20.5%,11.0%). This diagnostic
+uses both splits. Pointwise 95% intervals resample whole roots within
+phase and split 4,000 times, holding the target mix fixed.
+
+| Pieces | P | Severe per comparison | Severe given change | A in pp | B |
+|---|---:|---:|---:|---:|---:|
+| 2–12 | 8.13% | 0.273% | 3.36% | 2.16 [1.58,2.81] | .063 |
+| 13–20 | 7.38% | 0.463% | 6.27% | 4.84 [3.92,5.87] | −.003 |
+| 21–32 | 7.75% | 0.634% | 8.17% | 6.70 [6.13,7.30] | .020 |
+
+High minus low severe rate per comparison is +.360 pp [.212,.510].
+All three B intervals include zero. Piece count predicts severity in this
+sample. Phase, score saturation in the WDL mapping, material imbalance
+and selection into achieved depth remain possible explanations.
+This comparison does not classify the differences as tactical errors.
+
+Fit A by least squares on development anchor disagreements including
+zero score differences, one observation per exposure. With n pieces,
+A(n) = 4.4170 + .23867 (n − 16) pp. In validation average predictions
+over the observed disagreements in each band and budget/margin cell.
+Equal-cell conditional A RMSE drops from 2.630 to 1.419 on 108 anchor
+cells and 3.070 to 1.872 on 90 omitted-margin cells versus constant 5.004.
+This uses known disagreement locations. An advance forecast also needs
+their distribution. The bands were explored on the same roots.
+
+Fit B(h) = b exp(−k max(h−4,0)) at achieved D3 depth h by regressing
+sign(D) weighted by |D| on dev anchors. Require b in [0,1] and scan k
+from 0 to 2 by .001. The fit hits b=1, k=.573. For each cell average
+|D| B(h) over dev exposures and compare with validation mean signed D.
+RMSE in pp for zero / constant / exponential is .05150 / .08132 / .06698
+on anchors and .02501 / .02734 / .02708 on omitted margins. Omitted
+dev cells supply their severity and depth mix only. Keep zero as the
+benchmark. These results do not establish true zero damage.
+
+The 343 severe ordered pairs include 216 with both 6M Stockfish labels.
+Of those, 213 retain direction and 177 remain severe. The available
+subset comes from an earlier fixed-depth study. For each pair choose
+its earliest severe depth and lowest margin there. In 259 cases the
+saved D3 lane completed another iteration or more. At its final depth
+170 have the same move as the extended D2 trace. Agreement can be on a
+third move and need not imply correct play.
+
+### Sensitivity to the utility scale
+
+Repeat the depth standardization using raw 1M Stockfish cp from the
+same mover perspective. Verify every disagreement against the utility
+panel. Restrict cp comparisons to pairs of finite scores. The last column
+counts cases with both scores above +200 or both below −200 cp among
+finite gaps of at least 100 cp. All percentages weight exposures.
+
+| Pieces | Finite coverage | Gap ≥50 cp | ≥100 cp | ≥200 cp | Both far ahead or behind |
+|---|---:|---:|---:|---:|---:|
+| 2–12 | 98.40% | 19.26% | 9.49% | 4.08% | 55.23% |
+| 13–20 | 100% | 29.02% | 12.41% | 3.25% | 40.07% |
+| 21–32 | 99.81% | 23.03% | 5.32% | 0.97% | 22.86% |
+
+Among finite pairs with the better move within ±100 cp, gaps of 100 cp
+or more occur in 3.84%, 3.81%, 2.94% respectively. This conditions on
+the outcome. The raw cp check and the nonlinear expected-score mapping
+measure different effects. Avoid inferring fewer tactics in sparse
+positions or changing pruning from piece count alone. Next check a
+pre-search estimate of how balanced the position is for predicting A.
+
+### Four high-impact replays
+
+Among the 216 pairs with 6M coverage, within each sign and piece group
+(≤16, >16) select the maximum original |D| times exposure count.
+This selection deliberately emphasizes unusual cases. Replay the earliest
+affected margin and the control using the frozen probe, full history,
+target 16 and cap 24M nodes per lane. Verify the common trace prefix.
+Judge both original moves and any additional last completed choices with
+Stockfish 16, 12M nodes per restricted move, one thread and 64 MiB.
+The last exact PV can report fewer nodes (9.74M for b4a6). Use completed
+Chilo iterations at common depths. Scores are from the mover's perspective.
+
+| Root | D3 margin | Initial depth | D2 / D3 moves | SF cp at 12M | D at 1M / 6M / 12M in pp | Last depths D2 / D3 | Agreement through last common depth |
+|---|---:|---:|---|---|---|---|---|
+| endgame-1048 | 0 | 12 | g8e6 / g8c4 | +724 / +29 | +48.35 / +48.55 / +48.55 | 16 / 16 | g8e6 at 16 |
+| opening-2506 | 0 | 8 | b4a6 / d8a5 | −33 / −214 | +48.50 / +48.35 / +48.05 | 14 / 14 | b4a6 from 9 |
+| endgame-1744 | 174 | 9 | g6g7 / d1d6 | +18 / +274 | −49.50 / −49.35 / −49.45 | 14 / 14 | d1d4 from 13 |
+| opening-2206 | 0 | 8 | e6c4 / e6d7 | −136 / −99 | −39.60 / −23.80 / −17.55 | 14 / 15 | e6d7 from 10 |
+
+The seven-piece endgame-1048 still disagrees at 15. All four original
+directions survive the deeper judge, but opening-2206 falls below the
+severity threshold. In endgame-1744 D3 chooses d1d4 at 10 and D2 at 13.
+Stockfish scores that third move +268 cp at 12M. With only four selected
+cases the observed convergence is illustrative. Preserve the exposure
+weights and both signs in the main analysis. No change to frozen forecasts.
