@@ -491,3 +491,39 @@ Restricting to both scores at >=5.4M gives .465 vs −.009 for the first
 two bands, a selected subset. Keep all labels for primary comparisons.
 The reference change tests sensitivity on existing data, not independent
 replication. Retain the 1M judge for comparability and use 6M as a check.
+
+## Local shallow incremental comparison, 22 December 2026
+
+Use build/fp-shallow-20261222. At each completed iteration 3 through
+9 compare FP off vs D1 zero, D1 250 vs D1 250 + D2 zero, and D1 250
++ D2 300 vs the same with D3 zero. Deeper FP disabled. Replay full
+histories. Keep unchanged moves at zero in unconditional estimates.
+Estimate B by summing signed control-minus-candidate utility and dividing
+by summed absolute changes. Report undefined ratios when denominator
+is zero. Compare depth d and nominal distance d−r on identical targets,
+including a constant benchmark. Resample whole roots by split and phase.
+Extensions and reductions prevent interpreting d−r as exact ply.
+The D3 subset already studied is reused, not fresh validation.
+
+shallow_probe.cpp only widens the accepted FP levels of the frozen probe.
+Use as probe.cpp with the parent compile.sh and verified historical
+objects. shallow_inputs.py collects 10,000 rows and 14,491 cached 1M
+labels with original splits and traces. Use the same verified Stockfish
+16, one thread and 64 MiB per worker, 1M nodes per missing move.
+Six workers, cold Chilo searches to depth 9 with a 100M safeguard per
+search. Record short traces explicitly. Reuse 6,390 complete D2 and
+5,905 D3 traces except for parity replays on the first three roots.
+Require exact prefix equality for every extension. Preserve pilot rows.
+From the run directory follow progress.log. Touch STOP to drain workers.
+After exit remove STOP and repeat the same launch command. The lock
+excludes duplicate runs and completed records are verified on restart.
+
+```bash
+nohup setsid bash start.sh >>progress.log 2>&1 </dev/null &
+tail -f progress.log
+```
+
+Pilot completed 36 roots in 39.9 seconds with 16 new labels and no
+short control. Full run started at 08:05 local time and verified all
+36 checkpoints. Initial projection about three hours, subject to the
+distribution of position difficulty and new moves.
