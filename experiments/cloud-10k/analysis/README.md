@@ -1433,3 +1433,70 @@ Bootstrap SD .069 agrees with the prior approximate .071. Actual D3
 gain including partial decisions was +.030 [−.067,.129] primary and
 −.011 [−.076,.052] expanded. No policy change. Keep the cloud
 margin forecasts frozen.
+
+## Deep D3 grid return, 2026-12-23
+
+Archived ~/Tune/futility/cloud-10k/chilo-fp-deep-grid-20261222-results.tgz
+SHA256 08c4578495ad243ceeccde22c6e9e31fee01ef8116d7acd3f74e34335171e018.
+All 50,000 new searches on the same 10,000 roots passed the 320k
+prefix and identity checks. Two roots reached the depth ceiling in the
+combined lanes. No new exact cap ties. Frozen forecasts above predate
+the return. No model parameters changed.
+
+Use the main checkout's build/fp-deep-grid-20261223 as G with the
+archive and previous sibling runs intact. From this analysis directory
+use the project venv with OPENBLAS_NUM_THREADS=1 and OMP_NUM_THREADS=1.
+grid_return.py "$G" regenerates the verified queue. The original
+contract lists the eight frozen runner modules and their hashes.
+Resume only the unchanged run with python -Bu "$G/runner/grid_finish.py" "$G"
+after checking the user unit chilo-fp-deep-grid-20261223 is inactive.
+Four workers, per-root checksums, STOP file between roots. Stage 1
+added 298 missing Stockfish 16 labels at 1M nodes per move. Stage 2
+extends 881 D2 references with a 100M cap and grades missing moves.
+python -B grid_check.py "$G" 1 reports direct comparisons. Use 2 after
+Complete for attribution. Stage 1 disagreement excludes pending controls.
+
+Actual decisions including partial iterations, expected-score percentage
+points, 4,000 paired whole-root bootstrap samples within phase and split.
+Positive favors 50 over zero. Intervals are pointwise 95%.
+
+| roots | 320k | 1.28M | change |
+|---|---:|---:|---:|
+| development | −.0152 | −.0366 | −.0214 [−.1508, .1103] |
+| validation | +.1258 | −.0835 | −.2092 [−.3788, −.0438] |
+| pooled | +.0412 | −.0553 | −.0965 [−.1983, .0099] |
+
+The validation reversal starts from a much stronger shallow result than
+the development baseline used in the forecasts. Neither forecast of a
+positive change replicated in sign. The pooled interval includes zero.
+At 1.28M the gains over D2 in order 0/50/100/174/300/450/600/750
+were +.0792/+.0239/+.0316/−.0062/+.0077/+.0026/+.0412/+.0187.
+Every interval against D2 includes zero. Zero leads on point estimate.
+Validation RMSE on five new margins was .07828 for VH−PAB, .04835
+for kH−PAB, .04918 for kH and .05164 for predicting zero. This small
+difference between kH variants gives little evidence for modelling B.
+
+On 3,999 non-ceiling validation roots H at 50/100/300/450/600 was
+.20355/.19505/.14204/.11878/.10703 plies. Deep anchor refitting
+reduced RMSE from .02255 to .01601 (paired difference −.00653
+[−.00684, −.00217]). The depth trend gave .02025. All comparisons
+reuse the root population and do not establish timed strength.
+
+Stage 2 completed with 72 additional labels. Six references were short
+at 100M. Excluding them and the two ceilings leaves 9,992 common roots.
+Validation P on 3,998 was .12956/.11781/.09930/.09455/.08404.
+RMSE fell from .02879 for amplitude transfer to .00977 after refitting,
+.00913 with fixed square root and .00575 with the continuous depth
+trend (difference vs transfer −.02304 [−.02321, −.01734]).
+Bootstrap intervals condition on fixed forecasts.
+
+At 1.28M, same margin order as the eight pooled gains above, B =
+sum(D)/sum(abs(D)) was .009/.114/.113/.137/.120/.118/−.002/.047.
+All individual intervals and differences from zero-margin B include
+zero. Exploratory mean B at 600/750 minus mean at 0/50/100 was
+−.056 [−.186, .074]. At 750 dev +.243 and validation −.244 disagree.
+At 50 vs zero G rose .09118 to .09915 but D rose .00586 to .06586,
+so completed net fell .08532 to .03329. This is a sample decomposition.
+Validation completed net RMSE was .09112 (VH−PAB), .05738 (kH−PAB),
+.04263 (kH) and .06300 (zero). Retain B uncertainty and use zero
+as a prediction baseline. No reliable margin curve for B yet.
