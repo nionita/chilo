@@ -1500,3 +1500,38 @@ so completed net fell .08532 to .03329. This is a sample decomposition.
 Validation completed net RMSE was .09112 (VH−PAB), .05738 (kH−PAB),
 .04263 (kH) and .06300 (zero). Retain B uncertainty and use zero
 as a prediction baseline. No reliable margin curve for B yet.
+
+## Sampling noise in deep-grid B, 2026-12-23
+
+Run python -B grid_noise.py "$G" on the completed grid above. Use
+9,992 common roots, 48 cells per root, distinct starting FENs. Pool
+signed loss divided by pooled absolute loss, weighting cells by absolute
+loss mass. Resample whole roots within phase and split 4,000 times.
+The pooled estimate .0374 [−.0497,.1197] has SE .0426. Both zero and
+modest positive constant bias are plausible for this population.
+
+For each family test equal B by the maximum absolute pairwise difference
+divided by its paired bootstrap SE. Center all differences jointly for
+the approximate null distribution. Exploratory p values adjust within
+each family only. All 48 cells .231, margins aggregated across caps .113,
+caps aggregated across margins .644, margins at 1.28M .604, phases .536,
+achieved D2 depth (≤9, 10, ≥11) .598. Depth groups vary by position
+and cap, so their contrast cannot isolate causality. At 1.28M the
+observed range .140 compares with a centered common-B bootstrap
+5th/median/95th percentile of .082/.150/.238. No margin curve justified.
+
+Approximate total independent roots for a single planned two-sided
+5% test with 80% power, n times (2.802 SE / effect)^2, same mix,
+label quality and covariance. For effects .10 / .05 respectively,
+pooled B 14k / 57k, 1.28M zero B 30k / 119k, 1.28M paired 50 vs zero
+33k / 134k, paired last vs first cap 38k / 153k. Estimates are planning
+scales, without selection correction or protection against cohort shifts.
+
+Post hoc split check using independent bootstrap streams gives dev
++.1103 vs validation −.0753, gap .1856 [.0155,.3575]. Cells with
+|D| ≥25 expected-score pp on 170 dev and 105 validation roots contribute
++.0705 and −.0569 to the respective estimates (full denominators).
+This explains about 69% of the observed gap arithmetically. It does
+not establish a split effect after exploratory comparisons. Audit cohort
+composition and tail labels before designing a larger grid. The separate
+19,998-root study above has different coverage and is not pooled here.
