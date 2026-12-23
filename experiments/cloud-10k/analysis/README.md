@@ -1386,3 +1386,50 @@ systemd-run --user --unit=chilo-fp-independent-20261223 --collect \
   --setenv=OPENBLAS_NUM_THREADS=1 --setenv=OMP_NUM_THREADS=1 \
   /home/nicu/Sources/chilo/.venv/bin/python -Bu independent_run.py "$(cat deadline)"
 ```
+
+### Independent overnight confirmation results, 23 December
+
+Completed 08:27:04 CET in 7h44m28s, 75.5 minutes before the dispatch
+deadline. The frozen runner's remaining minutes measured budget slack.
+Future versions explicitly label the budget and omit it at completion.
+From analysis run python independent_report.py "$BUILD/fp-independent-20261223".
+All 19,998 record hashes, keys, identities, openings and exclusions
+verified. 12,591 Stockfish 1M labels, zero unresolved or ceiling cases.
+D2 extensions were short at five 1.28M and one 320k comparisons. Preserve
+direct comparisons for all roots. Use available reference support per
+depth. All intervals below are paired pointwise 95%, 4,000 draws.
+Stratify primary roots by phase. For supplemental and expanded estimates
+resample entire opening groups. In the contrast keep both cohorts of
+each group together. Utility units are sf16 expected-score pp.
+
+| Population | 320k B | 1.28M B | 1.28M signed loss D |
+|---|---:|---:|---:|
+| Primary 7,722 | .121 [−.032,.270] | .030 [−.108,.167] | .021 [−.076,.118] |
+| Supplement 12,276 | .099 [−.019,.214] | .211 [.103,.315] | .151 [.072,.230] |
+| Expanded 19,998 | .108 [.017,.199] | .142 [.055,.226] | .101 [.038,.163] |
+
+At 1.28M the primary 7,720 usable roots give B .033 from the JSONL
+archive and .029 from the PGN archive. Supplemental B is .211 and .212
+in the two PGN archives. The supplemental minus primary gap .181
+[.002,.350] is exploratory. The severe component (absolute difference
+≥25 pp) contributes .193 to supplemental B vs .044 to primary B.
+It includes 83 deteriorations and 44 improvements vs 37 and 32. The
+gap is not confined to one phase or archive. Sampling and phase selection
+differ between cohorts. Retain the primary result separately. The expanded
+estimate weights games across 7,723 opening groups. Its paired B change
+from 320k to 1.28M is .034 [−.082,.149]. No reliable depth trend.
+
+Primary transfer uses the prior zero-margin trend evaluated at the mean
+control depth, piece-only A averaged over observed disagreements and
+G = .460983 H. No refit. Only one margin was tested.
+
+| Target | H predicted / measured | P predicted / measured | A predicted / measured | G predicted / measured |
+|---|---:|---:|---:|---:|
+| 320k | .203 / .202 | .122 / .132 | 4.90 / 4.98 | .093 / .076 |
+| 1.28M | .241 / .232 | .152 / .153 | 5.08 / 4.57 | .111 / .085 |
+
+At 1.28M, 69 primary roots contributed 50.4% of absolute damage.
+Bootstrap SD .069 agrees with the prior approximate .071. Actual D3
+gain including partial decisions was +.030 [−.067,.129] primary and
+−.011 [−.076,.052] expanded. No policy change. Keep the cloud
+margin forecasts frozen.

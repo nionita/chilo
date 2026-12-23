@@ -149,16 +149,16 @@ def main():
                     limit += ceiling
                     grade += count
                 now = time.time()
-                if now-last>=30 or (ready and saved in (1,cfg['primary'],len(lines))):
+                if saved<len(lines) and (now-last>=30 or (ready and saved in (1,cfg['primary']))):
                     last = now
                     print(time.ctime(),saved,'/',len(lines),'new',fresh,'SF labels',grade,
                           'short',short,'ceiling',limit,'unresolved',len(bad),
-                          'remaining minutes',round(max(0,deadline-now)/60,1),flush=True)
+                          'minutes left in time budget',round(max(0,deadline-now)/60,1),flush=True)
         if sent<len(tasks) or not bad or not active():
             break
         tasks = bad
     print(time.ctime(),'Complete' if saved==len(lines) else 'Paused; resume same contract',
-          saved,'/',len(lines),'unresolved',len(bad),'elapsed',round(time.time()-start),flush=True)
+          saved,'/',len(lines),'SF labels',grade,'short',short,'ceiling',limit,'unresolved',len(bad),'elapsed seconds',round(time.time()-start),flush=True)
 
 
 if __name__=='__main__':
