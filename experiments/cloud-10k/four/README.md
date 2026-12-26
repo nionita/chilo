@@ -140,3 +140,27 @@ For example opening-3227 repeats Nb5 vs Bd4 in all 48 cells (+48 vs
 (−455 cp) vs 41.d5+ Kxb6 42.dxe6 Kc6 43.e7 (+610 cp). These are
 tactical examples of pruning-side improvements at matched depth.
 The evidence does not establish a general beneficial pruning mechanism.
+
+## Cloud return, 27 December 2026
+
+Archive ~/Tune/futility/cloud-10k/chilo-fp-four-20261223-results.tgz
+SHA256 6d42fd31ed4f697f162f74e8325383cdfb10ea70bf7a4b845e27c6643f7e81a1.
+Run report_cloud.py with the original package directory and archive
+as arguments. All 4,050 pair checksums, openings, colors and results
+agree with the terminal counts. All 8,100 terminations were normal.
+20,000 bootstrap draws resample 1,350 opening triples jointly, seed
+20261227. Intervals below are pointwise 95%. Depth change is reported
+PGN depth on the first ply of each game, paired by identical opening.
+
+| 240k comparison | W/D/L | Conventional Elo [95%] | Forecast | First depth change |
+|---|---|---:|---:|---:|
+| step4 vs step3 | 774/1140/786 | −1.54 [−10.94,7.72] | +1.75 | +.0393 |
+| step5 vs step4 | 831/1128/741 | +11.59 [2.44,20.87] | +.35 | +.0067 |
+| step5 vs original | 803/1124/773 | +3.86 [−5.92,13.65] | −8.07 | −.2837 |
+
+All three depth directions matched the pilot. Only the second Elo
+direction matched. The D5 contrast barely clears zero after Bonferroni
+adjustment across three comparisons (bootstrap interval +.13 to +22.81).
+This is a fixed-node signal conditional on D3=0 and D4=376. It does
+not establish D5 optimality, timed strength or a cause. The depth-only
+forecast missed the observed magnitude. Keep the 40+0.4 test separate.
