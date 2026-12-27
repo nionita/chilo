@@ -1,4 +1,4 @@
-"""Audit the returned 240k series and resample opening triples."""
+"""Audit the 240k or 40+0.4 series and resample opening triples."""
 from collections import Counter
 import json
 from pathlib import Path
@@ -9,7 +9,7 @@ import numpy as np
 import series as s
 
 
-def report(pkg, archive):
+def cloud_files(archive):
     s.check(s.sha(archive.read_bytes())=='6d42fd31ed4f697f162f74e8325383cdfb10ea70bf7a4b845e27c6643f7e81a1','archive')
     files={}
     with tarfile.open(archive,'r|gz') as f:
@@ -18,8 +18,20 @@ def report(pkg, archive):
                 continue
             s.check(m.isfile() and m.name not in files,m.name)
             files[m.name]=f.extractfile(m).read()
+    return files
+
+
+def report(pkg, archive=None):
+    if archive:
+        files=cloud_files(archive)
+        expected=b'eddd8188b0c851e29e9ec3e36d8b23040e7425bf57228afb11cc3c04e3960437'
+    else:
+        expected=b'8ea0ae767b58555e1cff305acd88465edc13792eabe74cbe89f084ecca6e6b84'
+        files={name:(pkg/name).read_bytes() for name in
+               ['contract','SHA256SUMS','manifest.json','openings.epd','progress.log']}
+        files.update({'pairs/'+p.name:p.read_bytes() for p in (pkg/'pairs').iterdir()})
     key=s.sha(files['SHA256SUMS']).encode()
-    s.check(files.pop('contract')==key==b'eddd8188b0c851e29e9ec3e36d8b23040e7425bf57228afb11cc3c04e3960437','contract')
+    s.check(files.pop('contract')==key==expected,'contract')
     for line in files['SHA256SUMS'].decode().splitlines():
         digest,name=line.split()
         s.check(s.sha((pkg/name).read_bytes())==digest,name)
@@ -46,6 +58,7 @@ def report(pkg, archive):
         games=text.strip().split('[Event ')[1:]
         s.check(len(games)==2,i)
         for game in games:
+            s.check(s.tags(game,'TimeControl')==(['-'] if archive else ['40+0.4']),i)
             white=s.tags(game,'White')[0]
             r=s.tags(game,'Result')[0]
             s.check(game.strip().endswith(r),i)

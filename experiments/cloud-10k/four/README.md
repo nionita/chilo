@@ -164,3 +164,26 @@ adjustment across three comparisons (bootstrap interval +.13 to +22.81).
 This is a fixed-node signal conditional on D3=0 and D4=376. It does
 not establish D5 optimality, timed strength or a cause. The depth-only
 forecast missed the observed magnitude. Keep the 40+0.4 test separate.
+
+## Local 40+0.4 closeout, 27 December 2026
+
+Run python -B report_cloud.py ~/fastchess/matches/chilo-fp-four-20261223
+with no archive argument. The receipt, 5,760 pair hashes, reversed
+colors, FENs, time controls, results and terminal counts agree. All
+11,520 games ended normally, no time losses or crash terminations.
+Elapsed 96h06m45s. Same paired opening bootstrap as above, now 1,920
+openings, 3,840 games per comparison. Depth is the first reported search
+per side on matched starting positions, not a game-wide average.
+
+| Comparison | W/D/L | Score | Elo [95%] | Forecast | First depth change [95%] |
+|---|---|---:|---:|---:|---:|
+| step4 vs step3 | 1065/1794/981 | 51.09% | +7.60 [−.18,15.30] | +1.75 | +.066 [.047,.085] |
+| step5 vs step4 | 1011/1852/977 | 50.44% | +3.08 [−4.43,10.59] | +.35 | +.008 [−.005,.021] |
+| step5 vs original | 1020/1876/944 | 50.99% | +6.88 [−.81,14.48] | −8.07 | −.267 [−.293,−.242] |
+
+All timed intervals include zero. Step5 reached 10.154 plies against
+10.421 for Original. The full-tuple depth-only forecast missed the
+direction of the point estimate at both controls. The D5 fixed-node
+advantage is still uncertain in timed play. No attribution to individual
+cuts, no direct D3=0 vs D3=300 test, and no adoption. Await the separate
+persistence experiment for interaction diagnostics.
